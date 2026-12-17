@@ -1,6 +1,7 @@
 import { MODULES, LESSONS, byId, files, READY } from './course.js';
 import { Scene } from './scene.js';
 import { renderPlayground } from './playground.js';
+import { renderViz, hasTrace } from './viz.js';
 import { hl as hlLang } from './javahl.js';
 import { renderTest } from './test.js';
 import { HUB } from './hub.js';
@@ -126,14 +127,15 @@ const BROWSER_JDK = 21;
 function codeView(L) {
   const cs = codesOf(L);
   const tabs = cs.length > 1 ? `<div class="ctabs">${cs.map((c, k) => `<button class="${k ? '' : 'on'}" data-k="${k}">${esc(c.name || c.title || 'JAVA')}</button>`).join('')}</div>` : '';
-  return `<div class="codeview">${tabs}${cs.map((c, k) => codePane(c, k)).join('')}</div>`;
+  return `<div class="codeview">${tabs}${cs.map((c, k) => codePane(c, k, L.id)).join('')}</div>`;
 }
-function codePane(c, k) {
+function codePane(c, k, id) {
   const java = isJava(c), jdk = c.jdk || BROWSER_JDK, here = java && jdk <= BROWSER_JDK && !c.norun && !c.local;
   const badge = !java ? '' : here ? `<span class="jdkb ok" title="Runs in this page on ${esc(RUNTIME)}">Java ${jdk === BROWSER_JDK ? '8–21' : jdk + '+'} · runs here</span>` : c.local ? `<span class="jdkb far" title="${esc(c.local === true ? 'Behaves differently in the in-browser JVM' : c.local)}">Run on a desktop JDK</span>` : `<span class="jdkb far" title="The in-browser JVM is Java 21; this needs a newer JDK">Run on JDK ${jdk}+${c.preview ? ' (preview)' : ''}</span>`;
-  const btns = !java ? '' : here
+  const vz = java && hasTrace(id, k) ? `<button class="btn" data-act="viz" title="Step through a recorded run: frames, heap and arrows">👁 Visualize</button>` : '';
+  const btns = !java ? '' : vz + (here
     ? `<button class="btn primary" data-act="here">▶ Run here</button><button class="btn" data-act="pg">Open in playground</button>`
-    : `<button class="btn" data-act="copy">⧉ Copy code</button>`;
+    : `<button class="btn" data-act="copy">⧉ Copy code</button>`);
   const verified = c.out !== undefined ? `<div class="vout"><small>VERIFIED OUTPUT · real JDK, --release ${jdk}${c.stdin ? ' · with the stdin below' : ''}</small><pre>${esc(c.out) || '<i>(no output)</i>'}</pre>${c.stdin ? `<small>STDIN</small><pre>${esc(c.stdin)}</pre>` : ''}</div>` : '';
   const paste = java && !here ? `<div class="paste"><small>YOUR OUTPUT</small><p class="note">${c.local ? `This program does not behave like a desktop JVM inside the browser${c.local === true ? '' : ` (${esc(c.local)})`}, so run` : 'Run'} this on JDK ${jdk} or newer (${c.preview ? `<code>java --enable-preview --source ${jdk} Main.java</code>` : '<code>java Main.java</code>'}, or an online compiler such as <a href="https://www.jdoodle.com/online-java-compiler" target="_blank" rel="noopener">JDoodle</a>), then paste what it printed. It is compared line by line with the verified output and saved on this device.</p>
       <textarea class="sqlbox" rows="4" spellcheck="false" placeholder="Paste your program’s output here"></textarea><div class="paste-acts"><button class="btn primary" data-act="cmp">Compare</button><span class="note paste-res"></span></div></div>` : '';
@@ -153,6 +155,7 @@ function wireCode(L) {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const pane = b.closest('.cpane'), c = cs[+pane.dataset.k];
     if (b.dataset.act === 'pg') { sessionStorage.setItem('bytecode:java', c.src); location.hash = '#/playground'; return; }
+    if (b.dataset.act === 'viz') { location.hash = `#/visualize/${L.id}.${pane.dataset.k}`; return; }
     if (b.dataset.act === 'copy') { navigator.clipboard?.writeText(c.src); b.textContent = '✓ Copied'; setTimeout(() => b.textContent = '⧉ Copy code', 1500); return; }
     if (b.dataset.act === 'here') {
       const box = pane.querySelector('.runout'), pre = box.querySelector('pre'), res = box.querySelector('.cmpres');
@@ -351,11 +354,12 @@ document.addEventListener('keydown', e => {
 /* ---------- router ---------- */
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
-  const tab = ['playground', 'cheatsheets', 'test'].includes(parts[0]) ? parts[0] : 'learn';
+  const tab = ['playground', 'visualize', 'cheatsheets', 'test'].includes(parts[0]) ? parts[0] : 'learn';
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   side.classList.remove('open');
   if (!(curL && curL.id === parts[0])) view.scrollTop = 0; // new page: start at the top (lesson step changes keep their place)
   if (parts[0] === 'playground') { curL = null; renderSide(null); renderPlayground(view, parts[1]); }
+  else if (parts[0] === 'visualize') { curL = null; renderSide(null); renderViz(view, parts[1]); }
   else if (parts[0] === 'cheatsheets') showCheats(parts[1]);
   else if (parts[0] === 'test') { curL = null; renderTest(view, parts[1], { md, renderSide }).then(() => { view.scrollTop = 0; }); }
   else if (parts[0] && byId[parts[0]]) {
