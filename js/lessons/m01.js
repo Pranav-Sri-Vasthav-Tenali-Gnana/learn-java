@@ -155,4 +155,436 @@ true false` },
   ],
   cheat: ['Per thread: PC + JVM stack (frames). Shared: heap (objects, arrays, string pool) + Metaspace (classes).', 'Frame = locals array + operand stack + frame data; popped on return.', 'Primitive locals hold values; object variables hold references. = copies either.', 'Java is pass-by-value: mutate through a parameter = visible; reassign a parameter = invisible.', '`==` on references is identity; compare contents with `equals`.', 'StackOverflowError: too many frames (-Xss). OutOfMemoryError: heap full (-Xmx).', 'Objects die when unreachable from GC roots; leaks are forgotten references.'],
 }),
+'cpu-memory-os': lesson({
+  min: 25,
+  learn: ['Describe what a CPU core does each cycle: fetch, decode, execute, with registers and caches', 'Rank the memory hierarchy by latency and explain why locality makes code fast', 'Say what the operating system provides: processes, threads, files, sockets, protection', 'Tell a process from a thread and say what each one shares and owns', 'Trace a Java call such as `System.out.println` down to a system call', 'Explain why a JVM process uses more memory than `-Xmx`'],
+  met: ['Cores', 'Processes', 'Threads'],
+  boxes: [['cpu', 'CPU', 'chip', 'cores, registers, caches'], ['ram', 'RAM', 'grid', 'bytes by address'], ['disk', 'Storage', 'db', 'SSD, files'], ['os', 'Operating system', 'shield', 'kernel, syscalls']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'MACHINE STATE', c: ['java process: pid, address space', 'threads: main, GC, JIT …'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'What really happens when you type `java Main`?',
+      p: ['You press Enter. A shell asks the **operating system** to start a program: `/usr/bin/java` (or `java.exe`). The OS creates a **process**, maps the JVM’s machine code into memory, gives it a first **thread**, and lets a **CPU core** start executing it. The JVM then reserves a heap, loads `Main.class` from **storage**, and starts running your bytecode.',
+        'Four pieces of hardware and software cooperate on every line you write: the CPU executes instructions, RAM holds the bytes they work on, storage keeps files when the power is off, and the OS shares all three safely between hundreds of programs. Java hides most of this, but performance, concurrency and memory questions only make sense once you can see it.'],
+      c: ['key', 'A running Java program is an ordinary OS process whose machine code happens to be the JVM.'], on: ['cpu', 'ram', 'disk', 'os'], note: '$ java Main   →   OS: new process (pid) → load JVM → thread "main" → your main()', f: [['os', 'cpu', 'good', 'schedules'], ['disk', 'ram', 'good', 'loads classes']], m: ['1', '1', '1'] },
+    { tag: 'THEORY', n: 'CPU cycle', h: 'Theory: a core fetches, decodes and executes instructions',
+      p: ['A **core** repeats one loop billions of times a second: **fetch** the next instruction from memory (its address is in the program counter), **decode** it, **execute** it, write the result. Instructions are tiny: add two registers, load 8 bytes from an address, compare, jump. **Registers** are a few dozen named slots inside the core, the only storage an instruction can use directly; x86-64 has 16 general-purpose 64-bit registers.',
+        'A 3 GHz core ticks 3 billion times per second, and modern cores **pipeline** and run several instructions per tick out of order, guessing branches ahead (**branch prediction**). A machine has several cores, each running its own instruction stream: that is real parallelism. Hyper-threading (SMT) lets one core interleave two streams, so the OS may report 16 “processors” on an 8-core chip.'],
+      c: ['tip', '`Runtime.getRuntime().availableProcessors()` returns logical processors (cores × SMT), which is what thread-pool sizing uses.'], on: ['cpu'], o: { mem: { c: ['PC → next instruction', 'registers: rax rbx … (16 × 64-bit)', 'fetch → decode → execute → write back'], hl: [2] } }, note: 'mov rax, [rbp-8]   ;  add rax, 1   ;  mov [rbp-8], rax   // count++ in machine code', m: ['1', '0', '1'] },
+    { tag: 'THEORY', n: 'Hierarchy', h: 'Theory: the memory hierarchy, from 1 ns to 10 ms',
+      p: ['A core can add two registers in under a nanosecond, but fetching a value from RAM takes about **100 ns**: hundreds of wasted cycles. Hardware hides this with **caches**: small, fast memories on the chip. **L1** (32–64 KB per core) answers in about 1 ns, **L2** (around 1 MB) in about 4 ns, the shared **L3** (tens of MB) in about 15 ns. Only a miss in all three goes out to RAM.',
+        'Below RAM sits storage: an NVMe SSD read takes tens to a hundred **microseconds**, a spinning disk seek about **10 milliseconds**, and a network round trip across a data centre about half a millisecond. Each level is roughly 10× bigger and 10× slower than the one above. Scaled so that one L1 hit is one second, a RAM access is almost two minutes and a disk seek is four months.'],
+      table: [['Level', 'Typical size', 'Latency', 'If L1 = 1 s'], ['Register', '~1 KB', '< 1 ns', '—'], ['L1 cache', '32–64 KB / core', '~1 ns', '1 s'], ['L2 cache', '~1 MB / core', '~4 ns', '4 s'], ['L3 cache', '8–64 MB shared', '~15 ns', '15 s'], ['RAM', '8–512 GB', '~100 ns', '~2 min'], ['NVMe SSD read', 'TBs', '~100 µs', '~1 day'], ['Disk seek', 'TBs', '~10 ms', '~4 months']],
+      c: ['key', 'Memory is not uniform: where a value happens to be (L1, RAM, disk) can change its cost by a factor of a million.'], on: ['cpu', 'ram', 'disk'], note: 'register < 1 ns · L1 1 ns · L2 4 ns · L3 15 ns · RAM 100 ns · SSD 100 µs · disk 10 ms', f: [['ram', 'cpu', 'good', '~100 ns'], ['disk', 'ram', 'bad', '~100 µs']], m: ['1', '0', '0'] },
+    { tag: 'CONCEPT', n: 'Locality', h: 'Caches move 64-byte lines, so neighbours come for free',
+      p: ['Caches never fetch a single byte. They fetch a **cache line**, 64 bytes on x86 and most ARM chips. Read `a[0]` of an `int[]` and `a[1]`…`a[15]` arrive with it. This rewards **spatial locality** (touch memory in order) and **temporal locality** (touch the same data again soon). The hardware **prefetcher** also spots sequential walks and loads the next lines before you ask.',
+        'This is why an `ArrayList<Integer>` scan is slower than an `int[]` scan (each element is a reference to a separate `Integer` object somewhere on the heap), why a `LinkedList` walk is slower still, and why iterating a 2-D array row by row (`grid[i][j]` with `j` inner) beats column by column. Same big-O, very different constants. The Build it panel counts the misses for both orders.'],
+      c: ['tip', 'For hot loops prefer primitive arrays walked in order. Big-O hides constant factors of 10× or more caused by cache misses.'], on: ['cpu', 'ram'], o: { mem: { c: ['line 0: a[0] … a[15] (64 bytes)', 'line 1: a[16] … a[31]', 'grid[i][j], j inner → 1 miss per 16 ints'], hl: [2] } }, note: 'for (int i…) for (int j…) sum += grid[i][j];   // row-major: sequential, cache-friendly', m: ['1', '0', '1'] },
+    { tag: 'CONCEPT', n: 'RAM vs storage', h: 'RAM forgets, storage remembers, and the OS caches between them',
+      p: ['**RAM** is volatile and byte-addressable: every byte has an address the CPU can load directly. **Storage** (SSD, disk) is persistent and block-addressable: the OS reads and writes it in blocks of 4 KB, through a driver, never by a plain CPU load. A file is the OS’s name for a sequence of blocks plus metadata.',
+        'Because storage is so slow, the kernel keeps recently used file blocks in spare RAM: the **page cache**. A `write` usually just copies bytes into the page cache and returns; the kernel flushes them to the device later. A crash before that flush loses the data, which is why databases call `fsync` (Java: `FileChannel.force(true)`) before they report a commit as durable.'],
+      c: ['warn', 'Returning from `write()` does not mean the bytes are on disk. Durability needs an explicit `force`/`fsync`.'], on: ['ram', 'disk', 'os'], o: { mem: { c: ['write(): bytes → page cache (RAM)', 'later: kernel flushes → SSD', 'force(true) / fsync: wait for the SSD'], hl: [2] } }, note: 'channel.write(buf);  channel.force(true);   // only now is it durable', f: [['ram', 'disk', 'good', 'flush']], m: ['0', '1', '1'] },
+    { tag: 'THEORY', n: 'The OS', h: 'Theory: the kernel shares the machine and protects programs from each other',
+      p: ['The **kernel** is the part of the OS that runs with full hardware privilege (**kernel mode**). Ordinary programs run in **user mode**, where the CPU forbids touching devices, other programs’ memory or the page tables. The kernel provides four big abstractions: **processes** (a running program with private memory), **threads** (schedulable streams of execution), **files** and **sockets** (byte streams to storage and network).',
+        'It also **schedules**: dozens of cores, thousands of threads; a timer interrupt fires every few milliseconds and the scheduler decides who runs next. Linux, Windows and macOS all follow this design, which is why the JVM can run on each: HotSpot has a small OS layer (`os_linux.cpp`, `os_windows.cpp`) that maps its needs to each kernel’s calls.'],
+      c: ['key', 'User mode cannot touch hardware. Every file, socket, thread or memory request goes through the kernel.'], on: ['os'], o: { mem: { c: ['user mode: JVM, your code', 'kernel mode: scheduler, drivers, page tables', 'abstractions: process · thread · file · socket'], hl: [1] } }, note: 'user mode (JVM)  ──syscall──▶  kernel mode (scheduler, file system, TCP/IP)', m: ['1', '1', '1'] },
+    { tag: 'CONCEPT', n: 'Processes', h: 'A process is a program plus a private address space',
+      p: ['A **process** has a PID, a **virtual address space** (its own view of memory, mapped to physical RAM by the kernel), open **file descriptors** (files, sockets, pipes), environment variables, a current directory and one or more threads. Two processes cannot read each other’s memory: a pointer value in one means nothing in the other.',
+        'In Java, `ProcessHandle.current().pid()` (Java 9) returns your PID, and `ProcessBuilder` starts child processes: `new ProcessBuilder("git", "status").inheritIO().start().waitFor()`. A child gets a copy of the environment but none of the parent’s heap; they talk through pipes, files or sockets. That isolation is why a crashed process cannot corrupt another.'],
+      c: ['tip', 'Processes communicate only through the kernel: pipes, files, sockets, shared-memory mappings. There is no shared heap.'], on: ['os', 'ram'], v: 'Java 9: ProcessHandle', o: { mem: { c: ['pid 4120: java Main (heap, stacks, fds)', 'pid 4188: git status (own memory)', 'link: pipe via the kernel'], hl: [0] } }, note: 'Process p = new ProcessBuilder("git", "status").inheritIO().start();  p.waitFor();', m: ['1', '2', '1'] },
+    { tag: 'CONCEPT', n: 'Threads', h: 'Threads share the heap and each has its own stack',
+      p: ['A **thread** is a stream of execution inside a process: its own program counter, registers and **stack**, but the **same heap**, the same static fields and the same open files as every other thread in the process. That sharing is what makes threads cheap to communicate and dangerous to get wrong: two threads doing `count++` on one field can lose updates.',
+        'A classic `new Thread(...)` in Java is a **platform thread**: one Java thread maps 1:1 to an OS thread that the kernel schedules, with a stack reserved up front (about 1 MB by default, `-Xss`). Java 21 added **virtual threads** (JEP 444), which the JVM schedules onto a few platform threads; millions can exist. Module 25 covers them; the stack and heap rules here still hold.'],
+      c: ['key', 'Same process → shared heap, statics and files. Each thread → own stack, PC and registers.'], on: ['cpu', 'ram'], v: 'Java 21: virtual threads', o: { mem: { c: ['thread main: own stack', 'thread worker-1: own stack', 'shared heap: counter object'], hl: [2] } }, note: 'Thread t = new Thread(() -> counter.incrementAndGet());  t.start();  t.join();', f: [['cpu', 'ram', 'good', 'shared heap']], m: ['4', '1', '2'] },
+    { tag: 'TRADE-OFF', n: 'Process vs thread', h: 'Isolation or sharing: choosing between processes and threads',
+      p: ['Processes buy **isolation**: a crash, a memory leak or a security bug stays inside one. The price is weight: creating one takes milliseconds and each needs its own memory, and communication must be serialised through the kernel. Threads buy **sharing**: they start in tens of microseconds and pass objects by reference, but one bad thread (an `OutOfMemoryError`, a deadlock, a corrupted shared map) can take down all of them.',
+        'Real systems mix both. A Spring Boot service is one JVM process with a pool of hundreds of threads; Kubernetes runs many such processes in containers for isolation and scaling. Chrome runs one process per site for safety. Python’s `multiprocessing` exists because the GIL blocks thread parallelism; Java threads run truly in parallel, so Java rarely needs that trick.'],
+      table: [['', 'Process', 'Thread'], ['Memory', 'private address space', 'shares the process heap'], ['Start cost', 'ms, MBs', '~tens of µs, stack only'], ['Communication', 'pipes, sockets, files', 'shared objects (needs synchronisation)'], ['Failure', 'isolated', 'can corrupt or kill the process'], ['Java API', '`ProcessBuilder`, `ProcessHandle`', '`Thread`, `ExecutorService`']],
+      c: ['tip', 'Interview one-liner: a process is a unit of isolation and resource ownership; a thread is a unit of scheduling.'], on: ['os'], note: 'process = isolation + resources   ·   thread = scheduling inside a process', m: ['1', '2', '3'], hub: [['py', 'threads-processes']] },
+    { tag: 'CONCEPT', n: 'System calls', h: 'System calls: how `System.out.println` reaches your terminal',
+      p: ['A **system call** is a controlled jump from user mode into the kernel: the program puts a call number and arguments in registers and executes a special instruction (`syscall` on x86-64). The kernel checks the request, does the work and returns. `System.out.println("hi")` encodes the string to bytes, the `PrintStream` hands them to a `FileOutputStream` for descriptor 1, and native code finally calls `write(1, buf, 3)`.',
+        'Common ones: `open`, `read`, `write`, `close` for files; `socket`, `connect`, `send`, `recv` for networks; `mmap` for memory (the JVM reserves its heap this way); `clone`/`fork` and `exit` for processes and threads. On Linux you can watch them live with `strace -f java Main`; macOS has `dtruss` and Windows has Process Monitor.'],
+      c: ['tip', 'Run `strace -f -e trace=write java Main` on Linux to see every println become a write(1, …) call.'], on: ['os', 'cpu'], o: { mem: { c: ['println("hi") → PrintStream → FileOutputStream', 'native: write(1, "hi\\n", 3)', 'kernel: terminal driver shows it'], hl: [1] } }, note: 'System.out.println("hi")  →  … →  write(fd=1, "hi\\n", 3)   // user → kernel → user', f: [['cpu', 'os', 'good', 'syscall']], m: ['1', '1', '1'] },
+    { tag: 'PROBLEM', n: 'Hidden costs', h: 'Problem: syscalls and context switches are not free',
+      p: ['Each system call costs roughly 100 ns to a microsecond: the mode switch, argument checks and cache disruption. Writing a 1 MB file one byte at a time through an unbuffered `FileOutputStream` makes a million `write` calls; wrapping it in a `BufferedOutputStream` (8 KB buffer) makes about 128. That is often a 100× speed-up for one line of code.',
+        'A **context switch** (the scheduler moving a core from one thread to another) costs a few microseconds plus cold caches for the new thread. A server with 2,000 busy platform threads on 8 cores spends real time just switching. That is the motivation for thread pools sized to the cores for CPU work, for non-blocking I/O, and for Java 21 virtual threads, which switch in user space without the kernel.'],
+      c: ['warn', 'Unbuffered I/O and oversized thread counts are classic hidden costs: the CPU is busy, but not with your code.'], bad: ['os'], on: ['cpu'], o: { mem: { c: ['1 MB byte-by-byte: ~1,000,000 write() calls', 'BufferedOutputStream: ~128 write() calls', '2,000 threads / 8 cores: constant switching'], hl: [0] } }, note: 'new BufferedOutputStream(new FileOutputStream(f))   // 8 KB buffer: one syscall per 8 KB', m: ['8', '1', '2000'] },
+    { tag: 'CASE', n: 'JVM process', h: 'Case: why `java -Xmx512m` uses 800 MB of RAM',
+      p: ['`-Xmx` caps only the **Java heap**. The JVM process also holds **Metaspace** (class metadata), the **code cache** (JIT-compiled machine code, up to 240 MB reserved), one **stack per thread** (200 threads × 1 MB reserved), GC data structures, direct `ByteBuffer`s, and the JVM’s own C++ memory. The OS reports all of it as the process’s **resident set size (RSS)**.',
+        'Containers make this bite: a pod with a 512 MiB limit and `-Xmx512m` gets killed by the kernel’s OOM killer, not by a Java `OutOfMemoryError`. The fix is to leave headroom, for example `-XX:MaxRAMPercentage=75`, and to inspect the breakdown with `-XX:NativeMemoryTracking=summary` plus `jcmd <pid> VM.native_memory`. Part G covers each area in depth.'],
+      table: [['JVM memory area', 'Controlled by'], ['Java heap', '`-Xms`, `-Xmx`, `MaxRAMPercentage`'], ['Thread stacks', '`-Xss` × number of threads'], ['Metaspace', '`-XX:MaxMetaspaceSize`'], ['Code cache', '`-XX:ReservedCodeCacheSize`'], ['Direct buffers', '`-XX:MaxDirectMemorySize`'], ['GC + JVM internals', 'collector choice, NMT to inspect']],
+      c: ['warn', 'Container memory limit ≠ heap size. Budget about 25% (often more) for everything that is not the heap.'], bad: ['ram'], on: ['os'], o: { mem: { c: ['heap ≤ -Xmx 512 MB', '+ metaspace, code cache, stacks, GC', '= RSS ≈ 800 MB → container OOM-kill'], hl: [2] } }, note: 'java -XX:NativeMemoryTracking=summary -Xmx512m -jar app.jar   ;   jcmd <pid> VM.native_memory', m: ['8', '1', '30'] },
+    { tag: 'INTERVIEW', n: 'Interview', h: 'Interview: “What is the difference between a process and a thread?”',
+      p: ['Strong answer in four beats. **Ownership**: a process owns an address space, file descriptors and other resources; a thread owns only its stack, registers and program counter. **Sharing**: threads in one process share the heap and statics, so they need synchronisation; processes share nothing unless they set up IPC. **Cost**: threads are cheaper to create and switch. **Failure**: one thread can crash the whole process; a process crash is contained.',
+        'Then connect it to Java: one JVM is one process; `new Thread` creates an OS thread (a platform thread); Java 21 virtual threads are JVM-managed and mounted on a few carrier threads; `ProcessBuilder` creates a new process. Follow-ups to expect: what a context switch is, why too many threads hurt, and how two processes communicate (pipes, sockets, shared memory, files).'],
+      c: ['tip', 'Always end with a concrete Java mapping: JVM = process, Thread = OS thread, virtual thread = JVM-scheduled task.'], on: ['cpu', 'os'], note: 'process: address space + resources   ·   thread: stack + PC + registers, shares the heap', m: ['8', '1', '3'] },
+    { tag: 'RECAP', n: 'Recap', h: 'Recap: CPU executes, memory is a hierarchy, the OS shares and protects',
+      p: ['A **core** runs fetch-decode-execute on registers; caches hide the 100 ns trip to RAM, so **locality** matters as much as big-O. **Storage** is persistent but slow, and writes need `fsync` for durability. The **kernel** runs privileged, schedules threads and exposes processes, threads, files and sockets through **system calls**.',
+        'A **JVM is one process**; its threads share one heap and each has a stack. Its memory footprint is the heap plus much more. Run the Build it panel to see threads sharing a counter, your PID and the latency table; the second tab simulates a cache and counts the misses of row-major and column-major loops.'],
+      table: [['Idea', 'Rule'], ['Core', 'fetch → decode → execute on registers'], ['Cache line', '64 bytes: walk memory in order'], ['RAM vs storage', 'volatile bytes vs persistent blocks; fsync for durability'], ['Kernel', 'privileged; everything else goes through syscalls'], ['Process', 'private address space + resources'], ['Thread', 'own stack, shares the heap'], ['JVM memory', 'RSS = heap + metaspace + code cache + stacks + native']],
+      c: ['key', 'Locality, syscall counts and thread counts explain most performance surprises below the Java level.'], on: ['cpu', 'ram', 'disk', 'os'], note: 'CPU executes · caches hide RAM latency · kernel shares the machine · JVM = one process', m: ['8', '1', '3'] },
+  ],
+  code: { title: 'JAVA', name: 'Main.java', noviz: true, src: `import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        // One process: the JVM. Its PID is assigned by the OS.
+        long pid = ProcessHandle.current().pid();
+        System.out.println("running in a process with a pid: " + (pid > 0));
+
+        // Threads share the heap: all four update the same counter object.
+        AtomicInteger counter = new AtomicInteger();
+        Thread[] workers = new Thread[4];
+        for (int i = 0; i < workers.length; i++) {
+            workers[i] = new Thread(() -> {
+                for (int k = 0; k < 1000; k++) counter.incrementAndGet();
+            }, "worker-" + i);
+            workers[i].start();
+        }
+        for (Thread t : workers) t.join();          // wait for each to finish
+        System.out.println("4 threads x 1000 increments = " + counter.get());
+        System.out.println("current thread: " + Thread.currentThread().getName());
+
+        // The memory hierarchy, scaled so that one L1 hit takes one second.
+        String[] level = {"L1 cache", "L2 cache", "L3 cache", "RAM", "SSD read", "disk seek"};
+        long[] nanos = {1, 4, 15, 100, 100_000, 10_000_000};
+        for (int i = 0; i < level.length; i++) {
+            System.out.printf("%-9s %,12d ns  ->  %s%n", level[i], nanos[i], human(nanos[i]));
+        }
+    }
+
+    static String human(long seconds) {
+        if (seconds < 60) return seconds + " s";
+        if (seconds < 3600) return (seconds / 60) + " min";
+        if (seconds < 86_400) return (seconds / 3600) + " h";
+        long d = seconds / 86_400;
+        return d + (d == 1 ? " day" : " days");
+    }
+}`, out: `running in a process with a pid: true
+4 threads x 1000 increments = 4000
+current thread: main
+L1 cache             1 ns  ->  1 s
+L2 cache             4 ns  ->  4 s
+L3 cache            15 ns  ->  15 s
+RAM                100 ns  ->  1 min
+SSD read       100,000 ns  ->  1 day
+disk seek   10,000,000 ns  ->  115 days` },
+  codes: [
+    { title: 'JAVA', name: 'CacheSim.java', noviz: true, note: 'A tiny simulated cache (128 lines of 64 bytes, least-recently-used eviction) counts misses for the two loop orders over a 256 × 256 int grid. Same work, 16× more misses for the column-major walk.', src: `import java.util.LinkedHashMap;
+import java.util.Map;
+
+public class CacheSim {
+    static final int N = 256, LINE_BYTES = 64, CACHE_LINES = 128;
+
+    // LRU cache of line numbers: an access-ordered LinkedHashMap that evicts the eldest entry.
+    static class Cache {
+        int misses;
+        final Map<Long, Boolean> lines = new LinkedHashMap<>(256, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<Long, Boolean> e) {
+                return size() > CACHE_LINES;
+            }
+        };
+        void touch(long address) {
+            long line = address / LINE_BYTES;
+            if (lines.get(line) == null) { misses++; lines.put(line, true); }
+        }
+    }
+
+    // Each row is its own array; give row i a base address like the heap would (row after row).
+    static long addr(int i, int j) { return (long) i * (N * 4 + 64) + j * 4L; }
+
+    public static void main(String[] args) {
+        Cache rowMajor = new Cache(), colMajor = new Cache();
+        for (int i = 0; i < N; i++) for (int j = 0; j < N; j++) rowMajor.touch(addr(i, j));
+        for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) colMajor.touch(addr(i, j));
+        System.out.println("accesses each:  " + N * N);
+        System.out.println("row-major misses:    " + rowMajor.misses);
+        System.out.println("column-major misses: " + colMajor.misses);
+        System.out.println("ratio: " + colMajor.misses / rowMajor.misses + "x");
+    }
+}`, out: `accesses each:  65536
+row-major misses:    4096
+column-major misses: 65536
+ratio: 16x` },
+  ],
+  quiz: [
+    ['What do two threads of the same Java process share?', ['Their stacks', 'The heap and static fields', 'Nothing; they communicate through pipes'], 1, 'Threads share the process’s heap and statics; each has its own stack and program counter.'],
+    ['Roughly how much slower is a RAM access than an L1 cache hit?', ['About 2×', 'About 100×', 'About 1,000,000×'], 1, 'L1 ≈ 1 ns, RAM ≈ 100 ns.'],
+    ['Why can a JVM started with `-Xmx512m` use 800 MB?', ['-Xmx is ignored in containers', 'Metaspace, code cache, thread stacks and native memory sit outside the heap', 'The GC doubles the heap'], 1, '-Xmx limits only the Java heap; the process needs memory for much more.'],
+  ],
+  cheat: ['Core: fetch → decode → execute on registers; GHz × instructions per cycle.', 'Latency: L1 1 ns · L2 4 ns · L3 15 ns · RAM 100 ns · SSD 100 µs · disk 10 ms.', 'Caches load 64-byte lines: walk arrays in order (row-major).', 'Kernel mode vs user mode; files, sockets, threads, memory all go through syscalls.', 'Process = address space + fds + threads; thread = stack + PC + registers, shares the heap.', '`ProcessHandle.current().pid()`, `ProcessBuilder` for child processes.', 'Buffer I/O: each write() syscall costs; BufferedOutputStream batches 8 KB.', 'JVM RSS = heap + metaspace + code cache + stacks + native (NMT: jcmd VM.native_memory).'],
+}),
+'compile-interpret-bytecode': lesson({
+  min: 25,
+  learn: ['Contrast ahead-of-time compilation, interpretation and just-in-time compilation', 'Explain what Java bytecode is and why `javac` targets a virtual machine, not a CPU', 'Read simple `javap -c` output: loads, stores, arithmetic on the operand stack', 'Map class-file major versions to Java releases (52 = 8 … 65 = 21, 69 = 25)', 'Describe HotSpot’s tiered compilation (interpreter, C1, C2) and deoptimisation', 'Weigh JIT against AOT: warm-up, peak speed, GraalVM native image, CDS and AOT caches'],
+  met: ['Source files', 'Class files', 'Native code'],
+  boxes: [['src', 'Main.java', 'doc', 'source text'], ['javac', 'javac', 'gear', 'compiler'], ['cls', 'Main.class', 'layers', 'bytecode'], ['jvm', 'JVM', 'chip', 'interpreter + JIT']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'OPERAND STACK', c: ['iload_0  → [a]', 'iload_1  → [a, b]', 'iadd     → [a+b]'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'Your CPU cannot run Java. So who does?',
+      p: ['A processor executes only its own machine code: x86-64 instructions on most laptops and servers, ARM64 on Apple silicon, phones and Graviton servers. `int c = a + b;` means nothing to it. Something must translate. Languages differ in **when** and **into what** they translate, and that choice decides startup speed, peak speed and portability.',
+        'Java’s answer is two-stage. `javac` translates source into **bytecode** for an imaginary machine, the JVM, and stores it in `.class` files. At run time the JVM **interprets** that bytecode and **compiles the hot parts** to real machine code while the program runs. This lesson builds that pipeline piece by piece and shows the bytecode itself.'],
+      c: ['key', 'Java is compiled twice: to bytecode ahead of time by javac, and to machine code at run time by the JIT.'], on: ['src', 'javac', 'cls', 'jvm'], note: 'Main.java ──javac──▶ Main.class (bytecode) ──JVM: interpret, then JIT──▶ x86-64 / ARM64', f: [['src', 'javac', 'good', 'parse'], ['javac', 'cls', 'good', 'emit'], ['cls', 'jvm', 'good', 'load']], m: ['1', '1', '0'] },
+    { tag: 'THEORY', n: 'AOT compiling', h: 'Theory: ahead-of-time compilation produces machine code for one platform',
+      p: ['A classic **compiler** (C, C++, Rust, Go) reads the whole program before it runs, checks it, optimises it and writes a native **executable** for one target: one CPU architecture and one operating system. Running it costs nothing extra; the CPU executes the instructions directly. Startup is instant and the compiler had all the time it wanted to optimise.',
+        'The cost is portability and flexibility. A Linux x86-64 binary will not run on Windows or on ARM: you ship one build per platform. The compiler also has to guess at run-time behaviour: it cannot know which branch is hot or which of ten interface implementations is the only one ever loaded, so it must generate code that handles every case.'],
+      c: ['tip', 'AOT = fast start, no warm-up, one binary per OS/CPU pair, optimisations based on guesses rather than measurements.'], on: ['src', 'javac'], dim: ['jvm'], note: 'gcc -O2 main.c -o main   // native x86-64 ELF: runs only on Linux x86-64', m: ['1', '0', '1'] },
+    { tag: 'THEORY', n: 'Interpreting', h: 'Theory: an interpreter executes a program one instruction at a time',
+      p: ['An **interpreter** is itself a program (written in C, say) that reads your program’s instructions and performs each one: a loop of fetch, decode, dispatch to a handler. Nothing is translated to the CPU’s own code, so the same program runs wherever the interpreter runs. Development is fast: edit and rerun, no build step.',
+        'The price is speed. Every `a + b` costs a fetch, a decode and a jump to a handler, typically 10 to 100 machine instructions where compiled code needs one. CPython works this way: it compiles source to its own bytecode (`.pyc`) and interprets it, which is why pure-Python loops are slow. The Build it panel runs a tiny interpreter for a stack machine so you can watch the loop work.'],
+      c: ['key', 'Interpreting is portable and simple but pays a dispatch cost on every single instruction.'], on: ['jvm'], o: { mem: { c: ['loop: fetch next instruction', 'decode: which handler?', 'execute: push / pop / add'], hl: [0] } }, note: 'while (pc < code.length) { switch (code[pc++]) { case ADD -> push(pop() + pop()); … } }', m: ['1', '1', '0'], hub: [['py', 'bytecode']] },
+    { tag: 'CONCEPT', n: 'Bytecode', h: 'Bytecode: machine code for a machine that does not exist',
+      p: ['Java takes the middle path. `javac` compiles ahead of time, but its target is the **Java Virtual Machine**, a specified abstract computer with about 200 one-byte **opcodes** (hence “bytecode”): `iload`, `iadd`, `invokevirtual`, `new`, `getfield`, `areturn`. Bytecode is typed (`iadd` adds ints, `dadd` doubles), compact, and identical on every platform.',
+        'Because the compiler already did parsing, name resolution, type checking, overload resolution and constant folding, the JVM gets a clean, verified, easy-to-optimise form. The class file is also self-describing: names, types and signatures are kept, which is what makes reflection, debuggers, decompilers and bytecode tools (ASM, ByteBuddy, used by Spring and Hibernate) possible.'],
+      c: ['key', 'javac does the language work once; the JVM gets a portable, typed, verifiable instruction set.'], on: ['javac', 'cls'], o: { mem: { c: ['iload_0, iload_1: push ints', 'iadd: pop 2, push sum', 'ireturn: pop and return'], hl: [1] } }, note: 'javac Main.java   →   Main.class: bytecode + constant pool + metadata', f: [['javac', 'cls', 'good', 'bytecode']], m: ['1', '1', '0'] },
+    { tag: 'CONCEPT', n: 'Class files', h: 'Inside a class file: CAFEBABE, a version, a constant pool',
+      p: ['Every class file starts with the magic number `0xCAFEBABE`, then a **minor** and **major version**. The major version says which Java release can load it: **52** = Java 8, **55** = 11, **61** = 17, **65** = 21, **69** = 25 (major − 44 = Java version). An older JVM refuses newer files with `UnsupportedClassVersionError`. `javac --release 17` produces version 61 files and checks you used only Java 17 APIs.',
+        'Next comes the **constant pool**: every class name, method reference, string literal and large number the code mentions, stored once and referred to by index. Then access flags, the class and its superclass, interfaces, fields, and methods with their `Code` attributes (the bytecode plus `max_stack`, `max_locals` and the exception table). The second Build it tab reads its own class file and prints the header.'],
+      table: [['Java', 'Major version', 'LTS?'], ['8', '52', 'yes'], ['11', '55', 'yes'], ['17', '61', 'yes'], ['21', '65', 'yes'], ['25', '69', 'yes'], ['26 / 27', '70 / 71', 'no']],
+      c: ['warn', '`UnsupportedClassVersionError: … class file version 65.0` means the code was built for Java 21 and you ran it on an older JVM.'], on: ['cls'], o: { mem: { c: ['CA FE BA BE (magic)', '00 00 00 41 (minor 0, major 65 = Java 21)', 'constant pool, fields, methods, attributes'], hl: [1] } }, note: 'javac --release 17 Main.java   →   major version 61: runs on Java 17+', m: ['1', '1', '0'] },
+    { tag: 'CODE', n: 'Reading javap', h: 'Reading `javap -c`: the operand stack at work',
+      p: ['`javap -c Main` disassembles a class. For `static int add(int a, int b) { return a + b; }` it prints `iload_0`, `iload_1`, `iadd`, `ireturn`. Read it as stack operations: push local 0 (`a`), push local 1 (`b`), pop both and push the sum, pop and return it. The `i` prefix means int; `l`, `f`, `d` and `a` mean long, float, double and reference.',
+        'A slightly bigger method shows the rest of the vocabulary: `bipush 10` pushes a small constant, `istore_2` pops into local 2, `if_icmpge 20` compares and jumps (loops are just jumps backwards), `getfield`/`putfield` read and write fields, `invokevirtual` calls an instance method, `new` + `dup` + `invokespecial <init>` is a constructor call. Add `-v` to see the constant pool and stack sizes.'],
+      table: [['Bytecode', 'Effect on the stack'], ['`iload_1`', 'push int local 1'], ['`bipush 10` / `ldc "hi"`', 'push a constant'], ['`iadd` / `imul`', 'pop two ints, push result'], ['`istore_2`', 'pop into local 2'], ['`if_icmpge L`', 'pop two, jump if ≥'], ['`invokevirtual`', 'pop receiver + args, push result'], ['`ireturn` / `areturn`', 'pop and return']],
+      c: ['tip', 'Run `javap -c -p MyClass` whenever you wonder what a language feature compiles to: string concatenation, lambdas, switch on strings, records.'], on: ['cls'], o: { mem: { c: ['iload_0  → [a]', 'iload_1  → [a, b]', 'iadd     → [a+b]', 'ireturn  → returns a+b'], hl: [2] } }, note: 'static int add(int a, int b): iload_0 · iload_1 · iadd · ireturn', m: ['1', '1', '0'] },
+    { tag: 'TRADE-OFF', n: 'Stack machine', h: 'Why a stack machine and not registers?',
+      p: ['Real CPUs are **register machines**: `add rax, rbx` names its operands. The JVM is a **stack machine**: `iadd` names nothing; operands are implicit on the operand stack. That makes instructions tiny (most are one byte), makes code independent of how many registers a CPU has (x86-64 has 16, ARM64 has 31), and makes the verifier’s job tractable: it can prove type safety by tracking stack types.',
+        'The cost is that naive interpretation does lots of pushing and popping. It does not matter much in practice, because the JIT compiler converts the stack code into an internal graph (SSA form) and allocates real registers. Android’s Dalvik/ART chose a register-based bytecode instead; WebAssembly, like the JVM, chose a stack machine for the same compactness and verification reasons.'],
+      c: ['tip', 'Stack bytecode is about portability and verification; the JIT turns it into register code anyway.'], on: ['cls', 'jvm'], note: 'JVM: iload_0 · iload_1 · iadd      x86-64: mov eax, edi · add eax, esi', m: ['1', '1', '1'] },
+    { tag: 'THEORY', n: 'JIT', h: 'Theory: HotSpot interprets first, then compiles what is hot',
+      p: ['HotSpot starts every method in the **interpreter**, which also **profiles**: it counts invocations and loop iterations and records which branches are taken and which classes appear at each call site. When a method gets hot (about 200 calls by default in tiered mode), the fast **C1** compiler produces decent machine code with profiling counters. When it gets very hot (thousands of calls), the optimising **C2** compiler recompiles it using the profile.',
+        'This is **tiered compilation**, on by default since Java 8: level 0 interpreter, levels 1–3 C1 (with increasing profiling), level 4 C2. Compiled code lives in the **code cache**. Long loops are compiled while running via **on-stack replacement (OSR)**. Watch it with `-XX:+PrintCompilation`: each line shows a method, its tier, and `made not entrant` when code is thrown away.'],
+      table: [['Tier', 'Who', 'Purpose'], ['0', 'Interpreter', 'run immediately, gather profile'], ['1', 'C1, no profiling', 'trivial methods'], ['2–3', 'C1 with profiling', 'fast code soon, keep measuring'], ['4', 'C2', 'peak code built from the profile']],
+      c: ['key', 'The JIT optimises from measurements of this run, which an ahead-of-time compiler can only guess.'], on: ['jvm'], o: { mem: { c: ['tier 0: interpret + count', 'tier 3: C1 code + profile', 'tier 4: C2 optimised code'], hl: [2] } }, note: 'java -XX:+PrintCompilation Main   //  "  312   45   3   Main::add (4 bytes)"', f: [['cls', 'jvm', 'good', 'hot → native']], m: ['1', '1', '3'] },
+    { tag: 'CONCEPT', n: 'Optimisations', h: 'What C2 does with a profile, and when it has to back out',
+      p: ['With a profile, C2 can be aggressive. **Inlining** copies small or hot callees into the caller, removing call overhead and exposing more optimisation. If a call site has only ever seen one class, a virtual call becomes a direct, inlined call (**monomorphic inlining**). **Escape analysis** removes allocations of objects that never leave a method. Loops are unrolled, bounds checks hoisted, dead branches deleted.',
+        'These optimisations rest on assumptions (“only `ArrayList` reaches here”, “this branch is never taken”). The JVM guards them, and when one breaks (a new subclass is loaded, the cold branch runs) it **deoptimises**: it discards the compiled code, rebuilds the interpreter frame and continues interpreting until it can recompile. Correctness never depends on the guess; only speed does.'],
+      c: ['key', 'Speculate, guard, deoptimise: the JIT may assume, because it can always fall back to the interpreter.'], on: ['jvm'], bad: [], o: { mem: { c: ['inline hot callees', 'devirtualise monomorphic calls', 'guard fails → deoptimise → interpreter'], hl: [2] } }, note: 'list.size()   // only ArrayList seen → inlined field read; a LinkedList arrives → deoptimise', m: ['1', '1', '2'] },
+    { tag: 'TRADE-OFF', n: 'JIT vs AOT', h: 'Warm-up versus peak: JIT, AOT caches and native images',
+      p: ['JIT gives excellent **peak** performance but needs **warm-up**: the first seconds run interpreted or C1 code, and the JIT threads use CPU and memory. That hurts serverless functions, CLIs and autoscaling. Options: **CDS** (Class Data Sharing) archives parsed classes; Project Leyden’s **AOT cache** (JEP 483 in Java 24, extended in Java 25 by JEP 514 ergonomics and JEP 515 method profiles) records a training run so later starts skip loading, linking and some profiling.',
+        '**GraalVM Native Image** goes all the way: it compiles the application and the JDK into one native executable. Startup drops to milliseconds and memory to a fraction, but builds are slow, reflection and dynamic class loading need configuration (closed-world assumption), and peak throughput is usually a bit lower without profile data. Spring Boot 3 supports both CDS/AOT caches and native images.'],
+      table: [['Approach', 'Startup', 'Peak speed', 'Catch'], ['Interpreter only', 'fast', 'slow', '10–100× slower loops'], ['JIT (HotSpot)', 'slower (warm-up)', 'excellent', 'CPU + memory for compiling'], ['CDS / AOT cache', 'faster', 'excellent', 'needs a training run, same JDK'], ['Native image', 'ms', 'good', 'closed world, long builds']],
+      c: ['tip', 'Long-running services: JIT. Short-lived processes: AOT cache or native image.'], on: ['jvm'], v: 'Java 24–25: AOT cache', note: 'java -XX:AOTCacheOutput=app.aot -jar app.jar   // Java 25: train once, then -XX:AOTCache=app.aot', m: ['1', '1', '2'] },
+    { tag: 'CASE', n: 'Run anywhere', h: 'Case: one jar, every platform, many languages',
+      p: ['Because the contract is bytecode, the same `app.jar` runs on Windows x64, Linux ARM64 and macOS: only the JVM is platform-specific. This is “write once, run anywhere”, and it is why Maven Central can ship one artifact for every platform. The exceptions are native libraries loaded through JNI or the Java 22 Foreign Function & Memory API, which do need per-platform builds.',
+        'The same contract lets other languages target the JVM: **Kotlin**, **Scala**, **Groovy** and **Clojure** compile to class files and call Java libraries directly. They all benefit from the same JIT and garbage collectors. When Kotlin code is slow or surprising, `javap` on its class files often explains why, for example the hidden objects a lambda or a default parameter generates.'],
+      c: ['key', 'The class file is the contract: any language that emits it, on any OS with a JVM, gets the whole ecosystem.'], on: ['cls', 'jvm'], o: { mem: { c: ['Java / Kotlin / Scala → .class', 'JVM for Windows x64 · Linux ARM64 · macOS', 'JNI / FFM libraries: per platform'], hl: [0] } }, note: 'java -jar app.jar   // same jar on Windows, Linux, macOS, x64 or ARM64', m: ['3', '3', '0'] },
+    { tag: 'PROBLEM', n: 'Benchmarking', h: 'Problem: why your stopwatch benchmark lies',
+      p: ['Time a method with `System.nanoTime()` around one call and you measure the interpreter, class loading and maybe a JIT compile, not steady-state speed. Time it in a loop whose result you ignore and C2 may delete the loop as dead code, reporting an impossible 0 ns. Runs differ because of GC pauses, CPU frequency scaling and other processes.',
+        'The fix is **JMH** (Java Microbenchmark Harness, from the OpenJDK team): it forks fresh JVMs, runs warm-up iterations, consumes results with a `Blackhole` so nothing is dead code, and reports statistics with error bars. For whole services, measure after warm-up and under realistic load. The same warm-up effect explains why the first request to a new instance is slow.'],
+      c: ['warn', 'Never trust a microbenchmark without warm-up and a result the JIT cannot eliminate. Use JMH.'], bad: ['jvm'], o: { mem: { c: ['call 1: interpreted + class loading', 'call 500: C1 code', 'call 20,000: C2 code (or the loop deleted!)'], hl: [2] } }, note: '@Benchmark public void sum(Blackhole bh) { bh.consume(compute()); }   // JMH', m: ['1', '1', '2'] },
+    { tag: 'BRIDGE', n: 'Other runtimes', h: 'Where Java sits among other language runtimes',
+      p: ['**CPython** compiles to bytecode and interprets it (an experimental JIT arrived in 3.13). **JavaScript** engines such as V8 interpret, then JIT, much like HotSpot. **C#** compiles to IL bytecode that the .NET runtime JIT-compiles, the closest relative of Java. **Go**, **Rust** and **C** compile ahead of time to native code. **GraalVM** lets Java join that last group when needed.',
+        'So the interview answer to “Is Java compiled or interpreted?” is **both**: compiled to bytecode by `javac`, then interpreted and JIT-compiled to native code by the JVM. Saying “Java is interpreted” is twenty years out of date; saying “Java is compiled like C” misses the virtual machine. The interesting part is that the JIT can beat static compilers because it optimises for the actual run.'],
+      table: [['Runtime', 'Ahead of time', 'At run time'], ['Java (HotSpot)', 'javac → bytecode', 'interpret + C1/C2 JIT'], ['C# (.NET)', 'csc → IL', 'JIT (tiered)'], ['CPython', 'source → .pyc', 'interpret (JIT experimental)'], ['JavaScript (V8)', '—', 'interpret + JIT'], ['Go / Rust / C', 'native binary', '—']],
+      c: ['tip', '“Both: compiled to bytecode, then interpreted and JIT-compiled” is the precise answer.'], on: ['src', 'cls', 'jvm'], note: 'Java = javac (AOT to bytecode) + JVM (interpret + JIT to native)', m: ['1', '1', '1'], hub: [['py', 'bytecode']] },
+    { tag: 'RECAP', n: 'Recap', h: 'Recap: compile to bytecode, interpret, then compile what is hot',
+      p: ['**AOT compilers** emit native code for one platform; **interpreters** execute portable code slowly; Java combines both. `javac` emits verified, typed **bytecode** for a **stack machine** into class files (magic `CAFEBABE`, major version = Java + 44). HotSpot **interprets and profiles**, compiles hot code with **C1**, then **C2**, and **deoptimises** when a speculation fails.',
+        'Warm-up is the price of the JIT; CDS, Leyden AOT caches and GraalVM native images trade some flexibility for faster starts. Run the Build it panel to watch a tiny stack machine evaluate `(a + b) * 4` the way the JVM’s interpreter does, and the second tab to read a real class-file header.'],
+      table: [['Idea', 'Rule'], ['javac', 'source → bytecode (.class), checks types'], ['Bytecode', '~200 stack-machine opcodes, typed, portable'], ['Major version', 'Java N → N + 44 (21 → 65, 25 → 69)'], ['Interpreter', 'tier 0, profiles as it runs'], ['C1 / C2', 'quick code / optimised from the profile'], ['Deopt', 'guard fails → back to the interpreter'], ['Startup', 'CDS, AOT cache (24+), native image']],
+      c: ['key', 'Java is compiled twice: once for portability (javac), once for speed (the JIT).'], on: ['src', 'javac', 'cls', 'jvm'], note: 'source → javac → bytecode → interpreter (profile) → C1 → C2 → native', m: ['1', '1', '1'] },
+  ],
+  code: { title: 'JAVA', name: 'Main.java', src: `import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.List;
+
+public class Main {
+    // A tiny stack machine: the same idea as the JVM interpreter and its operand stack.
+    enum Op { LOAD, STORE, PUSH, ADD, MUL, RETURN }
+
+    record Ins(Op op, int arg) {
+        @Override public String toString() {
+            return op == Op.ADD || op == Op.MUL || op == Op.RETURN ? op.name().toLowerCase()
+                                                                    : op.name().toLowerCase() + " " + arg;
+        }
+    }
+
+    static int run(List<Ins> code, int[] locals) {
+        Deque<Integer> stack = new ArrayDeque<>();   // top of stack printed first
+        for (Ins in : code) {                         // fetch
+            switch (in.op()) {                        // decode + dispatch
+                case LOAD   -> stack.push(locals[in.arg()]);
+                case STORE  -> locals[in.arg()] = stack.pop();
+                case PUSH   -> stack.push(in.arg());
+                case ADD    -> stack.push(stack.pop() + stack.pop());
+                case MUL    -> stack.push(stack.pop() * stack.pop());
+                case RETURN -> { return stack.pop(); }
+            }
+            System.out.printf("%-8s stack=%-8s locals=%s%n", in, stack, Arrays.toString(locals));
+        }
+        throw new IllegalStateException("no return");
+    }
+
+    public static void main(String[] args) {
+        // int c = (a + b) * 4; return c;   with a = 2, b = 3
+        // javac emits: iload_0 iload_1 iadd iconst_4 imul istore_2 iload_2 ireturn
+        List<Ins> code = List.of(
+            new Ins(Op.LOAD, 0), new Ins(Op.LOAD, 1), new Ins(Op.ADD, 0),
+            new Ins(Op.PUSH, 4), new Ins(Op.MUL, 0), new Ins(Op.STORE, 2),
+            new Ins(Op.LOAD, 2), new Ins(Op.RETURN, 0));
+        int result = run(code, new int[] {2, 3, 0});
+        System.out.println("returned " + result);
+    }
+}`, out: `load 0   stack=[2]      locals=[2, 3, 0]
+load 1   stack=[3, 2]   locals=[2, 3, 0]
+add      stack=[5]      locals=[2, 3, 0]
+push 4   stack=[4, 5]   locals=[2, 3, 0]
+mul      stack=[20]     locals=[2, 3, 0]
+store 2  stack=[]       locals=[2, 3, 20]
+load 2   stack=[20]     locals=[2, 3, 20]
+returned 20` },
+  codes: [
+    { title: 'JAVA', name: 'ClassFile.java', note: 'Reads its own .class file from the class path and decodes the first 8 bytes: the magic number and the class-file version.', src: `import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
+public class ClassFile {
+    public static void main(String[] args) throws IOException {
+        try (InputStream raw = ClassFile.class.getResourceAsStream("ClassFile.class");
+             DataInputStream in = new DataInputStream(raw)) {
+            int magic = in.readInt();
+            int minor = in.readUnsignedShort();
+            int major = in.readUnsignedShort();
+            System.out.printf("magic:   %X%n", magic);
+            System.out.println("version: " + major + "." + minor + " -> Java " + (major - 44));
+        }
+        System.out.println("running on Java " + (Runtime.version().feature() >= 21 ? "21 or later" : "older"));
+    }
+}`, out: `magic:   CAFEBABE
+version: 65.0 -> Java 21
+running on Java 21 or later` },
+  ],
+  quiz: [
+    ['What does `javac` produce?', ['Native x86-64 code', 'Bytecode in .class files', 'Java source for another JVM'], 1, 'javac compiles to JVM bytecode; the JVM turns hot bytecode into native code at run time.'],
+    ['Which class-file major version corresponds to Java 21?', ['61', '65', '69'], 1, 'Major version = Java version + 44.'],
+    ['What happens when a JIT speculation turns out wrong?', ['The program crashes', 'The JVM deoptimises and falls back to the interpreter', 'The result is silently wrong'], 1, 'Compiled code is guarded; a failed guard deoptimises and recompiles later.'],
+  ],
+  cheat: ['Java = javac (source → bytecode) + JVM (interpret → C1 → C2 native).', 'Class file: CAFEBABE · minor · major (Java N = N + 44) · constant pool · fields · methods.', 'javap -c: iload/istore, iadd, invokevirtual, ireturn; prefixes i l f d a.', 'Stack machine: compact, portable, verifiable; JIT allocates registers.', 'Tiered: 0 interpreter, 1–3 C1, 4 C2; -XX:+PrintCompilation.', 'JIT tricks: inlining, devirtualisation, escape analysis; deoptimise on failed guards.', 'Benchmark with JMH (warm-up, Blackhole), never a single nanoTime.', 'Faster start: CDS, AOT cache (Java 24/25), GraalVM native image.'],
+}),
+'number-systems': lesson({
+  min: 25,
+  learn: ['Convert between decimal, binary, octal and hex by hand and with `Integer.toString(n, radix)`', 'Explain two’s complement: why `-1` is all ones and why `Integer.MAX_VALUE + 1` is `MIN_VALUE`', 'Know the size and range of every Java integer type', 'Use the bitwise operators `& | ^ ~ << >> >>>` and classic bit tricks', 'Spot and prevent overflow with `Math.addExact` and wider types', 'Explain endianness and why Java’s `ByteBuffer` defaults to big-endian'],
+  met: ['Bits', 'Bytes', 'Hex digits'],
+  boxes: [['dec', 'Decimal', 'chart', 'base 10'], ['bin', 'Binary', 'chip', 'base 2: bits'], ['hex', 'Hex', 'code', 'base 16: 4 bits a digit'], ['twos', 'Two’s complement', 'scale', 'signed integers']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'BITS OF AN int', c: ['  42 = 0000 0000 … 0010 1010', ' -42 = 1111 1111 … 1101 0110'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'Why does `Integer.MAX_VALUE + 1` print a negative number?',
+      p: ['Add one to the largest `int` and Java prints `-2147483648`. No exception, no warning. Shift `1 << 32` and you get `1`, not four billion. `(byte) 200` is `-56`. These are not bugs in Java: they follow directly from how integers are stored, as a fixed number of **bits** in **two’s complement**.',
+        'Every value in a computer is a pattern of bits. Interviewers love this area (overflow, bit manipulation, “count the set bits”, “is it a power of two?”), and production bugs hide in it: a 32-bit timestamp, a hash that goes negative, a byte read from a network packet that should have been unsigned. This lesson makes the bit patterns visible.'],
+      c: ['key', 'Java integers are fixed-width bit patterns; arithmetic wraps around silently when it runs out of bits.'], on: ['bin', 'twos'], note: 'Integer.MAX_VALUE + 1 == Integer.MIN_VALUE   // 0x7FFFFFFF + 1 = 0x80000000', m: ['32', '4', '8'] },
+    { tag: 'THEORY', n: 'Positional', h: 'Theory: positional number systems',
+      p: ['In base 10 the digits of `472` mean 4×10² + 7×10¹ + 2×10⁰. Every base works the same way with its own radix. In **base 2** the only digits are 0 and 1 and the places are powers of two: `101010₂` = 32 + 8 + 2 = **42**. Each binary digit is a **bit**; 8 bits make a **byte**, which holds 2⁸ = 256 different patterns.',
+        'To convert decimal to binary, divide by 2 repeatedly and read the remainders bottom-up: 42 → 21 r0 → 10 r1 → 5 r0 → 2 r1 → 1 r0 → 0 r1, so `101010`. In Java, `Integer.toBinaryString(42)` gives `"101010"`, `Integer.toString(42, 2)` does any radix from 2 to 36, and `Integer.parseInt("101010", 2)` goes back. Since Java 7 you can write binary literals directly: `0b101010`.'],
+      c: ['tip', 'n bits hold 2ⁿ patterns: 8 bits = 256, 16 = 65,536, 32 ≈ 4.3 billion, 64 ≈ 1.8 × 10¹⁹.'], on: ['dec', 'bin'], v: 'Java 7: 0b literals', o: { mem: { c: ['42 = 32 + 8 + 2', '= 1·2⁵ + 0·2⁴ + 1·2³ + 0·2² + 1·2¹ + 0·2⁰', '= 0b101010'], hl: [2] } }, note: 'Integer.toBinaryString(42) → "101010"   ·   Integer.parseInt("101010", 2) → 42', f: [['dec', 'bin', 'good', '÷2']], m: ['6', '1', '2'] },
+    { tag: 'CONCEPT', n: 'Hex & octal', h: 'Hex: four bits per digit, so humans can read bytes',
+      p: ['Binary is unreadable at length, so programmers use **hexadecimal** (base 16, digits 0–9 and A–F). One hex digit is exactly four bits (a **nibble**), so a byte is always two hex digits: `0x2A` = `0010 1010` = 42, `0xFF` = 255. A 32-bit `int` is eight hex digits: `0x7FFFFFFF` is `Integer.MAX_VALUE`. Memory addresses, colours (`#FF8800`), hashes and UUIDs are all printed in hex.',
+        '**Octal** (base 8, three bits per digit) survives mainly in Unix file permissions: `chmod 755`. In Java a literal with a leading zero is octal, which is a trap: `int x = 010;` is **8**, and `09` does not compile. Since Java 7 underscores make long literals readable: `1_000_000`, `0xFF_FF`, `0b1010_1010`.'],
+      table: [['Decimal', 'Binary', 'Hex', 'Octal'], ['0', '0000', '0x0', '0'], ['9', '1001', '0x9', '011'], ['10', '1010', '0xA', '012'], ['15', '1111', '0xF', '017'], ['16', '1 0000', '0x10', '020'], ['255', '1111 1111', '0xFF', '0377']],
+      c: ['warn', 'A leading zero makes a Java literal octal: `010 == 8`. Never pad integer literals with zeros.'], on: ['bin', 'hex'], o: { mem: { c: ['0x2A = 0010 1010 = 42', '0xFF = 1111 1111 = 255', '010 (octal) = 8, not 10'], hl: [2] } }, note: 'Integer.toHexString(255) → "ff"   ·   0x7FFF_FFFF == Integer.MAX_VALUE', f: [['bin', 'hex', 'good', '4 bits → 1 digit']], m: ['8', '1', '2'] },
+    { tag: 'THEORY', n: 'Two’s complement', h: 'Theory: two’s complement stores negative numbers',
+      p: ['A signed integer needs negative values. Java (like every modern CPU) uses **two’s complement**: the top bit has a **negative** weight. For a byte the places are −128, 64, 32, 16, 8, 4, 2, 1. So `1000 0000` = −128 and `1111 1111` = −128 + 127 = **−1**. Zero has one representation, and the same adder circuit handles signed and unsigned numbers.',
+        'To negate: **invert every bit and add one**. 42 = `0010 1010` → invert `1101 0101` → add 1 → `1101 0110` = −42. Hence the Java identity `-x == ~x + 1`. The range is lopsided: a byte holds −128…127, an int −2³¹…2³¹−1. That is why `Math.abs(Integer.MIN_VALUE)` returns `Integer.MIN_VALUE` itself: +2³¹ does not fit.'],
+      c: ['key', 'Negate = invert all bits + 1. The top bit carries weight −2ⁿ⁻¹, so all ones means −1.'], on: ['twos'], o: { mem: { c: ['  42 = 0010 1010', '  ~42 = 1101 0101 (= -43)', ' -42 = 1101 0110 (~42 + 1)'], hl: [2] } }, note: '-x == ~x + 1   ·   Math.abs(Integer.MIN_VALUE) == Integer.MIN_VALUE', m: ['8', '1', '2'] },
+    { tag: 'CONCEPT', n: 'Java types', h: 'Java’s integer types: fixed sizes on every platform',
+      p: ['Unlike C, where `int` may be 16, 32 or 64 bits, Java fixes every size in the language specification: `byte` 8 bits, `short` 16, `int` 32, `long` 64, all signed two’s complement. `char` is 16 bits **unsigned** (0…65,535), because it holds a UTF-16 code unit. Integer literals are `int` unless suffixed with `L`: `3_000_000_000L`.',
+        'Arithmetic on `byte`, `short` and `char` is done in `int` (**binary numeric promotion**), so `byte b = 10; b = b + 1;` does not compile without a cast, while `b += 1` does (compound assignment casts implicitly). Java has no unsigned types except `char`, but since Java 8 `Integer.toUnsignedString`, `Integer.divideUnsigned`, `Byte.toUnsignedInt` and friends treat the same bits as unsigned.'],
+      table: [['Type', 'Bits', 'Range', 'Wrapper constant'], ['`byte`', '8', '−128 … 127', '`Byte.MAX_VALUE`'], ['`short`', '16', '−32,768 … 32,767', '`Short.MAX_VALUE`'], ['`char`', '16 (unsigned)', '0 … 65,535', '`Character.MAX_VALUE`'], ['`int`', '32', '−2,147,483,648 … 2,147,483,647', '`Integer.MAX_VALUE`'], ['`long`', '64', '≈ ±9.22 × 10¹⁸', '`Long.MAX_VALUE`']],
+      c: ['tip', 'byte, short and char arithmetic happens in int. Use `Byte.toUnsignedInt(b)` to read a byte as 0…255.'], on: ['twos', 'bin'], v: 'Java 8: unsigned helpers', note: 'byte b = (byte) 200;   // -56      Byte.toUnsignedInt(b) → 200', m: ['64', '8', '16'] },
+    { tag: 'PROBLEM', n: 'Overflow', h: 'Problem: overflow wraps silently',
+      p: ['Integer arithmetic in Java is modulo 2³² (or 2⁶⁴ for `long`): results that do not fit **wrap around** with no error. `Integer.MAX_VALUE + 1` is `MIN_VALUE`. The famous binary-search bug (in the JDK until 2006) computed `mid = (low + high) / 2`, which overflows when `low + high` exceeds 2³¹−1 and gives a negative index. The fix is `low + (high - low) / 2` or `(low + high) >>> 1`.',
+        'Other classics: `int millis = days * 24 * 60 * 60 * 1000` overflows at 25 days; `long x = a * b` with two `int`s multiplies in `int` before widening. Defences: use `long` (and long literals: `1000L`), use `Math.addExact`, `multiplyExact` and `toIntExact` (Java 8), which throw `ArithmeticException` on overflow, or `BigInteger` for unbounded values.'],
+      c: ['warn', '`long r = a * b;` with int operands overflows before the widening. Make one operand long first: `(long) a * b`.'], bad: ['twos'], o: { mem: { c: ['0x7FFFFFFF + 1', '= 0x80000000', '= -2147483648 (no exception)'], hl: [2] } }, note: 'int mid = (low + high) >>> 1;   ·   Math.multiplyExact(days, 86_400_000) // throws on overflow', m: ['32', '4', '8'] },
+    { tag: 'CONCEPT', n: 'Bitwise ops', h: 'The bitwise operators: & | ^ ~',
+      p: ['`&` (AND) keeps bits set in both operands, `|` (OR) bits set in either, `^` (XOR) bits set in exactly one, `~` (NOT) inverts every bit. On `boolean`s, `&` and `|` work too but do **not** short-circuit, unlike `&&` and `||`. Bitwise operators are how you pack several flags into one `int`: `int READ = 1, WRITE = 2, EXEC = 4; int perms = READ | WRITE;`.',
+        'The masks follow: test a flag with `(perms & WRITE) != 0`, set it with `perms |= EXEC`, clear it with `perms &= ~WRITE`, toggle with `perms ^= READ`. The JDK does this everywhere: `Modifier.isStatic(m.getModifiers())`, `Pattern.CASE_INSENSITIVE | Pattern.MULTILINE`, the `Spliterator` characteristics. For enum-shaped flags in your own code, `EnumSet` is the readable alternative backed by exactly such a bit mask.'],
+      table: [['Operation', 'Idiom'], ['test bit k', '`(x & (1 << k)) != 0`'], ['set bit k', '`x |= 1 << k`'], ['clear bit k', '`x &= ~(1 << k)`'], ['toggle bit k', '`x ^= 1 << k`'], ['lowest set bit', '`x & -x`  (`Integer.lowestOneBit`)'], ['clear lowest set bit', '`x & (x - 1)`']],
+      c: ['tip', 'EnumSet is a bit mask with a type-safe API: prefer it to raw int flags in new code.'], on: ['bin'], o: { mem: { c: ['perms = READ | WRITE = 011', 'perms & WRITE = 010 → set', 'perms &= ~WRITE → 001'], hl: [1] } }, note: 'int perms = READ | WRITE;   if ((perms & WRITE) != 0) …   perms &= ~WRITE;', m: ['3', '1', '1'] },
+    { tag: 'CONCEPT', n: 'Shifts', h: 'Shifts: `<<`, `>>` and the unsigned `>>>`',
+      p: ['`x << k` moves bits left, filling with zeros: multiplication by 2ᵏ (while it fits). `x >> k` is the **arithmetic** right shift: it copies the sign bit in, so `-16 >> 2` is `-4` (division by 2ᵏ rounding toward negative infinity). `x >>> k` is the **logical** right shift: it fills with zeros, so `-16 >>> 28` is `15`. Java needs `>>>` because it has no unsigned `int`.',
+        'Trap: the shift distance is taken **mod 32** for `int` (mod 64 for `long`). `1 << 32` is `1`, not 0, and `1 << 31` is `Integer.MIN_VALUE`. For a 64-bit mask write `1L << 40`. Also note `-7 / 2` is `-3` (division truncates toward zero) but `-7 >> 1` is `-4`, so shifting is not a drop-in replacement for dividing negative numbers.'],
+      c: ['warn', 'Shift distances are masked: `1 << 32 == 1`. Use `1L << k` whenever k can reach 31 or more.'], on: ['bin', 'twos'], o: { mem: { c: ['-16      = 1111 … 1111 0000', '-16 >> 2  = 1111 … 1111 1100 (-4)', '-16 >>> 28 = 0000 … 0000 1111 (15)'], hl: [2] } }, note: '1 << 32 == 1   ·   -16 >> 2 == -4   ·   -16 >>> 28 == 15', m: ['32', '4', '8'] },
+    { tag: 'CASE', n: 'Bit tricks', h: 'Case: the bit tricks interviewers ask for',
+      p: ['**Power of two**: a positive `n` has exactly one set bit, so `n > 0 && (n & (n - 1)) == 0`. **Count set bits**: loop `n &= n - 1` until zero (Kernighan’s trick: one iteration per set bit) or call `Integer.bitCount(n)`, which the JIT turns into a single `popcnt` instruction. **Odd or even**: `(n & 1) == 1` works for negatives too, unlike `n % 2 == 1`.',
+        '**Single number** (every element appears twice except one): XOR everything, because `a ^ a == 0` and `a ^ 0 == a`. **Swap without a temp**: `a ^= b; b ^= a; a ^= b;` (cute, but write the temp version in real code). **Round up to a power of two**: `HashMap` does it for its table size with `Integer.highestOneBit` / `numberOfLeadingZeros`, and picks a bucket with `hash & (n - 1)` instead of the slower `%`.'],
+      table: [['Task', 'Expression', 'JDK method'], ['Power of two?', '`n > 0 && (n & (n - 1)) == 0`', '`Integer.bitCount(n) == 1`'], ['Set bits', '`n &= n - 1` loop', '`Integer.bitCount`'], ['Highest bit', 'smear right, then `x - (x >>> 1)`', '`Integer.highestOneBit`'], ['Leading zeros', '—', '`Integer.numberOfLeadingZeros`'], ['Bucket index', '`hash & (n - 1)`, n a power of two', 'used by `HashMap`']],
+      c: ['tip', '`n % 2 == 1` is false for negative odd numbers (−3 % 2 is −1). Use `(n & 1) == 1` or `n % 2 != 0`.'], on: ['bin'], o: { mem: { c: ['n = 0110 1000', 'n - 1 = 0110 0111', 'n & (n-1) = 0110 0000 (lowest bit cleared)'], hl: [2] } }, note: 'Integer.bitCount(0b1011) == 3   ·   (64 & 63) == 0 → power of two', m: ['8', '1', '2'] },
+    { tag: 'CONCEPT', n: 'Endianness', h: 'Endianness: which byte comes first',
+      p: ['An `int` occupies four bytes; **endianness** is the order they are stored or sent in. **Big-endian** puts the most significant byte first: `0x12345678` → `12 34 56 78`. **Little-endian** puts the least significant first: `78 56 34 12`. x86-64 and (in practice) ARM64 CPUs are little-endian; network protocols (TCP/IP headers) are big-endian, called **network byte order**.',
+        'Java hides the CPU’s order: `DataOutputStream`, class files and serialization are always big-endian, and `ByteBuffer` defaults to `ByteOrder.BIG_ENDIAN` whatever the hardware. When you read a little-endian format (BMP and WAV headers, many binary protocols, Protocol Buffers fixed fields), call `buf.order(ByteOrder.LITTLE_ENDIAN)` or `Integer.reverseBytes`. `ByteOrder.nativeOrder()` tells you the CPU’s order.'],
+      c: ['key', 'Java’s own formats and ByteBuffer default to big-endian; set the order explicitly when parsing little-endian data.'], on: ['hex'], o: { mem: { c: ['0x12345678', 'big-endian:    12 34 56 78', 'little-endian: 78 56 34 12'], hl: [1, 2] } }, note: 'ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(0x12345678)  →  78 56 34 12', m: ['32', '4', '8'] },
+    { tag: 'PROBLEM', n: 'Signed bytes', h: 'Problem: bytes are signed in Java',
+      p: ['Read a byte from a file or socket and you get a `byte`: −128…127. A byte of `0xC8` (200) arrives as `-56`. Mix it into arithmetic and sign extension spreads ones through the high bits: `int x = b;` gives `0xFFFFFFC8`. This breaks checksums, image decoding and hex dumps. `InputStream.read()` avoids the problem by returning an `int` 0…255, with −1 meaning end of stream.',
+        'The fix is to mask: `b & 0xFF` (or `Byte.toUnsignedInt(b)`) promotes to `int` and clears the 24 copied sign bits, leaving 0…255. Building a 32-bit value from four bytes therefore reads `((b0 & 0xFF) << 24) | ((b1 & 0xFF) << 16) | ((b2 & 0xFF) << 8) | (b3 & 0xFF)`. Hex formatting has its own helper since Java 17: `HexFormat.of().formatHex(bytes)`.'],
+      c: ['warn', 'Always mask bytes with `& 0xFF` before combining or comparing them as unsigned values.'], bad: ['twos'], v: 'Java 17: HexFormat', o: { mem: { c: ['byte b = (byte) 0xC8 → -56', 'int x = b → 0xFFFFFFC8 (sign-extended)', 'b & 0xFF → 0x000000C8 = 200'], hl: [2] } }, note: 'int unsigned = b & 0xFF;   ·   HexFormat.of().formatHex(new byte[]{(byte) 0xCA, (byte) 0xFE}) → "cafe"', m: ['8', '1', '2'] },
+    { tag: 'INTERVIEW', n: 'Interview', h: 'Interview: “Why does `Math.abs` sometimes return a negative number?”',
+      p: ['Answer from the bits. `int` is 32-bit two’s complement with range −2³¹ … 2³¹−1. The absolute value of `Integer.MIN_VALUE` is 2³¹, which does not fit; negating it (invert + add one) wraps back to `MIN_VALUE`. So `Math.abs(Integer.MIN_VALUE) < 0`. Java 15 added `Math.absExact`, which throws instead.',
+        'Then give the real-world consequence: `Math.abs(key.hashCode()) % buckets` can produce a **negative index** for the one key whose hash is `MIN_VALUE` (for example the string `"polygenelubricants"`) and crash with `ArrayIndexOutOfBoundsException`. Correct alternatives: `Math.floorMod(hash, buckets)` (always non-negative for positive divisors), or `(hash & 0x7FFFFFFF) % buckets`, or a power-of-two table with `hash & (n - 1)` as `HashMap` does.'],
+      c: ['tip', 'Use `Math.floorMod(h, n)` to map any hash to 0…n−1; `Math.abs(h) % n` has a negative corner case.'], bad: ['twos'], v: 'Java 15: absExact', note: 'Math.abs(Integer.MIN_VALUE) == Integer.MIN_VALUE   ·   Math.floorMod(-7, 3) == 2', m: ['32', '4', '8'] },
+    { tag: 'RECAP', n: 'Recap', h: 'Recap: fixed-width bits, two’s complement, masks and shifts',
+      p: ['Numbers are bit patterns: binary is base 2, hex packs 4 bits per digit, and a leading `0` in a Java literal means octal. Java integers are fixed-size **two’s complement** (negate = invert + 1), so arithmetic wraps silently; use `long`, `Math.*Exact` or `BigInteger` when values can grow. Bytes are signed: mask with `& 0xFF`.',
+        'Bitwise operators pack flags and power the classic tricks: `n & (n - 1)`, XOR cancellation, `hash & (n - 1)`. Shifts mask their distance (`1 << 32 == 1`) and `>>>` is the unsigned shift. Byte order is big-endian in Java’s formats and the network, little-endian on most CPUs. Run the Build it panel to print the bit patterns of this lesson’s examples.'],
+      table: [['Idea', 'Rule'], ['Radix', '`Integer.toString(n, r)`, `parseInt(s, r)`, `0b`, `0x`, octal `0`'], ['Two’s complement', '`-x == ~x + 1`; MIN_VALUE has no positive twin'], ['Sizes', 'byte 8, short 16, char 16 unsigned, int 32, long 64'], ['Overflow', 'wraps; `Math.addExact` / `multiplyExact` throw'], ['Shifts', '`<<`, `>>` keeps sign, `>>>` zero-fills; distance mod 32/64'], ['Tricks', '`n & (n-1)`, `x & -x`, XOR pairs, `hash & (n-1)`'], ['Bytes', 'signed: `b & 0xFF`; ByteBuffer big-endian by default']],
+      c: ['key', 'When an integer result looks impossible, write out the bits: it is almost always overflow, sign extension or a shift.'], on: ['dec', 'bin', 'hex', 'twos'], note: 'bits are bits: the type decides how they are read', m: ['64', '8', '16'] },
+  ],
+  code: { title: 'JAVA', name: 'Main.java', noviz: true, src: `import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.HexFormat;
+
+public class Main {
+    static String bits(int x) {           // 32 bits, grouped by bytes
+        String s = String.format("%32s", Integer.toBinaryString(x)).replace(' ', '0');
+        return s.substring(0, 8) + " " + s.substring(8, 16) + " " + s.substring(16, 24) + " " + s.substring(24);
+    }
+
+    public static void main(String[] args) {
+        System.out.println("42  = " + bits(42) + "  hex " + Integer.toHexString(42));
+        System.out.println("~42 = " + bits(~42) + "  = " + ~42);
+        System.out.println("-42 = " + bits(-42) + "  = ~42 + 1");
+        System.out.println("parse: " + Integer.parseInt("101010", 2) + " " + 0x2A + " " + 052 + " " + 0b10_1010);
+
+        int max = Integer.MAX_VALUE;
+        System.out.println("MAX + 1 = " + (max + 1));
+        System.out.println("abs(MIN) = " + Math.abs(Integer.MIN_VALUE) + ", floorMod(-7, 3) = " + Math.floorMod(-7, 3));
+        try {
+            Math.addExact(max, 1);
+        } catch (ArithmeticException e) {
+            System.out.println("addExact: " + e.getMessage());
+        }
+
+        System.out.println("1 << 31 = " + (1 << 31) + ", 1 << 32 = " + (1 << 32) + ", 1L << 32 = " + (1L << 32));
+        System.out.println("-16 >> 2 = " + (-16 >> 2) + ", -16 >>> 28 = " + (-16 >>> 28));
+
+        int n = 104;                       // 0110 1000
+        System.out.println("bitCount(104) = " + Integer.bitCount(n) + ", lowest bit = " + (n & -n)
+                + ", n & (n-1) = " + (n & (n - 1)) + ", power of two? " + (n > 0 && (n & (n - 1)) == 0));
+
+        byte b = (byte) 200;
+        System.out.println("(byte) 200 = " + b + ", unsigned = " + (b & 0xFF));
+
+        byte[] big = ByteBuffer.allocate(4).putInt(0x12345678).array();
+        byte[] little = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(0x12345678).array();
+        HexFormat hex = HexFormat.ofDelimiter(" ");
+        System.out.println("big-endian:    " + hex.formatHex(big));
+        System.out.println("little-endian: " + hex.formatHex(little));
+    }
+}`, out: `42  = 00000000 00000000 00000000 00101010  hex 2a
+~42 = 11111111 11111111 11111111 11010101  = -43
+-42 = 11111111 11111111 11111111 11010110  = ~42 + 1
+parse: 42 42 42 42
+MAX + 1 = -2147483648
+abs(MIN) = -2147483648, floorMod(-7, 3) = 2
+addExact: integer overflow
+1 << 31 = -2147483648, 1 << 32 = 1, 1L << 32 = 4294967296
+-16 >> 2 = -4, -16 >>> 28 = 15
+bitCount(104) = 3, lowest bit = 8, n & (n-1) = 96, power of two? false
+(byte) 200 = -56, unsigned = 200
+big-endian:    12 34 56 78
+little-endian: 78 56 34 12` },
+  quiz: [
+    ['What is `0x1F` in decimal?', ['15', '31', '17'], 1, '1 × 16 + 15 = 31.'],
+    ['What is `Integer.MAX_VALUE + 1`?', ['An ArithmeticException', 'Integer.MIN_VALUE', '2147483648'], 1, 'int arithmetic wraps silently in two’s complement.'],
+    ['How do you read a `byte b` as an unsigned value 0…255?', ['(int) b', 'b & 0xFF', 'Math.abs(b)'], 1, 'Masking clears the sign-extended high bits.'],
+  ],
+  cheat: ['n bits → 2ⁿ patterns; hex digit = 4 bits; byte = 2 hex digits.', 'Literals: 0b1010, 0x2A, 052 (octal!), 1_000_000, 10L.', 'Two’s complement: -x == ~x + 1; range −2ⁿ⁻¹ … 2ⁿ⁻¹−1.', 'byte 8 · short 16 · char 16 unsigned · int 32 · long 64 (fixed everywhere).', 'Overflow wraps: Math.addExact / multiplyExact / toIntExact throw; (long) a * b.', '& | ^ ~ ; set x |= m, clear x &= ~m, test (x & m) != 0.', '<< , >> (sign), >>> (zero fill); distance mod 32: 1 << 32 == 1.', 'n & (n-1) clears lowest bit; Integer.bitCount; Math.floorMod for hash buckets; b & 0xFF.'],
+}),
 };
