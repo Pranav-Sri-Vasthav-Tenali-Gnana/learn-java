@@ -866,4 +866,528 @@ TITLE in Turkish: tıtle, in ROOT: title
   ],
   cheat: ['Character (seen) → code point (U+XXXX) → UTF-16 units (Java chars) → bytes.', 'Unicode: U+0000…U+10FFFF, 17 planes; BMP = plane 0.', 'UTF-8: 1–4 bytes, ASCII-compatible (é C3 A9, € E2 82 AC, 😀 F0 9F 98 80).', 'UTF-16: surrogate pairs D800–DBFF + DC00–DFFF for code points above U+FFFF.', 'length()/charAt count units; codePointCount, codePoints(), \\X for graphemes.', 'Always pass StandardCharsets.UTF_8; Java 18 default is UTF-8; MySQL: utf8mb4.', 'Mojibake “Ã©” = UTF-8 read as Latin-1; “�” = invalid UTF-8.', 'Strip \\uFEFF BOM; Normalizer NFC before compare; toLowerCase(Locale.ROOT).'],
 }),
+'os-concepts': lesson({
+  min: 30,
+  learn: ['Describe thread states and the main CPU scheduling algorithms (FCFS, SJF, round robin, priority, MLFQ)', 'Explain race conditions, critical sections, and mutex vs semaphore vs monitor, with their Java equivalents', 'State the four Coffman conditions for deadlock and break each one', 'Run the Banker’s algorithm to decide whether a state is safe', 'Explain virtual memory, paging, the TLB, page faults and segmentation', 'Compare FIFO, LRU and optimal page replacement, and recognise thrashing'],
+  met: ['Threads', 'Locks', 'Page faults'],
+  boxes: [['sched', 'Scheduler', 'clock', 'who runs next'], ['sync', 'Synchronisation', 'lock', 'mutex, semaphore'], ['dead', 'Deadlock', 'x', 'circular wait'], ['vm', 'Virtual memory', 'layers', 'pages, TLB, faults']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'KERNEL VIEW', c: ['ready queue: T3 T7 T1', 'lock A held by T1 · T2 waits', 'page 0x7f3a… → frame 812'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'Eight cores, three thousand threads: who decides, and what can go wrong?',
+      p: ['Open a task manager and count: a laptop typically has a few thousand threads and a few gigabytes of RAM shared by hundreds of processes, all pretending they own the machine. The kernel makes that illusion work with three mechanisms: a **scheduler** that shares cores, **synchronisation primitives** that let threads share data safely, and **virtual memory** that gives every process its own address space backed by limited physical RAM.',
+        'These are the “CS core” questions interviewers ask (scheduling algorithms, mutex vs semaphore, the four deadlock conditions, Banker’s algorithm, paging, LRU), and they are not academic for Java developers: thread pools, `synchronized`, deadlocked services, GC pauses caused by swapping and CPU throttling in containers are all the same ideas wearing Java clothes.'],
+      c: ['key', 'The OS multiplexes cores (scheduling), protects shared data (synchronisation) and multiplexes memory (virtual memory).'], on: ['sched', 'sync', 'dead', 'vm'], note: '3,000 threads → 8 cores (scheduler)   ·   16 GB RAM → 200 processes × 128 TB address spaces (virtual memory)', m: ['3000', '—', '—'] },
+    { tag: 'THEORY', n: 'Scheduling', h: 'Theory: thread states and scheduling algorithms',
+      p: ['A thread is **new**, **ready** (runnable, waiting for a core), **running**, **blocked/waiting** (on I/O, a lock, a sleep) or **terminated**. The scheduler picks among ready threads. **Preemptive** schedulers interrupt a running thread when its **time slice** (a few ms) expires; cooperative ones wait for it to yield. Every modern OS is preemptive, which is why your loops get interleaved with other threads at arbitrary points.',
+        'Classic algorithms trade throughput, latency and fairness. **FCFS** is simple but a long job delays everyone (the convoy effect). **SJF** minimises average waiting time but needs to know lengths and can starve long jobs. **Round robin** gives each a quantum in turn: fair and responsive. **Priority** scheduling needs **aging** to prevent starvation. **MLFQ** demotes CPU-heavy threads and favours interactive ones. Linux used CFS (fair share by virtual runtime) and moved to **EEVDF** in kernel 6.6.'],
+      table: [['Algorithm', 'Picks', 'Strength', 'Weakness'], ['FCFS', 'earliest arrival', 'simple', 'convoy effect'], ['SJF / SRTF', 'shortest (remaining) burst', 'min average wait', 'starvation, needs estimates'], ['Round robin', 'next in queue, quantum q', 'fair, responsive', 'context switches if q small'], ['Priority', 'highest priority', 'urgent work first', 'starvation without aging'], ['MLFQ', 'top non-empty queue', 'adapts to behaviour', 'tuning'], ['CFS / EEVDF (Linux)', 'least virtual runtime / earliest deadline', 'fairness at scale', 'complex']],
+      c: ['tip', 'Average waiting time is minimised by shortest-job-first; fairness and response time by round robin.'], on: ['sched'], o: { mem: { c: ['new → ready → running', 'running → waiting (I/O, lock) → ready', 'time slice ends → back to ready'], hl: [2] } }, note: 'ready → running → (slice expires) → ready   ·   running → (I/O) → waiting → ready', m: ['3000', '—', '—'] },
+    { tag: 'CONCEPT', n: 'Java threads', h: 'Java thread states and what the scheduler sees',
+      p: ['`Thread.getState()` reports Java’s own states: `NEW`, `RUNNABLE`, `BLOCKED` (waiting to enter a `synchronized` block), `WAITING` (`wait()`, `join()`, `LockSupport.park`), `TIMED_WAITING` (`sleep`, timed waits) and `TERMINATED`. `RUNNABLE` covers both “ready” and “running” and even a thread blocked inside a native socket read, which is why thread dumps of a stuck server often show many `RUNNABLE` threads doing I/O.',
+        'Platform threads are scheduled by the OS, not the JVM, so `Thread.setPriority` is only a hint (ignored by default on Linux) and `Thread.yield()` is advisory. Never rely on priorities or sleeps for correctness. Virtual threads (Java 21) add a second level: the JVM schedules them onto carrier threads in a `ForkJoinPool`, and the OS schedules the carriers.'],
+      table: [['Java state', 'Meaning', 'Typical cause'], ['`RUNNABLE`', 'ready, running, or in native I/O', 'computing, socket read'], ['`BLOCKED`', 'waiting for a monitor', 'contended `synchronized`'], ['`WAITING`', 'waiting indefinitely', '`wait()`, `join()`, `park()`'], ['`TIMED_WAITING`', 'waiting with a timeout', '`sleep(ms)`, `wait(ms)`, `poll(t)`']],
+      c: ['warn', 'Thread priorities and `yield()` are hints. Correctness must come from synchronisation, never from scheduling order.'], on: ['sched'], note: 'jstack <pid>   // "worker-3" #41 … java.lang.Thread.State: BLOCKED (on object monitor)', m: ['200', '—', '—'] },
+    { tag: 'PROBLEM', n: 'Race condition', h: 'Problem: `count++` is three steps, and the scheduler can cut between them',
+      p: ['`count++` compiles to read, add, write (`getfield`, `iadd`, `putfield`). Two threads can both read 41, both add one and both write 42: one increment is lost. This is a **race condition**: the result depends on the timing of the interleaving. The code that touches the shared state is a **critical section**, and correctness requires **mutual exclusion**: at most one thread inside at a time.',
+        'Races are intermittent: a test may pass a thousand times and fail in production under load on more cores. Besides atomicity, there is **visibility**: without synchronisation one thread may never see another’s write because of CPU caches and compiler reordering. Java’s answer to both is the Java Memory Model’s happens-before rules (module 22); the primitives below provide them.'],
+      c: ['warn', 'Any read-modify-write of shared state (`count++`, `if (!map.containsKey(k)) map.put(k, v)`) is a race unless protected.'], bad: ['sync'], o: { mem: { c: ['T1 reads 41 · T2 reads 41', 'T1 writes 42 · T2 writes 42', 'two increments, +1 recorded'], hl: [2] } }, note: 'count++  →  getfield count · iconst_1 · iadd · putfield count   // not atomic', m: ['2', '0', '—'] },
+    { tag: 'CONCEPT', n: 'Mutex vs semaphore', h: 'Mutex, semaphore, monitor: three tools for mutual exclusion',
+      p: ['A **mutex** (mutual-exclusion lock) has an **owner**: the thread that locks it must unlock it, and only one thread can hold it. In Java, every object’s intrinsic lock used by `synchronized` is a mutex, as is `ReentrantLock`; both are **reentrant** (the owner can lock again). A **semaphore** is a counter of **permits** with no owner: `acquire()` takes one (blocking at zero), `release()` adds one, from any thread. A binary semaphore behaves like a lock but without ownership checks.',
+        'Use a mutex to protect a critical section; use a semaphore to **limit concurrency** to N (a pool of 10 database connections, at most 4 parallel downloads) or for signalling between threads. A **monitor** bundles a mutex with **condition variables**: in Java, `synchronized` plus `wait()`/`notifyAll()`, or `ReentrantLock` plus `Condition.await()/signal()`. Higher-level classes in `java.util.concurrent` (`BlockingQueue`, `CountDownLatch`) are built on these.'],
+      table: [['', 'Mutex', 'Semaphore'], ['State', 'locked / unlocked + owner', 'count of permits'], ['Who releases', 'only the owner', 'any thread'], ['Holders at once', '1', 'up to N'], ['Use for', 'critical sections', 'limiting concurrency, signalling'], ['Java', '`synchronized`, `ReentrantLock`', '`java.util.concurrent.Semaphore`']],
+      c: ['key', 'Mutex = ownership + exclusion (one holder). Semaphore = N permits, no owner. Monitor = mutex + condition variables.'], on: ['sync'], o: { mem: { c: ['mutex: owner T1, waiters T2 T3', 'semaphore(3): permits 1, holders T4 T5', 'monitor: lock + wait/notify'], hl: [0, 1] } }, note: 'Semaphore slots = new Semaphore(10);  slots.acquire(); try { useConnection(); } finally { slots.release(); }', m: ['5', '2', '—'] },
+    { tag: 'THEORY', n: 'Deadlock', h: 'Theory: the four Coffman conditions for deadlock',
+      p: ['A **deadlock** is a set of threads each waiting for a resource held by another in the set, so none can proceed. Classic Java example: thread 1 locks `accountA` then wants `accountB`; thread 2 locks `accountB` then wants `accountA`. Both wait forever; CPU usage drops to zero and requests pile up.',
+        'Coffman (1971) showed deadlock requires **all four** conditions at once: **mutual exclusion** (resources cannot be shared), **hold and wait** (a thread holds one resource while waiting for another), **no preemption** (resources cannot be taken away), and **circular wait** (a cycle in the wait-for graph). Prevent any one and deadlock is impossible. **Livelock** (threads keep reacting to each other without progress) and **starvation** (one thread never gets the resource) are related but different failures.'],
+      table: [['Condition', 'How to break it'], ['Mutual exclusion', 'share instead: immutable data, lock-free structures'], ['Hold and wait', 'acquire all locks at once, or none'], ['No preemption', '`tryLock(timeout)`, back off and retry'], ['Circular wait', 'global lock ordering (e.g. by account id)']],
+      c: ['key', 'Deadlock needs mutual exclusion, hold and wait, no preemption and circular wait. Break one and it cannot happen.'], bad: ['dead'], o: { mem: { c: ['T1 holds A, wants B', 'T2 holds B, wants A', 'cycle: T1 → B → T2 → A → T1'], hl: [2] } }, note: 'T1: lock(A); lock(B)    T2: lock(B); lock(A)    → circular wait', f: [['sync', 'dead', 'bad', 'cycle']], m: ['2', '2', '—'] },
+    { tag: 'SOLUTION', n: 'Handling deadlock', h: 'Prevention, avoidance, detection and recovery',
+      p: ['**Prevention** removes a condition by design. In Java the workhorse is **lock ordering**: always lock two accounts in id order, so no cycle can form. `ReentrantLock.tryLock(100, ms)` breaks “no preemption” by giving up and retrying. Holding locks for short, non-blocking sections and never calling unknown code (listeners, remote calls) while holding a lock removes most risk.',
+        '**Avoidance** grants requests only if the system stays in a **safe state** (Banker’s algorithm, next step); it needs to know maximum demands in advance, so it suits OS resource allocation more than application code. **Detection** looks for cycles: the JVM does it for you, since `jstack` prints “Found one Java-level deadlock” and `ThreadMXBean.findDeadlockedThreads()` returns the ids. **Recovery** means killing or rolling back a victim, which is what databases do: they detect lock cycles and abort one transaction.'],
+      c: ['tip', 'Order your locks, keep critical sections short, and let `jstack` or `ThreadMXBean` confirm a suspected deadlock.'], on: ['sync'], bad: ['dead'], o: { mem: { c: ['prevent: lock in id order', 'avoid: Banker’s safe-state check', 'detect: jstack / findDeadlockedThreads'], hl: [0] } }, note: 'Account first = a.id < b.id ? a : b, second = first == a ? b : a;  synchronized (first) { synchronized (second) { … } }', m: ['2', '2', '—'], hub: [['sql', 'locking-deadlocks']] },
+    { tag: 'CONCEPT', n: 'Banker’s algorithm', h: 'Banker’s algorithm: only grant requests that keep the system safe',
+      p: ['Dijkstra’s Banker’s algorithm treats resources like a bank’s cash. Each process declares its **Max** need; the system tracks **Allocation**, **Need = Max − Allocation** and **Available**. A state is **safe** if there is an order in which every process can obtain its remaining need from `Available`, finish, and return its allocation. A request is granted only if, after pretending to grant it, the state is still safe.',
+        'Textbook example: 5 processes, resources (A, B, C), Available = (3, 3, 2). Needs are P0 (7, 4, 3), P1 (1, 2, 2), P2 (6, 0, 0), P3 (0, 1, 1), P4 (4, 3, 1). P1 fits, finishes and returns (2, 0, 0), making (5, 3, 2); then P3 → (7, 4, 3); P4 → (7, 4, 5); P0 → (7, 5, 5); P2 → (10, 5, 7). The safe sequence `<P1, P3, P4, P0, P2>` exists, so the state is safe. The Build it panel runs exactly this check. Unsafe does not mean deadlocked, only that deadlock is possible.'],
+      table: [['Process', 'Allocation', 'Max', 'Need'], ['P0', '0 1 0', '7 5 3', '7 4 3'], ['P1', '2 0 0', '3 2 2', '1 2 2'], ['P2', '3 0 2', '9 0 2', '6 0 0'], ['P3', '2 1 1', '2 2 2', '0 1 1'], ['P4', '0 0 2', '4 3 3', '4 3 1']],
+      c: ['key', 'Safe = some completion order exists using only Available plus what finishing processes give back.'], on: ['dead'], o: { mem: { c: ['Available (3,3,2)', 'P1 → (5,3,2) · P3 → (7,4,3) · P4 → (7,4,5)', 'P0 → (7,5,5) · P2 → (10,5,7): SAFE'], hl: [2] } }, note: 'safe sequence: P1 → P3 → P4 → P0 → P2', m: ['5', '3', '—'] },
+    { tag: 'THEORY', n: 'Virtual memory', h: 'Theory: virtual memory, pages and the TLB',
+      p: ['Each process sees a huge private **virtual address space** (128 TB of user space on x86-64 Linux). The kernel divides it into **pages** (usually 4 KB) and maps each used page to a **frame** of physical RAM through a per-process **page table**. The CPU’s **MMU** translates every address on the fly; a **TLB** caches recent translations, because walking a four-level page table for every load would be ruinously slow.',
+        'Touch a page that is not mapped to RAM and the CPU raises a **page fault**. A **minor** fault just maps a fresh zeroed frame or one already in memory (first touch of a new heap page). A **major** fault must read the page from disk (swap or a memory-mapped file), costing a hundred microseconds or more. This lazy mapping is why `-Xmx8g` does not consume 8 GB up front, and why `-XX:+AlwaysPreTouch` exists: it touches every heap page at startup so faults do not happen during requests.'],
+      c: ['key', 'Virtual addresses → page table (cached by the TLB) → physical frames. Unmapped pages fault in lazily, from RAM (minor) or disk (major).'], on: ['vm'], o: { mem: { c: ['virtual 0x7f3a_1234_5678', 'page number → page table / TLB → frame 812', 'offset within the 4 KB page unchanged'], hl: [1] } }, note: 'virtual address = page number + offset  →  frame number + offset   (TLB hit ≈ free, miss ≈ page walk)', f: [['vm', 'sched', 'good', 'per process']], m: ['—', '—', '1'] },
+    { tag: 'CONCEPT', n: 'Paging vs segmentation', h: 'Paging versus segmentation, and fragmentation',
+      p: ['**Segmentation** divides memory into variable-size logical segments (code, data, stack), each with a base and a limit. It matches how programs think, but variable sizes cause **external fragmentation**: free memory splits into holes too small to use, needing compaction. **Paging** uses fixed-size pages and frames, so any free frame fits any page: no external fragmentation, at the cost of **internal fragmentation** (on average half a page wasted at the end of each region).',
+        'x86 once combined both (segments on top of pages); x86-64 essentially disables segmentation and relies on paging, keeping segment registers only for special uses like thread-local storage. **Huge pages** (2 MB or 1 GB) reduce page-table size and TLB misses for big heaps; the JVM supports them with `-XX:+UseLargePages` or transparent huge pages. The same fragmentation trade-off reappears inside the JVM heap, which is why collectors compact.'],
+      table: [['', 'Segmentation', 'Paging'], ['Unit', 'variable-size segment', 'fixed-size page (4 KB)'], ['Address', 'segment + offset', 'page number + offset'], ['Fragmentation', 'external', 'internal (last page)'], ['Sharing / protection', 'per logical segment', 'per page'], ['Today', 'vestigial on x86-64', 'universal']],
+      c: ['tip', 'External fragmentation: free memory in unusable holes. Internal fragmentation: waste inside allocated units.'], on: ['vm'], note: 'paging: any frame fits any page   ·   segmentation: holes between variable-size blocks', m: ['—', '—', '—'] },
+    { tag: 'CASE', n: 'Page replacement', h: 'Case: FIFO, LRU and optimal page replacement',
+      p: ['When RAM is full and a page must be loaded, the OS evicts a victim. **Optimal** (Bélády’s MIN) evicts the page used furthest in the future: unbeatable, but it needs to see the future, so it serves as the benchmark. **FIFO** evicts the oldest page, which is simple but can evict hot pages and suffers **Bélády’s anomaly**: adding frames can increase faults. **LRU** evicts the least recently used page, a good approximation of optimal; kernels use cheap approximations (the clock algorithm, active/inactive lists).',
+        'On the textbook reference string `7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1` with 3 frames, FIFO causes **15** faults, LRU **12** and optimal **9**; the Build it panel counts them. When the working set of running processes exceeds RAM, the system **thrashes**: it spends its time paging instead of computing. For a JVM, any swapping of the heap is disastrous, because a GC pass touches the whole heap and each major fault costs milliseconds.'],
+      table: [['Policy (3 frames)', 'Faults', 'Note'], ['Optimal (MIN)', '9', 'needs the future'], ['LRU', '12', 'good, costly to track exactly'], ['FIFO', '15', 'Bélády’s anomaly possible']],
+      c: ['warn', 'Never let a JVM heap swap. Size -Xmx to fit in RAM with headroom, and disable or minimise swap on JVM servers.'], on: ['vm'], bad: ['sched'], o: { mem: { c: ['FIFO: 15 faults', 'LRU: 12 faults', 'OPT: 9 faults'], hl: [1] } }, note: 'refs 7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1, 3 frames: FIFO 15 · LRU 12 · OPT 9', m: ['—', '—', '12'] },
+    { tag: 'BRIDGE', n: 'JVM & OS', h: 'Bridge: where these ideas show up in a Java service',
+      p: ['**Scheduling**: in containers, a CPU limit of 2 is enforced by the kernel’s CFS quota; a JVM with 40 busy threads gets throttled every 100 ms period, causing latency spikes, and `availableProcessors()` reports 2 so GC and `ForkJoinPool` size themselves accordingly. **Synchronisation**: `synchronized`, `ReentrantLock` and `Semaphore` map onto these concepts; contended locks park threads through the OS (futexes on Linux).',
+        '**Deadlock**: a deadlocked connection pool or two `synchronized` blocks in opposite orders show up in a thread dump. **Virtual memory**: the heap is reserved with `mmap` and committed lazily; RSS grows as pages are touched; `AlwaysPreTouch`, large pages and `vm.swappiness` tune it. Python developers know the same ideas from the GIL and multiprocessing; the Python course compares them.'],
+      c: ['tip', 'Thread dump for stuck services, CPU throttling metrics for container latency, RSS vs heap for memory: the OS view explains the JVM view.'], on: ['sched', 'sync', 'vm'], note: 'container_cpu_cfs_throttled_seconds_total   ·   jstack <pid>   ·   -XX:+AlwaysPreTouch', m: ['40', '—', '—'], hub: [['py', 'threads-processes']] },
+    { tag: 'RECAP', n: 'Recap', h: 'Recap: share cores, protect data, avoid cycles, page wisely',
+      p: ['The **scheduler** moves threads between ready, running and waiting; FCFS, SJF, round robin, priority and MLFQ trade fairness, latency and throughput. **Races** come from unprotected read-modify-write; a **mutex** gives owned exclusion, a **semaphore** counts permits, a **monitor** adds condition variables. **Deadlock** needs all four Coffman conditions; order locks, use timeouts, and detect with thread dumps. **Banker’s algorithm** grants only requests that leave a safe sequence.',
+        '**Virtual memory** maps pages to frames through page tables cached by the TLB; faults load pages lazily; paging avoids external fragmentation; LRU approximates optimal replacement and thrashing means the working set does not fit. Run the Build it panel for the Banker’s check, page-fault counts and a semaphore, and the second tab for a real detected deadlock.'],
+      table: [['Idea', 'Rule'], ['Scheduling', 'preemptive time slices; SJF min wait, RR fair'], ['Race', 'unprotected read-modify-write of shared state'], ['Mutex vs semaphore', 'owner + 1 holder vs N permits, no owner'], ['Deadlock', 'mutual exclusion + hold & wait + no preemption + circular wait'], ['Banker’s', 'grant only if a safe completion order remains'], ['Virtual memory', 'pages → frames, TLB, minor/major faults'], ['Replacement', 'OPT ≤ LRU ≤ FIFO (usually); thrashing']],
+      c: ['key', 'Most production concurrency and memory incidents are these textbook ideas in disguise.'], on: ['sched', 'sync', 'dead', 'vm'], note: 'schedule · synchronise · avoid cycles · page', m: ['—', '—', '—'] },
+  ],
+  code: { title: 'JAVA', name: 'Main.java', noviz: true, src: `import java.util.*;
+import java.util.concurrent.Semaphore;
+
+public class Main {
+    // Banker's safety check: returns a safe sequence, or null if the state is unsafe.
+    static List<String> safeSequence(int[] available, int[][] max, int[][] alloc) {
+        int n = max.length, m = available.length;
+        int[] work = available.clone();
+        boolean[] done = new boolean[n];
+        List<String> order = new ArrayList<>();
+        boolean progress = true;
+        while (progress) {
+            progress = false;
+            for (int p = 0; p < n; p++) {
+                if (done[p]) continue;
+                boolean fits = true;
+                for (int r = 0; r < m; r++) if (max[p][r] - alloc[p][r] > work[r]) fits = false;
+                if (fits) {
+                    for (int r = 0; r < m; r++) work[r] += alloc[p][r];   // it finishes and gives back
+                    done[p] = true;
+                    order.add("P" + p);
+                    progress = true;
+                }
+            }
+        }
+        return order.size() == n ? order : null;
+    }
+
+    static int faults(int[] refs, int frames, String policy) {
+        List<Integer> mem = new ArrayList<>();          // FIFO: arrival order; LRU: recency order
+        int count = 0;
+        for (int i = 0; i < refs.length; i++) {
+            int page = refs[i];
+            if (mem.contains(page)) {
+                if (policy.equals("LRU")) { mem.remove(Integer.valueOf(page)); mem.add(page); }
+                continue;
+            }
+            count++;
+            if (mem.size() == frames) {
+                if (policy.equals("OPT")) mem.remove(Integer.valueOf(furthest(mem, refs, i)));
+                else mem.remove(0);
+            }
+            mem.add(page);
+        }
+        return count;
+    }
+
+    static int furthest(List<Integer> mem, int[] refs, int now) {
+        int victim = mem.get(0), best = -1;
+        for (int page : mem) {
+            int next = Integer.MAX_VALUE;
+            for (int j = now + 1; j < refs.length; j++) if (refs[j] == page) { next = j; break; }
+            if (next > best) { best = next; victim = page; }
+        }
+        return victim;
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        int[] available = {3, 3, 2};
+        int[][] max   = {{7, 5, 3}, {3, 2, 2}, {9, 0, 2}, {2, 2, 2}, {4, 3, 3}};
+        int[][] alloc = {{0, 1, 0}, {2, 0, 0}, {3, 0, 2}, {2, 1, 1}, {0, 0, 2}};
+        System.out.println("safe sequence: " + safeSequence(available, max, alloc));
+        System.out.println("with only (2,1,0) available: " + safeSequence(new int[] {2, 1, 0}, max, alloc));
+
+        int[] refs = {7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1};
+        for (String p : List.of("FIFO", "LRU", "OPT")) {
+            System.out.println(p + " page faults with 3 frames: " + faults(refs, 3, p));
+        }
+        int[] belady = {1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5};
+        System.out.println("Belady: FIFO 3 frames = " + faults(belady, 3, "FIFO") + ", 4 frames = " + faults(belady, 4, "FIFO"));
+
+        Semaphore slots = new Semaphore(2);
+        System.out.println("tryAcquire: " + slots.tryAcquire() + " " + slots.tryAcquire() + " " + slots.tryAcquire()
+                + ", permits left " + slots.availablePermits());
+        slots.release();
+        System.out.println("after release: " + slots.availablePermits());
+    }
+}`, out: `safe sequence: [P1, P3, P4, P0, P2]
+with only (2,1,0) available: null
+FIFO page faults with 3 frames: 15
+LRU page faults with 3 frames: 12
+OPT page faults with 3 frames: 9
+Belady: FIFO 3 frames = 9, 4 frames = 10
+tryAcquire: true true false, permits left 0
+after release: 1` },
+  codes: [
+    { title: 'JAVA', name: 'Deadlock.java', noviz: true, local: 'needs real platform threads and ThreadMXBean deadlock detection', note: 'Two threads lock A and B in opposite orders. A latch makes sure each holds its first lock before trying the second, so the deadlock is certain; the JVM’s ThreadMXBean then finds the cycle.', src: `import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadInfo;
+import java.lang.management.ThreadMXBean;
+import java.util.Arrays;
+import java.util.concurrent.CountDownLatch;
+
+public class Deadlock {
+    public static void main(String[] args) throws InterruptedException {
+        Object a = new Object(), b = new Object();
+        CountDownLatch bothHoldOne = new CountDownLatch(2);
+
+        Thread t1 = new Thread(() -> {
+            synchronized (a) {
+                bothHoldOne.countDown();
+                await(bothHoldOne);
+                synchronized (b) { System.out.println("t1 got both"); }
+            }
+        }, "transfer-A-to-B");
+        Thread t2 = new Thread(() -> {
+            synchronized (b) {
+                bothHoldOne.countDown();
+                await(bothHoldOne);
+                synchronized (a) { System.out.println("t2 got both"); }
+            }
+        }, "transfer-B-to-A");
+        t1.setDaemon(true);   // let the JVM exit although they never finish
+        t2.setDaemon(true);
+        t1.start();
+        t2.start();
+
+        ThreadMXBean mx = ManagementFactory.getThreadMXBean();
+        long[] ids = null;
+        for (int i = 0; i < 200 && ids == null; i++) { Thread.sleep(10); ids = mx.findDeadlockedThreads(); }
+        System.out.println("deadlocked threads: " + (ids == null ? 0 : ids.length));
+        if (ids != null) {
+            String[] names = Arrays.stream(mx.getThreadInfo(ids)).map(ThreadInfo::getThreadName).sorted().toArray(String[]::new);
+            System.out.println("names: " + String.join(", ", names));
+            System.out.println("state: " + t1.getState() + " / " + t2.getState());
+        }
+    }
+
+    static void await(CountDownLatch l) {
+        try { l.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+}`, out: `deadlocked threads: 2
+names: transfer-A-to-B, transfer-B-to-A
+state: BLOCKED / BLOCKED` },
+  ],
+  quiz: [
+    ['Which scheduling algorithm minimises average waiting time when burst lengths are known?', ['FCFS', 'Shortest job first', 'Round robin'], 1, 'Running short jobs first reduces the total time others wait.'],
+    ['What distinguishes a mutex from a counting semaphore?', ['A mutex has an owner and one holder; a semaphore has N permits and no owner', 'A semaphore is faster', 'They are identical'], 0, 'Use a mutex for critical sections and a semaphore to limit concurrency.'],
+    ['Which Coffman condition does a global lock ordering break?', ['Mutual exclusion', 'No preemption', 'Circular wait'], 2, 'If every thread acquires locks in the same order, no cycle can form.'],
+  ],
+  cheat: ['States: new → ready ⇄ running → waiting → ready → terminated; preemptive time slices.', 'FCFS (convoy), SJF (min avg wait, starvation), RR (fair), priority + aging, MLFQ; Linux CFS → EEVDF.', 'Java: RUNNABLE, BLOCKED (monitor), WAITING, TIMED_WAITING; priorities are hints.', 'Race = unprotected read-modify-write; critical section needs mutual exclusion + visibility.', 'Mutex (owner, 1) vs Semaphore (N permits, no owner) vs monitor (lock + wait/notify).', 'Deadlock = mutual exclusion + hold & wait + no preemption + circular wait; order locks, tryLock, jstack.', 'Banker’s: Need = Max − Alloc; safe if a completion order exists from Available.', 'Paging 4 KB + page tables + TLB; minor vs major faults; OPT ≤ LRU ≤ FIFO; thrashing; never swap a heap.'],
+}),
+'networking-basics': lesson({
+  min: 25,
+  learn: ['Map the OSI and TCP/IP layers and say which layer a Java API works at', 'Explain IPv4/IPv6 addresses, CIDR, ports and what identifies a TCP connection', 'Contrast TCP and UDP and describe the TCP handshake and teardown', 'Describe DNS resolution and the JVM’s DNS cache', 'Explain what TLS adds and how Java trusts certificates', 'Write a socket client/server and an `HttpClient` call with timeouts, and read common network exceptions'],
+  met: ['Layers', 'Round trips', 'Ports'],
+  boxes: [['app', 'Application', 'globe', 'HTTP, DNS, your code'], ['tls', 'TLS', 'lock', 'encryption, identity'], ['tcp', 'TCP / UDP', 'route', 'ports, reliability'], ['ip', 'IP', 'graph', 'addresses, routing']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'ONE HTTPS CALL', c: ['DNS: api.example.com → 93.184.215.14', 'TCP: SYN · SYN-ACK · ACK', 'TLS 1.3 handshake → HTTP request'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'What happens between `client.send(request)` and the response?',
+      p: ['A Java service calls `https://api.example.com/orders/42`. Before a single byte of JSON comes back, the JVM asks **DNS** for the server’s IP address, opens a **TCP** connection with a three-way handshake, negotiates **TLS** to encrypt it and verify the server’s identity, then sends an **HTTP** request. Each step costs at least one network round trip, and each can fail with its own exception.',
+        'Backend interviews and production incidents both live here: “what happens when you type a URL?”, TCP vs UDP, why a call hangs forever, `UnknownHostException`, `Connection refused`, `PKIX path building failed`. The REST and Docker courses cover HTTP and container networking in depth; this lesson builds the layer model and the Java APIs that sit on each layer.'],
+      c: ['key', 'An HTTPS call is DNS lookup + TCP handshake + TLS handshake + HTTP exchange. Each layer adds latency and failure modes.'], on: ['app', 'tls', 'tcp', 'ip'], note: 'HttpClient.send(GET https://api.example.com/orders/42)  →  DNS · TCP · TLS · HTTP', f: [['app', 'tls', 'good', 'request'], ['tls', 'tcp', 'good', 'encrypted'], ['tcp', 'ip', 'good', 'segments']], m: ['4', '3', '443'], hub: [['rest', 'client-server']] },
+    { tag: 'THEORY', n: 'Layers', h: 'Theory: the OSI and TCP/IP layer models',
+      p: ['Networking is built in **layers**, each using the one below and serving the one above. The **OSI model** names seven: physical, data link, network, transport, session, presentation, application. The Internet actually runs the simpler **TCP/IP model** with four: **link** (Ethernet, Wi-Fi), **internet** (IP), **transport** (TCP, UDP) and **application** (HTTP, DNS, SMTP, gRPC). TLS sits between transport and application.',
+        'Sending data **encapsulates** it: your HTTP bytes become the payload of a TCP **segment**, which becomes the payload of an IP **packet**, which becomes the payload of an Ethernet **frame**. Routers look only at IP headers; switches only at Ethernet headers; load balancers work at layer 4 (TCP) or layer 7 (HTTP). Java APIs map onto layers too: `Socket` is layer 4, `HttpClient` layer 7.'],
+      table: [['OSI layer', 'TCP/IP layer', 'Examples', 'Java API'], ['7 Application (+6, 5)', 'Application', 'HTTP, DNS, SMTP, gRPC', '`HttpClient`, `InetAddress`'], ['— (between 4 and 7)', '—', 'TLS', '`SSLSocket`, `SSLContext`'], ['4 Transport', 'Transport', 'TCP, UDP, QUIC', '`Socket`, `DatagramSocket`'], ['3 Network', 'Internet', 'IPv4, IPv6, ICMP', '`InetAddress`, `NetworkInterface`'], ['2 Data link / 1 Physical', 'Link', 'Ethernet, Wi-Fi', '— (OS and drivers)']],
+      c: ['tip', '“L4 load balancer” routes TCP connections; “L7” understands HTTP paths and headers. Same layer numbers as OSI.'], on: ['app', 'tcp', 'ip'], o: { mem: { c: ['HTTP bytes', '→ TCP segment (ports) → IP packet (addresses)', '→ Ethernet frame (MAC addresses)'], hl: [1] } }, note: 'frame[ packet[ segment[ TLS record[ HTTP request ] ] ] ]', m: ['4', '—', '—'], hub: [['docker', 'net-basics']] },
+    { tag: 'CONCEPT', n: 'Addresses & ports', h: 'IP addresses, CIDR and ports',
+      p: ['An **IPv4** address is 32 bits written as four bytes: `192.168.1.10`. **CIDR** notation `10.0.0.0/8` means “the first 8 bits are fixed”: 2²⁴ addresses. Private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) are not routed on the Internet; `127.0.0.1` is **loopback**. IPv4’s 4.3 billion addresses ran out, hence NAT and **IPv6**: 128 bits written in hex groups, `::1` for loopback. Java’s `InetAddress` has subclasses `Inet4Address` and `Inet6Address`.',
+        'An IP address finds a machine; a 16-bit **port** (0–65,535) finds a process on it. Servers listen on well-known ports (80 HTTP, 443 HTTPS, 5432 PostgreSQL, 8080 a typical Spring Boot app); clients get a random **ephemeral port** (Linux: 32768–60999). A TCP connection is identified by the **4-tuple** (client IP, client port, server IP, server port), so one server port can serve thousands of connections.'],
+      table: [['Range / port', 'Meaning'], ['`127.0.0.0/8`, `::1`', 'loopback (this machine)'], ['`10/8`, `172.16/12`, `192.168/16`', 'private networks'], ['0 – 1023', 'well-known (need privileges on Unix)'], ['80 / 443', 'HTTP / HTTPS'], ['8080', 'common app-server default (Spring Boot, Tomcat)'], ['32768 – 60999', 'Linux ephemeral client ports']],
+      c: ['key', 'IP finds the host, the port finds the process, and the 4-tuple identifies one connection.'], on: ['ip', 'tcp'], o: { mem: { c: ['client 10.0.0.5:54012', '→ server 93.184.215.14:443', '4-tuple = one TCP connection'], hl: [2] } }, note: 'new InetSocketAddress("api.example.com", 443)   ·   10.0.0.0/8 = 16,777,216 addresses', m: ['4', '1', '65,536'] },
+    { tag: 'CONCEPT', n: 'TCP', h: 'TCP: a reliable, ordered byte stream over an unreliable network',
+      p: ['IP delivers packets **best effort**: they can be lost, duplicated or reordered. **TCP** builds a reliable connection on top. It starts with the **three-way handshake**: client sends `SYN`, server answers `SYN-ACK`, client sends `ACK`, one round trip before any data. Every byte gets a **sequence number**; the receiver acknowledges what arrived, and the sender retransmits what was not acknowledged. The application sees an ordered **byte stream**, not messages.',
+        '**Flow control** (the receive window) stops a fast sender from overrunning a slow reader; **congestion control** (slow start, CUBIC, BBR) backs off when the network is congested, which is why a new connection starts slowly. Closing uses `FIN`/`ACK` in each direction, and the side that closes first keeps the 4-tuple in **TIME_WAIT** for up to a few minutes. Because the stream has no message boundaries, protocols must frame messages themselves: HTTP uses headers and `Content-Length`.'],
+      c: ['warn', 'TCP is a byte stream: one `write` of 100 bytes may arrive as several `read`s. Always loop until you have a full message.'], on: ['tcp'], o: { mem: { c: ['SYN →', '← SYN-ACK', 'ACK → (connection open after 1 RTT)'], hl: [1] } }, note: 'SYN → · ← SYN-ACK · ACK →   …data…   FIN → · ← ACK · ← FIN · ACK →  (TIME_WAIT)', m: ['4', '1', '—'], hub: [['rest', 'dns-tcp-tls']] },
+    { tag: 'CONCEPT', n: 'UDP', h: 'UDP: datagrams, no promises',
+      p: ['**UDP** sends independent **datagrams**: no connection, no handshake, no acknowledgements, no ordering, no retransmission, no congestion control. Each datagram arrives whole or not at all (up to about 65 KB, in practice under ~1,400 bytes to avoid fragmentation). The header is just 8 bytes: ports, length, checksum. What you gain is latency and control.',
+        'It suits traffic where a late packet is useless or the application handles loss itself: **DNS** queries (one small request, one answer, retry on timeout), voice and video calls, online games, metrics (StatsD), and **QUIC**, the transport under **HTTP/3**, which reimplements reliability and encryption over UDP to avoid TCP’s head-of-line blocking. In Java, `DatagramSocket` and `DatagramPacket` send and receive UDP; `DatagramChannel` is the NIO version.'],
+      c: ['tip', 'UDP means you own loss, ordering and congestion. Use it when latency beats completeness or you build a protocol like QUIC on top.'], on: ['tcp'], o: { mem: { c: ['no handshake', 'each datagram: whole or lost', 'DNS, video, games, QUIC/HTTP/3'], hl: [1] } }, note: 'socket.send(new DatagramPacket(data, data.length, address, 53));   // one datagram, maybe lost', m: ['4', '0', '53'] },
+    { tag: 'TRADE-OFF', n: 'TCP vs UDP', h: 'TCP versus UDP',
+      p: ['Pick TCP when every byte must arrive in order and you prefer simplicity: HTTP/1.1 and HTTP/2, database protocols (JDBC drivers), Kafka, SSH, SMTP, gRPC. Its costs are the handshake latency, head-of-line blocking (one lost segment stalls everything behind it) and per-connection state on both ends.',
+        'Pick UDP when low latency and independence matter more than completeness, when messages are small and idempotent (DNS), or when multicast is needed. Modern protocols blur the line: QUIC gives TCP-like reliability per stream with faster handshakes (0-RTT or 1-RTT including TLS), which is why HTTP/3 uses it. Java’s `HttpClient` speaks HTTP/1.1 and HTTP/2; HTTP/3 support is being added in recent JDKs.'],
+      table: [['', 'TCP', 'UDP'], ['Connection', 'yes, 3-way handshake', 'no'], ['Reliability / order', 'retransmits, in order', 'none'], ['Boundaries', 'byte stream', 'datagrams'], ['Flow / congestion control', 'yes', 'no (application’s job)'], ['Header', '20–60 bytes', '8 bytes'], ['Used by', 'HTTP/1–2, JDBC, Kafka, SSH', 'DNS, VoIP, games, QUIC (HTTP/3)'], ['Java', '`Socket`, `ServerSocket`, `SocketChannel`', '`DatagramSocket`, `DatagramChannel`']],
+      c: ['key', 'TCP: reliable ordered stream, higher latency. UDP: fast independent datagrams, no guarantees.'], on: ['tcp'], note: 'TCP for correctness · UDP for latency · QUIC = reliability over UDP', m: ['4', '1', '—'] },
+    { tag: 'CONCEPT', n: 'DNS', h: 'DNS: names to addresses, with caches everywhere',
+      p: ['**DNS** maps names to records. Your OS asks a **recursive resolver** (from your ISP, a cloud VPC, or 8.8.8.8), which, if it has no cached answer, asks a **root** server, then the **TLD** server for `.com`, then the domain’s **authoritative** server. Records include **A** (IPv4), **AAAA** (IPv6), **CNAME** (alias), **MX** (mail), **TXT** and **SRV**. Each answer carries a **TTL** saying how long it may be cached. Queries normally use UDP port 53.',
+        'Java resolves names through `InetAddress.getByName`, which the `HttpClient`, JDBC drivers and `Socket` all call. The JVM keeps its **own cache**: successful lookups for 30 seconds by default (`networkaddress.cache.ttl`), failures for 10 seconds. Very old setups with a security manager cached forever, which broke failover when an IP changed. In Kubernetes, service names like `orders.default.svc.cluster.local` are resolved by CoreDNS.'],
+      c: ['warn', 'The JVM caches DNS answers itself. Tune `networkaddress.cache.ttl` (in java.security or via Security.setProperty) when IPs change during failover.'], on: ['app'], o: { mem: { c: ['resolver → root → .com TLD → authoritative', 'A api.example.com 93.184.215.14 TTL 300', 'JVM cache: 30 s by default'], hl: [1] } }, note: 'InetAddress.getByName("api.example.com")   // OS resolver + JVM cache (networkaddress.cache.ttl)', m: ['4', '1', '53'], hub: [['rest', 'dns-tcp-tls']] },
+    { tag: 'CONCEPT', n: 'TLS', h: 'TLS: encryption, integrity and identity',
+      p: ['**TLS** turns a TCP connection into a secure channel. The handshake agrees on keys using ephemeral Diffie–Hellman (so past traffic stays safe if a key leaks later: **forward secrecy**), and the server proves its identity with a **certificate** signed by a **certificate authority** the client trusts. Afterwards every record is encrypted and authenticated (AES-GCM or ChaCha20-Poly1305). **TLS 1.3** (in Java since 11, JEP 332) needs one round trip, versus two for TLS 1.2.',
+        'Java trusts the CA certificates in the JDK’s **truststore** (`$JAVA_HOME/lib/security/cacerts`). An internal service signed by a company CA fails with `SSLHandshakeException: PKIX path building failed` until you add that CA to a truststore (`keytool -importcert`) or configure an `SSLContext`. The client also checks that the certificate’s name matches the host (**hostname verification**) and sends the host name in **SNI**. Never “fix” errors by trusting all certificates.'],
+      c: ['warn', 'PKIX path building failed = Java does not trust the certificate chain. Import the right CA; never install a trust-all TrustManager.'], on: ['tls'], v: 'Java 11: TLS 1.3', o: { mem: { c: ['ClientHello (key share, SNI)', 'ServerHello + certificate + Finished', 'encrypted HTTP after 1 RTT (TLS 1.3)'], hl: [1] } }, note: 'keytool -importcert -alias corp-ca -file corp-ca.pem -keystore truststore.p12   ;   -Djavax.net.ssl.trustStore=truststore.p12', m: ['4', '1', '443'], hub: [['rest', 'dns-tcp-tls']] },
+    { tag: 'CODE', n: 'Sockets', h: 'Sockets in Java: `ServerSocket`, `Socket` and streams',
+      p: ['A server binds a `ServerSocket` to a port and calls `accept()`, which blocks until a client connects and returns a `Socket` for that connection. A client creates a `Socket` and connects to host and port. Each `Socket` gives an `InputStream` and an `OutputStream`: the TCP byte stream. Wrap them for text (`BufferedReader`, `PrintWriter` with an explicit UTF-8 charset) and close them with try-with-resources.',
+        'Always set timeouts: `socket.connect(address, 2_000)` bounds the handshake and `socket.setSoTimeout(5_000)` bounds each `read`, which otherwise blocks forever. A blocking server needs a thread per connection; virtual threads (Java 21) make that style cheap again, and NIO selectors or Netty handle many connections per thread. The second Build it tab runs an echo server and client over loopback.'],
+      c: ['tip', 'Port 0 asks the OS for any free port: `new ServerSocket(0)` is the standard trick in tests.'], on: ['tcp', 'app'], o: { mem: { c: ['server: new ServerSocket(port).accept()', 'client: new Socket().connect(addr, 2000)', 'streams: bytes both ways'], hl: [1] } }, note: 'try (Socket s = new Socket()) { s.connect(new InetSocketAddress(host, 8080), 2_000); s.setSoTimeout(5_000); … }', m: ['4', '1', '8080'] },
+    { tag: 'CODE', n: 'HttpClient', h: '`java.net.http.HttpClient`: HTTP/1.1 and HTTP/2 with timeouts',
+      p: ['Java 11 (JEP 321) added `HttpClient`, replacing the awkward `HttpURLConnection`. Build one client and reuse it: it pools connections, negotiates HTTP/2 over TLS (ALPN), and supports synchronous `send` and asynchronous `sendAsync` returning a `CompletableFuture`. Set a `connectTimeout` on the client and a `timeout` on each request; the request timeout covers waiting for the response headers.',
+        '`HttpRequest.newBuilder(URI.create(url)).header("Accept", "application/json").timeout(Duration.ofSeconds(5)).GET().build()` then `client.send(request, BodyHandlers.ofString())` returns an `HttpResponse<String>` with `statusCode()`, `headers()` and `body()`. A 404 or 500 is a normal response, not an exception; exceptions mean the exchange itself failed. Spring’s `RestClient`/`WebClient` and OkHttp are alternatives covered later.'],
+      c: ['key', 'Reuse one HttpClient, set connect and request timeouts, and check statusCode(): HTTP errors are not exceptions.'], on: ['app', 'tls'], v: 'Java 11: HttpClient', note: 'HttpResponse<String> r = client.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).build(), BodyHandlers.ofString());', m: ['4', '3', '443'], hub: [['rest', 'client-server']] },
+    { tag: 'PROBLEM', n: 'Timeouts & pools', h: 'Problem: the call that hangs forever',
+      p: ['A plain `Socket` read, `HttpURLConnection` without timeouts, and many JDBC drivers wait **forever** by default. When a downstream service stalls, every request thread that calls it blocks, the pool fills, and your service stops answering too: a **cascading failure**. Every network call needs a connect timeout and a read/response timeout chosen from the downstream’s latency budget.',
+        'Connection setup is expensive (DNS + TCP + TLS can be 3 round trips, tens of milliseconds across regions), so clients **pool** connections and reuse them (HTTP keep-alive, JDBC pools such as HikariCP). Opening a new connection per request also burns **ephemeral ports**: each closed connection sits in TIME_WAIT, and a busy client can run out of its ~28,000 ports, failing with `BindException: Address already in use` or `Cannot assign requested address`.'],
+      c: ['warn', 'No timeout = an infinite timeout. Set connect and read timeouts on every client, and pool connections instead of opening one per call.'], bad: ['tcp'], o: { mem: { c: ['downstream stalls', 'threads block on read() with no timeout', 'pool exhausted → your service stalls too'], hl: [2] } }, note: 'HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()   // + request.timeout(…)', m: ['4', '3', '28k'] },
+    { tag: 'CASE', n: 'Exceptions', h: 'Case: reading network exceptions like a diagnosis',
+      p: ['Each layer fails differently, and the exception names the layer. `UnknownHostException`: DNS could not resolve the name (typo, wrong DNS server, missing Kubernetes service). `ConnectException: Connection refused`: the host answered but nothing listens on that port (service down, wrong port, bound to `127.0.0.1` only). `SocketTimeoutException: Connect timed out`: no answer at all, often a firewall or security group silently dropping packets.',
+        '`SocketTimeoutException: Read timed out`: connected, but the server did not respond in time. `SSLHandshakeException: PKIX path building failed`: untrusted certificate; `No subject alternative names matching`: wrong host name. `Connection reset`: the peer closed abruptly (crash, proxy idle timeout). Reproduce from the same host with `dig`/`nslookup`, `nc -vz host port`, `curl -v` and `openssl s_client -connect host:443`.'],
+      table: [['Exception', 'Layer', 'Usual cause'], ['`UnknownHostException`', 'DNS', 'bad name, DNS config'], ['`ConnectException: Connection refused`', 'TCP', 'nothing listening on that port'], ['`SocketTimeoutException: Connect timed out`', 'IP/TCP', 'firewall dropping packets'], ['`SocketTimeoutException: Read timed out`', 'application', 'slow server'], ['`SSLHandshakeException: PKIX …`', 'TLS', 'untrusted CA'], ['`SocketException: Connection reset`', 'TCP', 'peer or proxy closed abruptly']],
+      c: ['tip', 'Refused means a host said no; timed out means nobody answered. That one distinction saves hours.'], bad: ['ip', 'tcp'], note: 'nc -vz orders 8080   ·   curl -v https://api.example.com   ·   openssl s_client -connect api.example.com:443', m: ['4', '—', '—'] },
+    { tag: 'BRIDGE', n: 'Containers', h: 'Bridge: localhost is not what you think in containers',
+      p: ['Inside a container, `localhost` is the container itself, so a Spring Boot app connecting to `localhost:5432` will not find a PostgreSQL container running beside it; use the service name (`db:5432` in Docker Compose, a Kubernetes Service DNS name). A server bound to `127.0.0.1` inside a container is unreachable from outside; bind to `0.0.0.0` (Spring Boot does by default) and publish the port.',
+        'Kubernetes adds layers of indirection: Services get virtual IPs and DNS names, kube-proxy or eBPF routes connections to pods, and Ingresses or gateways terminate TLS at layer 7. The Docker course explains these networks in depth; for Java code the rules are the same: resolve names, set timeouts, and read the exception to find the failing layer.'],
+      c: ['tip', 'In containers, call other services by their service name, and bind servers to 0.0.0.0.'], on: ['app', 'ip'], note: 'spring.datasource.url=jdbc:postgresql://db:5432/app   // not localhost inside Docker Compose', m: ['4', '—', '5432'], hub: [['docker', 'net-basics']] },
+    { tag: 'RECAP', n: 'Recap', h: 'Recap: DNS, TCP, TLS, then your protocol',
+      p: ['The **TCP/IP stack** has link, internet (IP), transport (TCP/UDP) and application layers, with TLS between transport and application; data is encapsulated layer by layer. **IP addresses** find hosts (IPv4 32-bit, IPv6 128-bit, CIDR ranges), **ports** find processes, and a 4-tuple identifies a TCP connection. **TCP** gives a reliable ordered byte stream after a handshake; **UDP** gives fast, unreliable datagrams.',
+        '**DNS** maps names to addresses with TTL caches, including the JVM’s own. **TLS** encrypts and authenticates using certificates trusted through the JDK truststore. In Java, use `Socket`/`ServerSocket` for raw TCP, `DatagramSocket` for UDP and `HttpClient` for HTTP, always with timeouts. Run the Build it panel for URI parsing, address maths and a raw HTTP request, and the second tab for a loopback echo server.'],
+      table: [['Idea', 'Rule'], ['Layers', 'link · IP · TCP/UDP · (TLS) · application'], ['Addressing', 'IP finds host, port finds process, 4-tuple = connection'], ['TCP', 'handshake, reliable ordered stream, no message boundaries'], ['UDP', 'datagrams, no guarantees: DNS, media, QUIC'], ['DNS', 'A/AAAA/CNAME, TTL, JVM cache 30 s'], ['TLS', 'certificates + truststore; TLS 1.3 in Java 11+'], ['Java', 'timeouts on every call; reuse HttpClient']],
+      c: ['key', 'Name → address → connection → secure channel → request: know which step failed and you know where to look.'], on: ['app', 'tls', 'tcp', 'ip'], note: 'DNS → TCP → TLS → HTTP   ·   timeouts everywhere', m: ['4', '3', '443'] },
+  ],
+  code: { title: 'JAVA', name: 'Main.java', src: `import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.URI;
+import java.net.UnknownHostException;
+
+public class Main {
+    static int toInt(byte[] ip) {
+        return (ip[0] & 0xFF) << 24 | (ip[1] & 0xFF) << 16 | (ip[2] & 0xFF) << 8 | (ip[3] & 0xFF);
+    }
+
+    static boolean inCidr(String ip, String cidr) throws UnknownHostException {
+        String[] parts = cidr.split("/");
+        int bits = Integer.parseInt(parts[1]);
+        int mask = bits == 0 ? 0 : -1 << (32 - bits);
+        int net = toInt(InetAddress.getByName(parts[0]).getAddress());
+        int addr = toInt(InetAddress.getByName(ip).getAddress());
+        return (addr & mask) == (net & mask);
+    }
+
+    public static void main(String[] args) throws Exception {
+        URI uri = URI.create("https://api.example.com/orders/42?expand=items#top");
+        System.out.println("scheme=" + uri.getScheme() + " host=" + uri.getHost() + " port=" + uri.getPort()
+                + " path=" + uri.getPath() + " query=" + uri.getQuery() + " fragment=" + uri.getFragment());
+        int port = uri.getPort() != -1 ? uri.getPort() : uri.getScheme().equals("https") ? 443 : 80;
+        System.out.println("effective port: " + port);
+
+        // Literal addresses are parsed locally: no DNS lookup happens.
+        InetAddress loop = InetAddress.getByName("127.0.0.1");
+        InetAddress v6 = InetAddress.getByName("::1");
+        System.out.println("127.0.0.1 loopback? " + loop.isLoopbackAddress() + ", IPv4? " + (loop instanceof Inet4Address));
+        System.out.println("::1 loopback? " + v6.isLoopbackAddress() + ", bytes: " + v6.getAddress().length);
+        System.out.println("10.42.7.1 private? " + InetAddress.getByName("10.42.7.1").isSiteLocalAddress());
+
+        System.out.println("10.42.7.1 in 10.0.0.0/8? " + inCidr("10.42.7.1", "10.0.0.0/8"));
+        System.out.println("192.168.2.9 in 192.168.1.0/24? " + inCidr("192.168.2.9", "192.168.1.0/24"));
+        System.out.println("addresses in a /8: " + (1L << (32 - 8)) + ", in a /24: " + (1L << (32 - 24)));
+
+        String request = "GET " + uri.getRawPath() + "?" + uri.getRawQuery() + " HTTP/1.1\\r\\n"
+                + "Host: " + uri.getHost() + "\\r\\n"
+                + "Accept: application/json\\r\\n"
+                + "Connection: close\\r\\n\\r\\n";
+        System.out.print(request.replace("\\r\\n", "\\\\r\\\\n\\n"));
+        System.out.println("request bytes: " + request.length());
+    }
+}`, out: `scheme=https host=api.example.com port=-1 path=/orders/42 query=expand=items fragment=top
+effective port: 443
+127.0.0.1 loopback? true, IPv4? true
+::1 loopback? true, bytes: 16
+10.42.7.1 private? true
+10.42.7.1 in 10.0.0.0/8? true
+192.168.2.9 in 192.168.1.0/24? false
+addresses in a /8: 16777216, in a /24: 256
+GET /orders/42?expand=items HTTP/1.1\\r\\n
+Host: api.example.com\\r\\n
+Accept: application/json\\r\\n
+Connection: close\\r\\n
+\\r\\n
+request bytes: 108` },
+  codes: [
+    { title: 'JAVA', name: 'Echo.java', noviz: true, local: 'opens real TCP sockets on the loopback interface', note: 'A tiny TCP echo server on an OS-chosen port and a client that talks to it over loopback. Note the timeouts on both connect and read.', src: `import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+
+public class Echo {
+    public static void main(String[] args) throws Exception {
+        try (ServerSocket server = new ServerSocket(0)) {           // port 0: any free port
+            int port = server.getLocalPort();
+            Thread serverThread = new Thread(() -> {
+                try (Socket conn = server.accept();
+                     BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+                     PrintWriter out = new PrintWriter(conn.getOutputStream(), true, StandardCharsets.UTF_8)) {
+                    String line;
+                    while ((line = in.readLine()) != null) out.println("echo: " + line.toUpperCase());
+                } catch (Exception e) {
+                    System.out.println("server error: " + e);
+                }
+            });
+            serverThread.start();
+
+            try (Socket client = new Socket()) {
+                client.connect(new InetSocketAddress("127.0.0.1", port), 2_000);   // connect timeout
+                client.setSoTimeout(5_000);                                          // read timeout
+                PrintWriter out = new PrintWriter(client.getOutputStream(), true, StandardCharsets.UTF_8);
+                BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
+                for (String msg : new String[] {"hello", "tcp is a byte stream"}) {
+                    out.println(msg);
+                    System.out.println(in.readLine());
+                }
+                System.out.println("ephemeral server port above 1023? " + (port > 1023));
+                System.out.println("client local port differs from server port? " + (client.getLocalPort() != port));
+            }
+            serverThread.join();
+        }
+        System.out.println("closed");
+    }
+}`, out: `echo: HELLO
+echo: TCP IS A BYTE STREAM
+ephemeral server port above 1023? true
+client local port differs from server port? true
+closed` },
+  ],
+  quiz: [
+    ['Which layer does `java.net.Socket` work at?', ['Application (HTTP)', 'Transport (TCP)', 'Link (Ethernet)'], 1, 'Socket gives a TCP byte stream; HttpClient works at the application layer.'],
+    ['`ConnectException: Connection refused` most likely means…', ['DNS failed', 'The host is reachable but nothing listens on that port', 'The certificate is untrusted'], 1, 'Refused = an active rejection; a timeout means no answer at all.'],
+    ['Why does DNS usually use UDP?', ['UDP is encrypted', 'Queries are small, independent and retried on timeout, so a handshake would only add latency', 'TCP cannot carry names'], 1, 'One small question, one answer; DNS falls back to TCP for large responses.'],
+  ],
+  cheat: ['TCP/IP: link · IP · TCP/UDP · (TLS) · application; OSI has 7 layers.', 'IPv4 32-bit, IPv6 128-bit; CIDR /n fixes n bits; 127.0.0.1, ::1 loopback; 10/8, 172.16/12, 192.168/16 private.', 'Port 16-bit: 80, 443, 8080; ephemeral 32768–60999; connection = 4-tuple.', 'TCP: SYN, SYN-ACK, ACK; reliable ordered byte stream; TIME_WAIT. UDP: datagrams, no guarantees.', 'DNS: A/AAAA/CNAME/MX, TTL; JVM cache networkaddress.cache.ttl (30 s).', 'TLS: certs + cacerts truststore; PKIX error = untrusted CA; TLS 1.3 since Java 11.', 'Socket.connect(addr, timeout) + setSoTimeout; HttpClient (11) with connectTimeout + request timeout.', 'Refused = nothing listening; timed out = dropped/slow; UnknownHost = DNS; in containers use service names.'],
+}),
+'paradigms-sdlc': lesson({
+  min: 25,
+  learn: ['Contrast procedural, object-oriented and functional programming, and the imperative vs declarative split', 'Write the same Java task in all three styles and say when each fits', 'Name the SDLC phases and compare waterfall, V-model, iterative and agile models', 'Describe Scrum’s roles, events and artifacts, and Kanban’s WIP limits', 'Write requirements: functional vs non-functional, user stories with acceptance criteria', 'Record a decision as an Architecture Decision Record (ADR)'],
+  met: ['Paradigms', 'Phases', 'Decisions'],
+  boxes: [['proc', 'Procedural', 'code', 'steps on data'], ['oo', 'Object-oriented', 'layers', 'objects + messages'], ['fp', 'Functional', 'filter', 'pure functions'], ['sdlc', 'SDLC', 'route', 'how software ships']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'ONE TASK, THREE STYLES', c: ['loop + mutable total', 'order.total() polymorphism', 'stream().map().reduce()'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'Same task, three styles: which is “right”?',
+      p: ['Compute the revenue of paid orders. A **procedural** programmer writes a loop with a running total. An **object-oriented** programmer asks each `Order` for its `total()` and lets subclasses decide how discounts work. A **functional** programmer writes `orders.stream().filter(Order::paid).mapToLong(Order::total).sum()`. All three are valid Java, and modern Java code mixes them in the same class.',
+        'Paradigms are ways of organising thought: what is the unit of code, where does state live, how does change happen. The second half of this lesson zooms out from code to process: how teams decide what to build (requirements), in what rhythm (SDLC models, Scrum, Kanban) and how they remember why (ADRs). Interviews ask both: “what is functional programming?” and “describe your team’s development process”.'],
+      c: ['key', 'Java is multi-paradigm: procedural inside methods, object-oriented in structure, functional in data pipelines.'], on: ['proc', 'oo', 'fp'], note: 'for (Order o : orders) if (o.paid()) sum += o.total();   ≡   orders.stream().filter(Order::paid).mapToLong(Order::total).sum()', m: ['3', '6', '1'] },
+    { tag: 'THEORY', n: 'Paradigm map', h: 'Theory: imperative versus declarative',
+      p: ['**Imperative** code says **how**: a sequence of statements that change state (`sum += x`). Procedural and object-oriented programming are imperative. **Declarative** code says **what**: the result you want, leaving the steps to the runtime. SQL (`SELECT SUM(total) FROM orders WHERE paid`), regular expressions, HTML, build files and functional pipelines are declarative.',
+        'Most languages are multi-paradigm. C is procedural; Smalltalk is purely object-oriented; Haskell is purely functional; Java started object-oriented with procedural method bodies and gained functional features in Java 8 (lambdas, streams), then data-oriented ones (records in 16, sealed types in 17, pattern matching in 21). Knowing the paradigms lets you pick the clearest tool for each part of a program.'],
+      table: [['Paradigm', 'Unit of code', 'State', 'Examples'], ['Procedural', 'procedure / function', 'shared, mutable', 'C, Pascal, Java static methods'], ['Object-oriented', 'object (data + behaviour)', 'encapsulated in objects', 'Java, C#, Smalltalk'], ['Functional', 'pure function', 'immutable values', 'Haskell, Clojure, Java streams'], ['Declarative (other)', 'expression of the goal', 'hidden', 'SQL, regex, CSS']],
+      c: ['tip', 'Imperative = how (statements, mutation). Declarative = what (expressions, results).'], on: ['proc', 'oo', 'fp'], v: 'Java 8: lambdas', note: 'imperative: for (…) sum += x;     declarative: SELECT SUM(x) …  /  stream().mapToInt(…).sum()', m: ['3', '—', '—'] },
+    { tag: 'CONCEPT', n: 'Procedural', h: 'Procedural: data structures plus procedures',
+      p: ['Procedural programming splits a program into **procedures** that operate on **data passed to them** or on shared variables, refined top-down: `main` calls `loadOrders`, then `computeRevenue`, then `printReport`. Control flow is explicit: sequence, selection (`if`), iteration (`for`). It is easy to follow for small, linear tasks, and maps directly to how the CPU works.',
+        'Its weakness appears as programs grow: data and the functions that change it are separate, so any procedure can modify any structure, invariants are scattered, and a change to a data layout ripples everywhere. In Java, procedural code lives in `static` utility methods (`Math.max`, `Collections.sort`, `Arrays.fill`) and in the bodies of every method; it is the right tool for algorithms and small scripts.'],
+      c: ['tip', 'Procedural code is fine for algorithms and scripts; the trouble starts when many procedures share mutable data.'], on: ['proc'], o: { mem: { c: ['data: Order[] orders', 'proc: long revenue(Order[] o)', 'proc: void print(long revenue)'], hl: [1] } }, note: 'static long revenue(List<Order> orders) { long sum = 0; for (Order o : orders) if (o.paid()) sum += o.total(); return sum; }', m: ['1', '—', '—'] },
+    { tag: 'CONCEPT', n: 'Object-oriented', h: 'Object-oriented: objects that own their data and behaviour',
+      p: ['OOP bundles state and the operations on it into **objects** and hides the state behind methods (**encapsulation**), so an `Account` can guarantee its balance never goes negative. **Abstraction** exposes what an object does, not how. **Inheritance** lets a class reuse and extend another. **Polymorphism** lets callers use an interface (`Shape.area()`) while each implementation (`Circle`, `Square`) supplies its own behaviour, so new types can be added without changing callers.',
+        'OOP shines when a domain has many kinds of things with shared behaviour and rules to protect (banking, UIs, frameworks with plug-in points). Its failure modes are deep inheritance trees, “anaemic” objects that are only getters and setters, and hidden shared mutable state. Modules 7 and 8 cover classes and OOP in depth; SOLID and the design patterns (Part H) are the craft of OOP.'],
+      table: [['Pillar', 'Meaning', 'Java tool'], ['Encapsulation', 'hide state, enforce invariants', '`private` fields, methods'], ['Abstraction', 'expose what, hide how', 'interfaces, abstract classes'], ['Inheritance', 'reuse and specialise', '`extends`'], ['Polymorphism', 'one call, many behaviours', 'overriding, interfaces']],
+      c: ['key', 'OOP’s main value is protecting invariants and extending behaviour by adding types, not by editing callers.'], on: ['oo'], o: { mem: { c: ['Order.total() (abstract)', 'StandardOrder: items sum', 'DiscountedOrder: sum × (1 − rate)'], hl: [0] } }, note: 'long revenue = orders.stream().filter(Order::paid).mapToLong(Order::total).sum();   // total() is polymorphic', m: ['1', '—', '—'] },
+    { tag: 'CONCEPT', n: 'Functional', h: 'Functional: pure functions, immutable values, functions as values',
+      p: ['Functional programming builds programs from **pure functions**: the result depends only on the arguments, and there are no side effects (no mutation, no I/O). Pure code is easy to test, reason about and run in parallel. Data is **immutable**: instead of changing a list you produce a new one. Functions are **first-class** values, passed to and returned from **higher-order functions** such as `map`, `filter` and `reduce`.',
+        'Java supports this style since Java 8: lambdas and method references implement functional interfaces (`Function`, `Predicate`), streams express pipelines, `Optional` replaces null checks, records (16) give concise immutable data, and `List.of` creates unmodifiable lists. Java is not a pure functional language (no enforced purity, no tail calls), so the practical rule is a **functional core, imperative shell**: pure logic inside, side effects at the edges.'],
+      c: ['tip', 'Functional core, imperative shell: keep calculations pure and push I/O and mutation to the boundaries.'], on: ['fp'], v: 'Java 8: streams', o: { mem: { c: ['pure: f(x) depends only on x', 'immutable: records, List.of', 'higher-order: map, filter, reduce'], hl: [0] } }, note: 'Function<Order, Long> total = Order::total;   orders.stream().filter(Order::paid).map(total).reduce(0L, Long::sum)', m: ['1', '—', '—'], hub: [['py', 'functools']] },
+    { tag: 'TRADE-OFF', n: 'Choosing', h: 'Choosing a paradigm for each part of the code',
+      p: ['A useful lens is the **expression problem**: OOP makes it easy to add new **types** (a new `Shape` subclass) but hard to add new **operations** (every class needs a new method); functional style with data plus functions makes new operations easy and new types hard. Java 21’s sealed interfaces with pattern-matching `switch` give a functional-style option where the compiler checks every case is handled.',
+        'In practice: model the domain with objects that protect invariants, write transformations of collections as streams or loops (whichever reads better), keep calculations pure, and use plain procedural code for algorithms. Avoid dogma: a stream with side effects in `forEach`, or a class hierarchy for a single implementation, is worse than either style done simply.'],
+      table: [['Situation', 'Good fit'], ['Rules that must always hold (balance ≥ 0)', 'object with encapsulated state'], ['New variants added over time', 'interface + implementations (OO)'], ['New operations over a fixed set of variants', 'sealed types + pattern matching'], ['Transforming collections', 'streams (or a clear loop)'], ['Tight algorithm, performance', 'procedural loop over arrays'], ['Concurrency', 'immutable data, pure functions']],
+      c: ['key', 'Pick per problem: objects for invariants and extension, functions for transformations, loops for algorithms.'], on: ['proc', 'oo', 'fp'], v: 'Java 21: sealed + switch patterns', note: 'sealed interface Shape permits Circle, Square {}   double area(Shape s) { return switch (s) { case Circle c -> …; case Square q -> …; }; }', m: ['3', '—', '—'] },
+    { tag: 'THEORY', n: 'SDLC', h: 'Theory: the software development life cycle',
+      p: ['Every project, however informal, passes through the same **SDLC** activities: **requirements** (what problem, for whom), **design** (architecture, data, interfaces), **implementation** (code and code review), **testing** (unit, integration, acceptance), **deployment** (release to users) and **maintenance** (fixes, monitoring, evolution). Maintenance usually costs more than the initial build over a system’s lifetime.',
+        'Process **models** differ in how they sequence these activities. **Waterfall** does each phase once, in order, with sign-offs: predictable when requirements are stable and costly when they change late. The **V-model** pairs each design phase with a test phase. **Iterative/incremental** and **spiral** models repeat the cycle in small loops, managing risk early. **Agile** methods use very short loops with working software at the end of each.'],
+      table: [['Model', 'Flow', 'Works well when', 'Risk'], ['Waterfall', 'phases once, in order', 'fixed scope, regulation', 'late feedback, change is costly'], ['V-model', 'each phase has a test level', 'safety-critical systems', 'rigid'], ['Spiral', 'risk-driven loops', 'large, risky projects', 'heavy process'], ['Iterative / agile', 'short cycles, working increments', 'changing requirements', 'needs discipline and an engaged customer']],
+      c: ['tip', 'The phases always exist; the models only change how big each loop through them is.'], on: ['sdlc'], o: { mem: { c: ['requirements → design → build', '→ test → deploy → maintain', 'waterfall: once · agile: every 1–4 weeks'], hl: [2] } }, note: 'requirements → design → implement → test → deploy → maintain → (repeat)', m: ['—', '6', '—'] },
+    { tag: 'CONCEPT', n: 'Agile & Scrum', h: 'Agile, Scrum and Kanban',
+      p: ['The **Agile Manifesto** (2001) values individuals and interactions over processes and tools, working software over comprehensive documentation, customer collaboration over contract negotiation, and responding to change over following a plan. **Scrum** is the most common framework: a **Product Owner** orders the **Product Backlog**, the **Developers** build, and a **Scrum Master** coaches the process. Work happens in fixed **Sprints** of one to four weeks.',
+        'Each Sprint has **Sprint Planning** (choose a goal and items: the **Sprint Backlog**), a 15-minute **Daily Scrum**, a **Sprint Review** with stakeholders to inspect the **Increment**, and a **Retrospective** to improve the process. **Kanban** instead visualises flow on a board and limits **work in progress** per column; it has no sprints and measures lead time and throughput. Many teams blend the two.'],
+      table: [['Scrum', 'Items'], ['Roles (accountabilities)', 'Product Owner, Scrum Master, Developers'], ['Events', 'Sprint, Planning, Daily Scrum, Review, Retrospective'], ['Artifacts', 'Product Backlog, Sprint Backlog, Increment'], ['Commitments', 'Product Goal, Sprint Goal, Definition of Done']],
+      c: ['key', 'Scrum: fixed sprints, three accountabilities, five events, three artifacts. Kanban: continuous flow with WIP limits.'], on: ['sdlc'], o: { mem: { c: ['Backlog → Sprint Planning → Sprint (1–4 weeks)', 'Daily Scrum · build · Definition of Done', 'Review (product) · Retrospective (process)'], hl: [0] } }, note: 'Kanban: To do | In progress (WIP ≤ 3) | Review (WIP ≤ 2) | Done', m: ['—', '5', '—'] },
+    { tag: 'CONCEPT', n: 'Requirements', h: 'Requirements: functional, non-functional, user stories',
+      p: ['**Functional requirements** say what the system does: “a customer can cancel an unpaid order”. **Non-functional requirements** (quality attributes) say how well: latency (“p99 under 300 ms”), availability (“99.9% monthly”), throughput, security, scalability, maintainability, compliance. Non-functional requirements drive architecture far more than functional ones, and are the ones most often left vague; make them measurable.',
+        'Agile teams capture needs as **user stories**: “As a **customer**, I want **to cancel an unpaid order** so that **I am not charged**.” Each story has **acceptance criteria**, often in Given/When/Then form, which become automated tests. Good stories are **INVEST**: Independent, Negotiable, Valuable, Estimable, Small, Testable. A **Definition of Done** (reviewed, tested, documented, deployed to staging) applies to every story.'],
+      table: [['Kind', 'Example', 'Measured by'], ['Functional', 'cancel an unpaid order', 'acceptance test passes'], ['Performance', 'p99 latency < 300 ms at 500 req/s', 'load test'], ['Availability', '99.9% per month (≈ 43 min downtime)', 'SLO monitoring'], ['Security', 'only the owner can cancel', 'authorisation tests, review'], ['Maintainability', 'new payment provider in < 1 week', 'design review']],
+      c: ['tip', 'A requirement without a number (“fast”, “scalable”) is a wish. Ask “how fast, at what load, measured where?”'], on: ['sdlc'], o: { mem: { c: ['As a customer, I want to cancel an unpaid order', 'Given an unpaid order, When I cancel, Then status = CANCELLED', 'And no payment is captured'], hl: [1] } }, note: 'Given an unpaid order  When the customer cancels it  Then its status is CANCELLED and no charge is made', m: ['—', '1', '—'] },
+    { tag: 'CONCEPT', n: 'ADRs', h: 'Architecture Decision Records: remembering why',
+      p: ['Six months later nobody remembers why the team chose PostgreSQL over MongoDB or Kafka over RabbitMQ, and a new hire proposes to undo it. An **Architecture Decision Record** (Michael Nygard, 2011) is a short text file per significant decision: **Title**, **Status** (proposed, accepted, superseded by ADR-0012), **Context** (forces and constraints), **Decision** (what we will do) and **Consequences** (what becomes easier and harder).',
+        'ADRs live in the repository next to the code (`docs/adr/0007-use-postgresql-for-orders.md`), are reviewed in pull requests like code, and are never edited after acceptance: a changed mind is a new ADR that supersedes the old one. They are cheap, searchable and invaluable in interviews too: “tell me about a technical decision you made” is answered best in ADR shape: context, options, decision, consequences.'],
+      table: [['Section', 'Content'], ['Title', '0007: Use PostgreSQL for the orders service'], ['Status', 'Accepted (2026-03-02)'], ['Context', 'relational data, transactions across order lines, team knows SQL'], ['Decision', 'PostgreSQL 17 with Flyway migrations'], ['Consequences', '+ ACID, joins · − horizontal write scaling needs sharding later']],
+      c: ['key', 'An ADR records context, decision and consequences, lives in the repo, and is superseded rather than edited.'], on: ['sdlc'], o: { mem: { c: ['docs/adr/0007-use-postgresql.md', 'Status: Accepted', 'Superseded by 0012? → new ADR'], hl: [0] } }, note: 'docs/adr/0007-use-postgresql-for-orders.md   ·   Status: Accepted   ·   Supersedes: —', m: ['—', '—', '7'] },
+    { tag: 'CASE', n: 'Modern delivery', h: 'Case: from sprints to continuous delivery',
+      p: ['Many teams now release far more often than once per sprint. **Continuous integration** merges small changes to the main branch several times a day, each verified by an automated build and tests; **continuous delivery** keeps main always releasable; **continuous deployment** releases every green change automatically. Feature flags separate deploying code from releasing a feature, and trunk-based development keeps branches short-lived.',
+        'The **DORA metrics** measure delivery performance: **deployment frequency**, **lead time for changes**, **change failure rate** and **time to restore service**. High performers deploy on demand with lead times under a day and recover within an hour. **Shift-left** testing and security (tests and scans in every pipeline run) make that safe. Part L covers CI/CD pipelines for Java with GitHub Actions, Maven and Docker.'],
+      table: [['DORA metric', 'Measures', 'Elite (typical)'], ['Deployment frequency', 'how often you release', 'on demand, many per day'], ['Lead time for changes', 'commit → production', '< 1 day'], ['Change failure rate', 'releases causing incidents', '~5%'], ['Time to restore', 'incident → recovered', '< 1 hour']],
+      c: ['tip', 'Small batches, automated tests and fast recovery beat big careful releases on both speed and stability.'], on: ['sdlc'], note: 'commit → CI (build + tests + scans) → artifact → staging → production (flagged)', m: ['—', '6', '—'] },
+    { tag: 'INTERVIEW', n: 'Interview', h: 'Interview: “Walk me through how your team builds a feature”',
+      p: ['Answer as a short story through the SDLC with concrete artefacts: the product owner wrote a story with acceptance criteria; the team refined and estimated it; for a non-trivial change you wrote a short design or ADR; you developed on a short-lived branch with unit and integration tests; a pull request was reviewed and CI ran tests, static analysis and a container build; it was deployed behind a feature flag, monitored, then released.',
+        'Then add one honest reflection: a retrospective action you took, a non-functional requirement you had to clarify, or a decision you documented. For paradigm questions, define the term, give a Java example and a trade-off: “Functional programming composes pure functions over immutable data; in Java I use streams and records for transformations but keep domain invariants in objects.”'],
+      c: ['tip', 'Concrete artefacts (story, ADR, PR, pipeline, dashboard) make a process answer credible.'], on: ['sdlc', 'oo', 'fp'], note: 'story + acceptance criteria → design/ADR → branch + tests → PR + CI → deploy (flag) → monitor → retro', m: ['3', '6', '1'] },
+    { tag: 'RECAP', n: 'Recap', h: 'Recap: ways of coding, ways of working',
+      p: ['**Procedural** code sequences steps over data; **object-oriented** code bundles state with behaviour, protects invariants and extends by adding types; **functional** code composes pure functions over immutable values. Java mixes all three; choose per problem and keep a functional core with an imperative shell. The Build it panel computes the same revenue in all three styles.',
+        'The **SDLC** (requirements, design, build, test, deploy, maintain) is run in big loops (waterfall, V-model) or small ones (iterative, agile). **Scrum** has three accountabilities, five events and three artifacts; **Kanban** limits WIP. Write measurable **non-functional requirements** and testable **user stories**, and record significant decisions as **ADRs** in the repository.'],
+      table: [['Idea', 'Rule'], ['Imperative vs declarative', 'how (statements) vs what (expressions)'], ['Procedural', 'procedures over shared data'], ['OOP', 'encapsulation, abstraction, inheritance, polymorphism'], ['Functional', 'pure functions, immutability, higher-order functions'], ['SDLC', 'requirements → design → build → test → deploy → maintain'], ['Scrum', 'PO, SM, Developers · 5 events · 3 artifacts'], ['ADR', 'context · decision · consequences, superseded not edited']],
+      c: ['key', 'Choose the paradigm per problem, and make requirements and decisions explicit and versioned.'], on: ['proc', 'oo', 'fp', 'sdlc'], note: 'loops · objects · functions   |   stories · sprints · ADRs', m: ['3', '6', '1'] },
+  ],
+  code: { title: 'JAVA', name: 'Main.java', src: `import java.util.List;
+
+public class Main {
+    // --- Object-oriented: each kind of order knows how to compute its own total.
+    interface Order {
+        boolean paid();
+        long total();                       // in cents
+    }
+    record StandardOrder(boolean paid, List<Long> items) implements Order {
+        public long total() { long s = 0; for (long i : items) s += i; return s; }
+    }
+    record DiscountedOrder(boolean paid, List<Long> items, int percentOff) implements Order {
+        public long total() {
+            long s = 0;
+            for (long i : items) s += i;
+            return s * (100 - percentOff) / 100;
+        }
+    }
+
+    // --- Procedural: a loop with a mutable running total.
+    static long revenueProcedural(List<Order> orders) {
+        long sum = 0;
+        for (Order o : orders) {
+            if (o.paid()) sum += o.total();
+        }
+        return sum;
+    }
+
+    // --- Functional: a declarative pipeline of pure functions.
+    static long revenueFunctional(List<Order> orders) {
+        return orders.stream().filter(Order::paid).mapToLong(Order::total).sum();
+    }
+
+    public static void main(String[] args) {
+        List<Order> orders = List.of(
+            new StandardOrder(true, List.of(1999L, 500L)),
+            new DiscountedOrder(true, List.of(10000L), 10),
+            new StandardOrder(false, List.of(700L)));
+
+        orders.forEach(o -> System.out.println(o.getClass().getSimpleName() + " paid=" + o.paid() + " total=" + o.total()));
+        System.out.println("procedural: " + revenueProcedural(orders));
+        System.out.println("functional: " + revenueFunctional(orders));
+
+        // Immutability: List.of cannot be changed, so a pure function cannot break it.
+        try {
+            orders.add(new StandardOrder(true, List.of(1L)));
+        } catch (UnsupportedOperationException e) {
+            System.out.println("List.of is unmodifiable: " + e.getClass().getSimpleName());
+        }
+        System.out.println("records are values: " + new StandardOrder(true, List.of(5L)).equals(new StandardOrder(true, List.of(5L))));
+    }
+}`, out: `StandardOrder paid=true total=2499
+DiscountedOrder paid=true total=9000
+StandardOrder paid=false total=700
+procedural: 11499
+functional: 11499
+List.of is unmodifiable: UnsupportedOperationException
+records are values: true` },
+  quiz: [
+    ['What makes a function pure?', ['It is static', 'Its result depends only on its arguments and it has no side effects', 'It uses streams'], 1, 'Purity = deterministic and side-effect free, which makes it easy to test and parallelise.'],
+    ['Which Scrum event inspects the process rather than the product?', ['Sprint Review', 'Sprint Retrospective', 'Daily Scrum'], 1, 'The Review inspects the increment with stakeholders; the Retrospective improves how the team works.'],
+    ['What does an ADR record?', ['Daily stand-up notes', 'The context, decision and consequences of a significant architectural choice', 'Test results'], 1, 'Architecture Decision Records preserve the “why” next to the code.'],
+  ],
+  cheat: ['Imperative (how: statements, mutation) vs declarative (what: SQL, regex, streams).', 'Procedural: procedures over shared data; good for algorithms and scripts.', 'OOP: encapsulation, abstraction, inheritance, polymorphism; protects invariants.', 'FP: pure functions, immutable values, higher-order functions; Java 8 lambdas/streams, records.', 'Functional core, imperative shell; sealed + switch (21) for new operations on fixed types.', 'SDLC: requirements → design → build → test → deploy → maintain; waterfall vs V vs spiral vs agile.', 'Scrum: PO, SM, Developers; Sprint, Planning, Daily, Review, Retro; Product/Sprint Backlog, Increment. Kanban: WIP limits.', 'Requirements: functional vs measurable non-functional; user story + Given/When/Then; INVEST; ADR = context/decision/consequences.'],
+}),
 };

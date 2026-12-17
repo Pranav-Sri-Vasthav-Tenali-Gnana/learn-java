@@ -2,15 +2,15 @@
 // finalise lesson titles here. Lesson content lives in js/lessons/<file>.js, banks in js/tests/<file>.js.
 export const MODULES = [
   { g: 'Foundations & Toolchain', id: 'm01', t: 'How Computers Run Programs', c: '#f59e0b', lv: 'Foundations', d: 'CPU Memory OS, Compile Interpret Bytecode, Number Systems and more.', ls: [
-    ['cpu-memory-os', 'CPU Memory OS', 'CPU, RAM, storage, OS, processes vs threads, system calls'],
-    ['compile-interpret-bytecode', 'Compile Interpret Bytecode', 'Compilation, interpretation, bytecode, JIT: where Java sits'],
-    ['number-systems', 'Number Systems', 'Binary, hex, two’s complement, bit tricks, endianness'],
-    ['floating-point', 'Floating Point', 'IEEE 754, why 0.1 + 0.2 ≠ 0.3, rounding, money'],
-    ['text-encoding', 'Text Encoding', 'ASCII, Unicode, UTF-8/16, code points, BOM'],
+    ['cpu-memory-os', 'CPU, Memory & the OS', 'CPU, RAM, storage, OS, processes vs threads, system calls'],
+    ['compile-interpret-bytecode', 'Compilers, Interpreters & Bytecode', 'Compilation, interpretation, bytecode, JIT: where Java sits'],
+    ['number-systems', 'Binary, Hex & Two’s Complement', 'Binary, hex, two’s complement, bit tricks, endianness'],
+    ['floating-point', 'Floating Point & Money', 'IEEE 754, why 0.1 + 0.2 ≠ 0.3, rounding, money'],
+    ['text-encoding', 'Text Encoding: Unicode & UTF-8', 'ASCII, Unicode, UTF-8/16, code points, BOM'],
     ['stack-heap-references', 'Stack, Heap & References', 'Stack frames, heap, references, pointers vs references'],
-    ['os-concepts', 'OS Concepts', 'scheduling, mutex vs semaphore, deadlock conditions & Banker’s, paging, virtual memory, segmentation'],
-    ['networking-basics', 'Networking Basics', 'OSI/TCP-IP layers, TCP vs UDP, ports, DNS, TLS'],
-    ['paradigms-sdlc', 'Paradigms SDLC', 'Procedural, OO, functional; SDLC, Agile/Scrum, requirements, ADRs'] ] },
+    ['os-concepts', 'OS Concepts: Scheduling, Locks, Deadlock & Paging', 'scheduling, mutex vs semaphore, deadlock conditions & Banker’s, paging, virtual memory, segmentation'],
+    ['networking-basics', 'Networking Basics: TCP/IP, DNS & TLS', 'OSI/TCP-IP layers, TCP vs UDP, ports, DNS, TLS'],
+    ['paradigms-sdlc', 'Paradigms & the Software Life Cycle', 'Procedural, OO, functional; SDLC, Agile/Scrum, requirements, ADRs'] ] },
   { g: 'Foundations & Toolchain', id: 'm02', t: 'The Java Platform & Toolchain', c: '#2dd4bf', lv: 'Foundations', d: 'Java History Releases, JDK JRE JVM, First Program and more.', ls: [
     ['java-history-releases', 'Java History Releases', 'History, six-month cadence, LTS (8, 11, 17, 21, 25), preview/incubator, JEPs'],
     ['jdk-jre-jvm', 'JDK JRE JVM', 'JDK vs JRE vs JVM, distributions (Temurin, Oracle, Corretto, GraalVM), SDKMAN/jenv'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set([]);
+export const READY = new Set(['m01']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
