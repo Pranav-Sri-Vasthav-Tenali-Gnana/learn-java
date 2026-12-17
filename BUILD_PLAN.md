@@ -1,0 +1,89 @@
+# Build plan & resume notes: Bytecode (Java in depth, 8 → 27)
+
+Static site, no build step, same family/engine as Dunder (learn-python) and Fanout (learn-system-design).
+Syllabus: `SYLLABUS.md` (Parts A–O, 65 modules, ~450 lessons, 7 guided projects).
+Status: **engine built 2026-12-17 (S01)**: 70 modules / 455 lessons indexed, 1 prototype lesson written (`stack-heap-references`). Work queue: `SESSIONS.md` (S01–S37, run in order).
+
+## Session routine (every session follows this; it is how tokens stay low)
+1. **Read only**: this file, `SESSIONS.md`, `STYLE.md` (once S01 has written it) and the `SYLLABUS.md` lines for your modules.
+   Do not read old lessons, other courses or the curriculum docs. Copy engine files with `cp`; open only the part you edit.
+   For hub links, grep `../learn-system-design/js/hub.js` for the lesson id instead of reading it.
+2. **Do the first unticked session** in SESSIONS.md (a `⏸ partial` line first).
+3. **Write straight to files**, one lesson at a time: lesson (13–15 steps) → its 45-question bank → compile and run its code.
+   Never echo lesson text or bank content into chat.
+4. **Verify with scripts that print only failures**: `node tools/check.mjs <ids>`, `node tools/checktests.mjs <ids>`,
+   `node tools/verify-java.mjs <ids>`. One quick browser check per module (Claude in Chrome, own tab, read_page text, not screenshots);
+   screenshots only in S37.
+5. **Stop at a module boundary** when the session has written about 10 lessons and its context feels heavy. Mark the line
+   `⏸ partial: <remaining lessons>` and let the next run finish.
+6. **Finish**: add module ids to `READY` in js/course.js, bump the hub card counts, commit and push with Git Bash, tick the line
+   in SESSIONS.md, and add any new gotcha below (one line). Report in 3–5 lines: what was built, checks passed, the next session.
+
+## User requirements (2026-12-17)
+- Model on Dunder (Python) and Fanout (system design). Cover **every** concept in both curriculum docs
+  (`Downloads/Java_Full_Stack_Master_Curriculum.docx`, `…_v2.0.docx`) and the Java/Spring/LLD/HLD/coding/CS-core tabs of the
+  “Interview Roadmap” Google Doc (Chrome bookmark; doc id 1HTOxXK2jZXa6WB4Bj8ZaThaTegv7OOCHI7ve3vzLplY). Add anything important that is missing.
+- **Skip frontend only.** Everything else in. If a hub course already covers a concept in depth, link that exact lesson
+  (hub index: learn-system-design/tools/hub-index.mjs) and teach only the Java side; otherwise teach it here.
+- Very deep on Java, JVM, Spring, Spring Boot, Spring Security, Spring AI.
+- Modules → sub-modules → lessons; **every lesson 13–15 steps**, plenty of examples, plenty of questions
+  (45 per lesson: 20 m / 12 o / 10 t / 3 c, as in Dunder).
+- All versions Java 8 → 21 → 25 LTS → 26 → 27 (27 released 2026-09-15; verified JEP list: 523, 527, 531, 532, 533, 534, 536, 537, 538).
+- Run code **offline in the browser** where possible; where not (Java 22+ features), tell the reader to run it in an online
+  compiler or their local JDK and **paste their output** into a box that compares it with the verified output and logs it.
+- Work task by task; parallel sessions allowed. Push with **Git Bash**.
+
+## Decisions
+- Runtime: **CheerpJ 5.0** from the CDN (`https://cjrtnc.leaningtech.com/5.0/loader.js`), `cheerpjInit({version: 21})`.
+  **Confirmed in S01:** `com.sun.tools.javac.Main` is inside the Java 21 runtime (no tools.jar needed); stdout+stderr land in
+  `#console`; boot ≈ 9 s (first visit also downloads ≈ 20 MB), then ≈ 5–8 s per compile+run. Runs in a hidden iframe
+  (`runner.html`, API `js/jrun.js`) so **Stop** = throw the iframe away and boot a fresh JVM. **stdin**: a launcher class
+  `BcRun` does `System.setIn(/str/stdin.txt)` then calls `main` reflectively (precompiled once at boot).
+  **Licence**: Community licence (free) covers a personal/educational site loading from the CheerpJ CDN; a “non-commercial”
+  notice may show. **Self-hosting is not covered** (paid add-on), so true offline use is not possible: the course needs the CDN.
+  Snippet wrapping, main-class detection and hidden-test harness live in `js/jwrap.js`, shared by the browser and verify-java.
+- Verification JDK: Temurin **25.0.5.1 LTS** installed via winget 2026-12-17 (`C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot`).
+  Add Temurin 26 and 27 (winget) before the Java 26/27 lessons. Compile every snippet with `javac --release N` for the version it claims.
+- Lesson code that needs > Java 21 gets `code.jdk: 22..27` → “Run on JDK N+” badge + verified output + paste-your-output box.
+- Visualizer: traces generated **offline** by a JDI-based tracer (tools/trace) and stored as JSON per code block; the browser
+  only replays them (no in-browser debugger needed).
+- Hub links use Fanout’s notation `['h', course, lessonId]`; checker validates them against js/hub.js.
+
+## Tasks (T-numbers; the runnable queue is SESSIONS.md: T1 = S01, T2 = S02, T3–T12 = S03–S33, T13–T14 = S34–S37)
+- ✅ **T0 Plan**: read both docs + roadmap, inventory the 8 hub courses, write SYLLABUS.md and this file, install JDK 25.
+- ✅ **T1 Engine** (S01, 2026-12-17): repo skeleton from learn-python (course.js, mk.js, app.js, scene.js, test.js, gate), rename to `bytecode:` keys;
+      Java syntax highlighter; CheerpJ playground (compile + run + stdin + Stop); paste-your-output box; version badges;
+      tools: check.mjs (13–15 steps), checktests.mjs, verify-java.mjs (extract → javac → java → compare output), hub-link check.
+      Prototype first: one lesson end to end, checked in Chrome.
+- [ ] **T2 Visualizer**: JDI tracer → JSON frames (stack, heap objects, arrows), viewer reused from Dunder’s viz.js.
+- [ ] **T3 Part A + B** (M01–M10) Foundations & core language.
+- [ ] **T4 Part C + D** (M11–M17) Generics, collections, functional, version-by-version.
+- [ ] **T5 Part E + F** (M18–M25) I/O, networking, concurrency.
+- [ ] **T6 Part G** (M26–M29) JVM internals.
+- [ ] **T7 Part H** (M30–M35) Build, testing, SOLID, 23 patterns, DSA, classic coding questions.
+- [ ] **T8 Part I** (M36–M38) Data access.
+- [ ] **T9 Part J** (M39–M47) Spring (the biggest task; may split per module).
+- [ ] **T10 Part K** (M48–M52) Distributed & integration.
+- [ ] **T11 Part L** (M53–M58) Production, cloud, security.
+- [ ] **T12 Part M + N + O** (M59–M65) AI, design, ecosystem, interview mastery.
+- [ ] **T13 Guided projects** P1–P7 (40–60 steps each, Fanout projects engine).
+- [ ] **T14 Ship**: Chrome examiner pass (own tab, Claude in Chrome), lock with the shared hub sign-in
+      (interview-prep/tools/lock-sites.mjs), GitHub repo learn-java + Pages, hub card, Fanout hub-index refresh.
+
+Every content task: write lessons (13–15 steps) → banks (45/lesson) → verify all code on the right JDK → both checkers 0 problems →
+step through in Chrome → commit and push (Git Bash) → tick here.
+Parallel: after T1–T2, content tasks T3–T12 touch separate files (`js/lessons/mXX.js`, `js/tests/mXX.js`) and can run as
+separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
+
+## Gotchas inherited from the family (and found while building)
+- CheerpJ quirks: a stack overflow is not a catchable `StackOverflowError` (the program dies with an ArithmeticException);
+  some exception messages are missing (`/ by zero`); stack traces say `Unknown Source`. Mark such code `local: '…'`.
+- verify-java compiles with `--release N` on Temurin 25 (and 26/27 once installed); JDK found under `C:/Program Files/Eclipse Adoptium`.
+- index.html loads js/app.js directly; S02 switches it to the shared sign-in gate (`js/gate.js` + gate.json, not yet created).
+- course.js was generated by tools/gen-course.mjs from SYLLABUS.md with placeholder titles: fix each title when writing its lesson.
+  Re-running the generator keeps READY and hand-edited titles, but do not re-run it after editing module fields by hand.
+- Lesson text: single-quoted JS strings, use ’ not raw apostrophes. Code tabs are template literals: escape backticks and `${`
+  (Java text blocks and string templates use neither, but `${` appears in Spring `@Value("${…}")` — escape it as `\${`).
+- Git Bash heredocs collapse backslashes: patch JS with the Edit tool or a script file.
+- `gh` CLI token is invalid; `git push` works via Git Credential Manager; create the repo through Chrome.
+- Never commit the hub repo’s gate.json.

@@ -1,0 +1,60 @@
+# Session queue: Bytecode (Java course)
+
+**How to run a session.** Open a **new** session (never continue an old one) with the working folder
+`C:\Users\tgpra\Documents\learn-java` and paste this one line. It is always the same line:
+
+> Java course: read BUILD_PLAN.md and do the next unticked session in SESSIONS.md.
+
+The session reads only BUILD_PLAN.md, this file, STYLE.md and the syllabus lines for its modules. It does the work, verifies,
+commits and pushes, then ticks its line here. Run sessions **in order**, one at a time. Any session may stop early and leave a
+`⏸ partial: <what remains>` note on its line. The next run of the same line finishes it before moving on.
+
+Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is fine. Lesson counts are approximate.
+
+## Setup
+- [x] **S01** · O · Engine T1: repo skeleton (copy from learn-python / learn-system-design), CheerpJ 5 playground (compile + run + stdin + Stop),
+  paste-your-output box, JDK badges, Java highlighter, tools (check.mjs, checktests.mjs, verify-java.mjs, hub-link check),
+  **STYLE.md** (one model step, one model question of each kind, code conventions), one prototype lesson end to end, checked in Chrome. Commit locally only (the GitHub repo is created in S02).
+- [ ] **S02** · O · Visualizer T2 (JDI tracer → JSON, replay viewer) + publish early: GitHub repo learn-java (via Chrome), Pages,
+  shared hub sign-in (lock-sites.mjs), hub card “Bytecode” with module count 0 → updated by every later session.
+
+## Tier 1: what interviews test (about 3 weeks)
+- [ ] **S03** · S · M01–M02 Computers & the Java platform (16; `stack-heap-references` already written in S01)
+- [ ] **S04** · S · M04–M05 Types, operators, control flow, methods (13)
+- [ ] **S05** · S · M06–M07 Arrays & strings, classes & objects (17)
+- [ ] **S06** · O · M08–M09 OOP in depth, enums/records/sealed/patterns (14)
+- [ ] **S07** · S · M10–M12 Exceptions, generics, collections I (17)
+- [ ] **S08** · O · M13–M14 Collections II (HashMap internals …), lambdas (12)
+- [ ] **S09** · S · M15–M16 Streams & Optional, date/time/regex/i18n (14)
+- [ ] **S10** · O · M17–M18 Java 8 → 27 version by version (winget install Temurin 26 + 27 first; re-check JEP lists), I/O & NIO (12)
+- [ ] **S11** · S · M19–M21 Serialization & formats, networking, threads & synchronization (16)
+- [ ] **S12** · O · M22–M24 Java Memory Model, java.util.concurrent, executors & CompletableFuture (17)
+- [ ] **S13** · O · M25–M27 Virtual threads & structured concurrency, class loading & bytecode, memory & GC (17)
+- [ ] **S14** · O · M28–M29 JIT/profiling/troubleshooting, reflection/annotations/proxies/modules (13)
+- [ ] **S15** · O · M39–M40 Servlets & Jakarta EE, Spring Core & IoC (15)
+- [ ] **S16** · O · M41 + M42 lessons 1–7 Spring Boot, Spring MVC part 1 (14)
+- [ ] **S17** · O · M42 lessons 8–14 + M43 Spring MVC part 2, Spring Data & transactions (16)
+- [ ] **S18** · O · M44 Spring Security & identity (11)
+- [ ] **S19** · O · M45–M46 AOP/events/scheduling/async, testing Spring (13)
+- [ ] **S20** · O · M59–M60 Spring AI, LangChain4j & agents (13)
+- [ ] **S21** · S · M33a–c Design patterns: creational, structural, behavioural I (18)
+- [ ] **S22** · S · M33d–e + M32 + M30 Behavioural II & enterprise patterns, SOLID, Maven/Gradle (16)
+- [ ] **S23** · S · M35 + M65 Classic coding questions, interview mastery (14)
+
+## Tier 2: everything else (about 2–3 weeks)
+- [ ] **S24** · S · M31 + M36 Testing, databases from Java/JDBC (13)
+- [ ] **S25** · O · M37–M38 JPA & Hibernate, NoSQL/cache/search from Java (14)
+- [ ] **S26** · S · M34a + M61 DSA foundations, LLD foundations (13)
+- [ ] **S27** · S · M34b + M63 DSA advanced, HLD for Java engineers (14)
+- [ ] **S28** · S · M62 LLD case studies 1–10 (10)
+- [ ] **S29** · S · M62 case studies 11–19 + M47 reactive Spring (15)
+- [ ] **S30** · O · M48–M50 Microservices & DDD, Spring Cloud, messaging (17)
+- [ ] **S31** · S · M51–M53 + M57 API styles, batch & EIP, observability, performance & reliability (16)
+- [ ] **S32** · S · M54–M55 + M58 Containers & Kubernetes, CI/CD & IaC, security engineering (15)
+- [ ] **S33** · S · M56 + M64 + M03 AWS, wider ecosystem, Git & Linux (18)
+
+## Guided projects & finish
+- [ ] **S34** · O · Projects engine + P1 Employee management + P2 Employee REST API
+- [ ] **S35** · O · P3 Auth service + P4 E-commerce monolith
+- [ ] **S36** · O · P5 Microservices commerce + P6 AI knowledge assistant
+- [ ] **S37** · O · P7 Capstone timesheet platform + final examiner pass in Chrome (every Part), hub counts, Fanout hub-index refresh

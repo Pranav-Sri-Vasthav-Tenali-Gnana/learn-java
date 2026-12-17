@@ -1,0 +1,80 @@
+# Bytecode style guide (read once per session; the model lesson is `stack-heap-references` in js/lessons/m01.js)
+
+## Files
+- Lessons: `js/lessons/<module>.js` → `export default { '<lesson-id>': lesson({...}) }` (helper `js/mk.js`).
+- Banks: `js/tests/<module>.js` → `export default { '<lesson-id>': [ ...45 questions ] }`.
+- A module split over several files (`m33a`…) is already its own module id in `js/course.js`; edit lesson titles there
+  (the generator gave placeholder titles from the ids: fix the title of every lesson you write, e.g. ‘Stack, Heap & References’).
+- When a module is complete: add its id to `READY` in js/course.js.
+
+## Lesson shape
+- `learn` (5–6 outcomes), `met` (3 metric labels), `boxes` (4 diagram boxes: [key, label, icon, sub]),
+  `extra.mem` chips node for memory/state pictures, `steps` (**13–15**), `code` (+ optional `codes` tabs), `quiz` (3), `cheat` (5–8 lines).
+- Icons: server user doc db llm tool search gear shield chart bolt graph code chat clock lock globe layers filter check x chip cut grid eye dollar route brain flag key folder play bug scale sparkle.
+- Step tags: SETUP, THEORY, CONCEPT, PROBLEM, SOLUTION, TRADE-OFF, CASE, BRIDGE, RECAP (also CODE, VERSION, INTERVIEW).
+  Start with SETUP (“the question”), end with RECAP (a rule table). Mix in at least two THEORY and one PROBLEM or CASE.
+- Every step: `n` (2–3 word timeline name), `h` (headline), `p` (2 paragraphs, 60–110 words each, concrete, with code in backticks),
+  `c` callout `['key'|'warn'|'tip', one sentence]`, `note` (one code line for the diagram), `m` (3 metric values), and diagram state
+  (`on`/`bad`/`dim`, `o: { mem: { c: [...], hl: [...] } }`, `f: [[from, to, 'good'|'bad', label]]`). Optional: `table`, `v`, `hub`.
+- `v`: the Java version that introduced what the step teaches, e.g. `'Java 16'`, `'Java 21: final'`, `'Java 25 preview'`.
+  Lesson-level `v` shows a badge in the header when the whole lesson is about one version’s feature.
+- `hub: [['sql', 'jdbc']]` links a step to a lesson in another hub course (ids in js/hub.js; check.mjs validates). Link where the
+  other course covers the concept in depth, and teach only the Java side here (SYLLABUS.md `→ course:id`).
+
+### Model step (copy the shape)
+```js
+{ tag: 'PROBLEM', n: 'Pass-by-value', h: 'Java is always pass-by-value, and the value can be a reference',
+  p: ['A call copies each argument into the new frame’s parameter slots. … cannot make the caller’s variable point somewhere else …',
+      'That is why a `swap(Point a, Point b)` method … To “return two things”, return an object, a record or an array.'],
+  c: ['key', 'Mutating through a parameter is visible to the caller. Reassigning a parameter never is.'],
+  bad: ['stack'], on: ['heap'], o: { mem: { c: ['main: p → Point#1', 'replace: p → Point#2 (local copy only)'], hl: [1] } },
+  note: 'move(p): p.x = 100 → caller sees it   ·   replace(p): p = new Point(-1, -1) → caller does not', m: ['2', '2', '3'] },
+```
+
+## Writing rules
+- Strings are single-quoted JS: use ’ (never a raw ') and “ ” for quotes. Bold with `**`, code with backticks.
+- No em-dash clutter, no filler (“In this lesson we will…”). Precise numbers and versions; if unsure of a fact, check it.
+- Explain the mechanism, then the consequence, then the interview angle. Contrast with the wrong mental model.
+- Mark every version-specific feature (final/preview/incubator). Java 22+ code must say so via `jdk`.
+
+## Code blocks
+`code: { title: 'JAVA', name: 'Main.java', src, out, jdk?, stdin?, preview?, note?, local?, norun? }` (same for each `codes[]` tab).
+- `src` is a template literal: escape backticks and `${` (Spring `@Value("\${x}")`).
+- `out` is **required** for Java: the exact output, produced by `node tools/verify-java.mjs <id> --print` and pasted in.
+  Output must be deterministic: no hash codes, timings, thread interleavings, random numbers, absolute paths or dates.
+- `jdk` (default 21 = runs in the browser). 22–27 → “Run on JDK N+” badge + verified output + paste-your-output box.
+  `preview: true` compiles with `--enable-preview --release <installed JDK>`.
+- `local: 'reason'` when the code runs on Java ≤ 21 but the browser JVM (CheerpJ) misbehaves: deep recursion / StackOverflowError,
+  exception messages (CheerpJ omits some, e.g. “/ by zero”), stack-trace line numbers, real parallelism or timing, files, sockets.
+- Non-Java blocks: `title: 'XML' | 'YAML' | 'PROPERTIES' | 'SHELL' | 'SQL'` (not run). `norun: true` for Java that is
+  illustrative only (Spring apps, fragments needing libraries); it still needs to compile in spirit, but is not verified.
+- Full program = any top-level type; otherwise a **snippet**: statements wrapped in `public class Main { main }` with
+  `java.util.*`, `java.util.function.*`, `java.util.stream.*` imported; helper methods start with `static` at column 0.
+  A snippet cannot declare types: write a full program for records/classes.
+
+## Question bank (45 per lesson: 20 m · 12 o · 10 t · 3 c)
+```js
+['m', 'Question with `code`?', ['A', 'B', 'C', 'D'], 1, 'Why B is right (and the trap in the others).'],
+['o', `int a = 1;
+int b = a;
+b += 2;
+System.out.println(a + " " + b);`, ['3 3', '1 3', '1 1', '3 1'], 1, 'int b = a copies the value.'],   // optional 6th item {jdk: 25}
+['t', 'Open question an interviewer would ask.', 'Model answer, 2 paragraphs separated by \n, > 200 chars: mechanism, consequence, example.'],
+['c', 'Title', 'Goal: name the class and exact method signatures.', `class Grids { /* buggy or empty starter */ }`,
+  `int[][] a = {{1, 2}};          // hidden tests: statements, using
+check(cond, "what");              // check(boolean, String)
+checkEq(want, got, "what");`,     // checkEq(Object, Object, String)
+  `class Grids { /* model solution */ }`],
+```
+- `o`: 4 options, distractors are the real mistakes (aliasing, integer division, pool vs new). Output must be deterministic.
+- `c`: the user’s code must not be `public class BcTests`; tests run as class `BcTests` (java.util.* etc. imported).
+  The starter must compile and **fail** the tests; the solution must pass. Both are checked by verify-java.
+- After writing a bank run `node tools/balance.mjs js/tests/<module>.js` (spreads answer positions).
+
+## Verify (print only failures)
+```
+node tools/check.mjs <ids>        # steps 13–15, nodes, tags, hub links, every Java block has out
+node tools/checktests.mjs <ids>   # 45 = 20/12/10/3, options, explanations, answer spread
+node tools/verify-java.mjs <ids>  # javac --release N + java on Temurin; lesson out, o answers, c solution/starter
+node tools/serve.mjs              # http://localhost:5181 (Range support, needed by CheerpJ)
+```
