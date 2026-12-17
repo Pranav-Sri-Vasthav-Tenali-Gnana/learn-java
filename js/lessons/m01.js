@@ -587,4 +587,283 @@ little-endian: 78 56 34 12` },
   ],
   cheat: ['n bits → 2ⁿ patterns; hex digit = 4 bits; byte = 2 hex digits.', 'Literals: 0b1010, 0x2A, 052 (octal!), 1_000_000, 10L.', 'Two’s complement: -x == ~x + 1; range −2ⁿ⁻¹ … 2ⁿ⁻¹−1.', 'byte 8 · short 16 · char 16 unsigned · int 32 · long 64 (fixed everywhere).', 'Overflow wraps: Math.addExact / multiplyExact / toIntExact throw; (long) a * b.', '& | ^ ~ ; set x |= m, clear x &= ~m, test (x & m) != 0.', '<< , >> (sign), >>> (zero fill); distance mod 32: 1 << 32 == 1.', 'n & (n-1) clears lowest bit; Integer.bitCount; Math.floorMod for hash buckets; b & 0xFF.'],
 }),
+'floating-point': lesson({
+  min: 25,
+  learn: ['Describe the IEEE 754 layout of `float` and `double`: sign, exponent, fraction', 'Explain why `0.1 + 0.2 != 0.3` and which decimals are exact in binary', 'Handle the special values: ±Infinity, NaN, −0.0 and the `Double.MIN_VALUE` trap', 'Compare floating-point numbers safely (tolerance, `Double.compare`, ulp)', 'Represent money correctly with `BigDecimal` or integer cents, with the right `RoundingMode`', 'Predict casts and rounding: `(int) 3.99`, `Math.round(-2.5)`, `(int) NaN`'],
+  met: ['Bits', 'Significant digits', 'Error'],
+  boxes: [['sign', 'Sign', 'flag', '1 bit'], ['exp', 'Exponent', 'chart', '11 bits (double)'], ['frac', 'Fraction', 'grid', '52 bits (double)'], ['bd', 'BigDecimal', 'dollar', 'exact decimals']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'WHAT IS STORED', c: ['0.1 → 0.1000000000000000055511151231257827…', '0.1 + 0.2 → 0.30000000000000004'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'Why does `0.1 + 0.2` print `0.30000000000000004`?',
+      p: ['Type `System.out.println(0.1 + 0.2);` and Java prints `0.30000000000000004`. `0.1 + 0.2 == 0.3` is `false`. Python, JavaScript, C# and C give the same answer, because they all use the same hardware format: **IEEE 754 binary floating point**. Nothing is broken; the number `0.1` simply cannot be stored exactly in binary, just as ⅓ cannot be written exactly in decimal.',
+        'This matters far beyond trivia. Money computed in `double` drifts by cents; a loop `for (double x = 0; x != 1.0; x += 0.1)` never ends; sorting with `NaN` breaks comparisons; and an interviewer will ask why you should not use `double` for currency. This lesson shows what is actually stored and how to choose between `double`, `BigDecimal` and `long`.'],
+      c: ['key', 'double stores the nearest binary fraction, not your decimal. Most decimals with a fractional part are approximations.'], on: ['sign', 'exp', 'frac'], note: 'System.out.println(0.1 + 0.2);   // 0.30000000000000004', m: ['64', '15–17', '4e-17'] },
+    { tag: 'THEORY', n: 'Scientific notation', h: 'Theory: binary scientific notation',
+      p: ['A floating-point number is scientific notation in base 2: **±1.fraction × 2^exponent**. A `double` (64 bits) spends **1 bit** on the sign, **11 bits** on the exponent (stored with a bias of 1023) and **52 bits** on the fraction; the leading `1.` is implicit, giving 53 significant bits, about **15–17 decimal digits**. A `float` (32 bits) has 1 + 8 + 23 bits, about **6–9 digits**.',
+        'The exponent lets the same 64 bits describe 10⁻³⁰⁸ and 10³⁰⁸, but the precision is **relative**: the gap between neighbouring doubles (one **ulp**, unit in the last place) grows with the magnitude. Near 1.0 the gap is 2.2 × 10⁻¹⁶; near 10¹⁶ it is 2.0. Above 2⁵³ (about 9 × 10¹⁵) doubles cannot even represent every integer.'],
+      table: [['Type', 'Bits (sign / exponent / fraction)', 'Digits', 'Max', 'Smallest positive'], ['`float`', '1 / 8 / 23', '6–9', '≈ 3.4 × 10³⁸', '≈ 1.4 × 10⁻⁴⁵'], ['`double`', '1 / 11 / 52', '15–17', '≈ 1.8 × 10³⁰⁸', '≈ 4.9 × 10⁻³²⁴']],
+      c: ['key', 'Floating point has constant relative precision, not constant absolute precision: big numbers have big gaps.'], on: ['sign', 'exp', 'frac'], o: { mem: { c: ['value = (−1)^sign × 1.fraction × 2^(exponent − 1023)', '53 significant bits ≈ 15–17 digits', 'ulp(1.0) = 2.2e-16 · ulp(1e16) = 2.0'], hl: [0] } }, note: 'Math.ulp(1.0) == 2.220446049250313E-16   ·   (double) (1L << 53) + 1 == (double) (1L << 53)', m: ['64', '15–17', '2e-16'] },
+    { tag: 'CONCEPT', n: 'Why 0.1', h: 'Why 0.1 cannot be exact, but 0.5 and 0.25 can',
+      p: ['A binary fraction can only represent numbers of the form **k / 2ⁿ**. 0.5 = 1/2, 0.25 = 1/4 and 0.375 = 3/8 are exact. But 0.1 = 1/10, and 10 has a factor of 5, so in binary it repeats forever: `0.0001100110011…₂`. The double stores the nearest 53-bit value, which is `0.1000000000000000055511151231257827…`, and the same goes for 0.2 and 0.3.',
+        'When you add the stored 0.1 and the stored 0.2, the exact sum of those two binary values rounds to a double that is **one ulp above** the double nearest 0.3. `Double.toString` prints the shortest decimal that identifies a double uniquely, so the error that was hidden in `0.1` (which prints as `0.1`) becomes visible in the sum. `new BigDecimal(0.1)` reveals the exact stored value.'],
+      c: ['tip', '`new BigDecimal(0.1)` prints the exact binary value stored in a double: the quickest way to see the error.'], on: ['frac'], bad: ['exp'], o: { mem: { c: ['0.5 = 1/2 → exact', '0.1 = 1/10 → 0.000110011001100…₂ (repeats)', 'stored: 0.1000000000000000055511…'], hl: [1] } }, note: 'new BigDecimal(0.1)  →  0.1000000000000000055511151231257827021181583404541015625', m: ['64', '17', '5.6e-18'] },
+    { tag: 'PROBLEM', n: 'Equality', h: 'Problem: never compare doubles with `==`',
+      p: ['Because results carry rounding error, `==` on computed doubles is fragile: `0.1 + 0.2 == 0.3` is false, `0.1 * 3 == 0.3` is false, and a loop `for (double x = 0; x != 1.0; x += 0.1)` steps over 1.0 and runs forever. Errors also **accumulate**: adding 0.1 ten times gives `0.9999999999999999`.',
+        'Compare with a **tolerance** instead: `Math.abs(a - b) <= 1e-9` for values near 1, or a relative tolerance `Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b))` for values of any size. Loop over integers and compute the double (`x = i / 10.0`). JUnit’s `assertEquals(expected, actual, delta)` exists for exactly this reason.'],
+      c: ['warn', 'Use an integer loop counter and a tolerance for comparisons. Floating-point `==` is almost always a bug.'], bad: ['frac'], o: { mem: { c: ['0.1 + 0.2 == 0.3 → false', 'sum of ten 0.1 → 0.9999999999999999', '|a − b| ≤ 1e-9 → true'], hl: [2] } }, note: 'boolean close = Math.abs(a - b) <= 1e-9 * Math.max(1.0, Math.max(Math.abs(a), Math.abs(b)));', m: ['64', '16', '1e-16'] },
+    { tag: 'CONCEPT', n: 'Special values', h: 'Infinity, NaN and negative zero',
+      p: ['IEEE 754 reserves exponent patterns for special values. Overflow or dividing a non-zero number by zero gives **±Infinity**: `1.0 / 0` is `Infinity`, while integer `1 / 0` throws `ArithmeticException`. Undefined results give **NaN** (“not a number”): `0.0 / 0`, `Math.sqrt(-1)`, `Infinity - Infinity`. NaN spreads through every calculation it touches.',
+        'NaN is **not equal to anything, including itself**: `Double.NaN == Double.NaN` is false, so test with `Double.isNaN(x)`. There is also **−0.0**: `-0.0 == 0.0` is true, but `1 / -0.0` is `-Infinity`. `Double.compare` and `Double.equals` use a total order instead: NaN equals NaN and is greater than everything, and `-0.0` is less than `0.0`. That is why `List.sort` and `HashSet` work with NaN keys.'],
+      table: [['Expression', 'Result'], ['`1.0 / 0`', '`Infinity`'], ['`1 / 0` (ints)', '`ArithmeticException`'], ['`0.0 / 0`, `Math.sqrt(-1)`', '`NaN`'], ['`NaN == NaN`', '`false`'], ['`Double.valueOf(Double.NaN).equals(Double.NaN)`', '`true`'], ['`-0.0 == 0.0`', '`true`'], ['`Double.compare(-0.0, 0.0)`', '`-1`']],
+      c: ['warn', '`x == Double.NaN` is always false. Use `Double.isNaN(x)`.'], on: ['exp'], o: { mem: { c: ['exponent all 1s, fraction 0 → ±Infinity', 'exponent all 1s, fraction ≠ 0 → NaN', 'NaN != NaN'], hl: [2] } }, note: 'double r = 0.0 / 0;   Double.isNaN(r) → true   ·   r == r → false', m: ['64', '—', 'NaN'] },
+    { tag: 'CONCEPT', n: 'Casts & rounding', h: 'Casts and rounding: truncate, round, floor, rint',
+      p: ['A cast `(int) 3.99` **truncates** toward zero: 3, and `(int) -3.99` is −3. Out-of-range values **saturate**: `(int) 1e20` is `Integer.MAX_VALUE`, and `(int) Double.NaN` is 0. `Math.floor` and `Math.ceil` round toward −∞ and +∞ and return a `double`. `Math.round(x)` returns a `long` (an `int` for a `float`) and rounds halves **up toward +∞**: `Math.round(2.5)` is 3 but `Math.round(-2.5)` is −2.',
+        '`Math.rint` rounds halves to the **even** neighbour (`rint(2.5)` is 2.0), which avoids the upward bias of always rounding halves up. For display use `String.format("%.2f", x)`; for anything that must be correct to the cent, round a `BigDecimal` with an explicit `RoundingMode`. Converting `long` → `double` silently loses precision above 2⁵³.'],
+      table: [['Call', '2.5', '−2.5', '3.7'], ['`(int) x`', '2', '−2', '3'], ['`Math.floor`', '2.0', '−3.0', '3.0'], ['`Math.ceil`', '3.0', '−2.0', '4.0'], ['`Math.round`', '3', '−2', '4'], ['`Math.rint`', '2.0', '−2.0', '4.0']],
+      c: ['tip', '`(int)` truncates and saturates; `Math.round` rounds halves toward +∞; `Math.rint` rounds halves to even.'], on: ['frac'], note: '(int) 3.99 → 3   ·   Math.round(-2.5) → -2   ·   (int) Double.NaN → 0   ·   (int) 1e20 → 2147483647', m: ['64', '—', '0.5'] },
+    { tag: 'PROBLEM', n: 'Money', h: 'Problem: money in `double` loses cents',
+      p: ['Prices like 0.10 or 19.99 are not exact in binary, so totals drift: adding `0.10` ten times gives `0.9999999999999999`, and `1.03 - 0.42` prints `0.6100000000000001`. Rounding at the end usually hides it, until a report adds a million rows, a tax rule rounds per line, or two systems compare totals and disagree by one cent. Auditors and payment networks require exact decimal results.',
+        'Two correct representations exist. **Integer minor units**: store `long cents = 1999` and do integer arithmetic; fast and exact, but you handle currencies with different decimal places and rounding of divisions yourself. **`BigDecimal`**: exact decimal digits with an explicit scale and rounding mode; slower and more verbose, but the standard in banking code and what JPA maps to `NUMERIC`/`DECIMAL` columns.'],
+      c: ['warn', 'Never use `float` or `double` for money. Use `long` minor units or `BigDecimal`, and store `DECIMAL` in the database.'], bad: ['frac'], on: ['bd'], o: { mem: { c: ['double: 1.03 − 0.42 = 0.6100000000000001', 'long cents: 103 − 42 = 61', 'BigDecimal: 1.03 − 0.42 = 0.61'], hl: [1, 2] } }, note: 'long cents = 103 - 42;   // 61, exact      new BigDecimal("1.03").subtract(new BigDecimal("0.42"))  // 0.61', m: ['64', '—', '1e-16'] },
+    { tag: 'CONCEPT', n: 'BigDecimal', h: '`BigDecimal`: unscaled value × 10^−scale',
+      p: ['A `BigDecimal` is an arbitrary-precision integer (the **unscaled value**) plus a **scale**: `new BigDecimal("19.99")` is 1999 × 10⁻². Arithmetic is exact in decimal. Construct it from a **String** (`new BigDecimal("0.1")`) or `BigDecimal.valueOf(0.1)` (which goes through `Double.toString` and gives `0.1`), never with `new BigDecimal(0.1)`, which captures the binary error in 55 digits.',
+        'It is immutable: `a.add(b)` returns a new value and `a.add(b);` alone does nothing. Division can be non-terminating: `ONE.divide(new BigDecimal("3"))` throws `ArithmeticException`, so pass a scale and rounding mode: `divide(three, 2, RoundingMode.HALF_EVEN)`. And `equals` compares the scale too: `2.0` and `2.00` are not `equals`, but `compareTo` returns 0. Use `compareTo` for numeric equality, and `stripTrailingZeros()` before using one as a map key.'],
+      table: [['Pitfall', 'Do this'], ['`new BigDecimal(0.1)`', '`new BigDecimal("0.1")` or `BigDecimal.valueOf(0.1)`'], ['`a.add(b);` (result ignored)', '`a = a.add(b);`'], ['`divide` without rounding', '`divide(b, 2, RoundingMode.HALF_EVEN)`'], ['`equals` (2.0 vs 2.00 false)', '`compareTo(...) == 0`'], ['`double` arithmetic then convert', 'stay in BigDecimal end to end']],
+      c: ['key', 'BigDecimal: build from strings, reassign results, give division a scale and rounding mode, compare with compareTo.'], on: ['bd'], o: { mem: { c: ['19.99 = unscaled 1999, scale 2', '2.0 vs 2.00: equals false, compareTo 0', 'divide(three, 2, HALF_EVEN) → 0.33'], hl: [0] } }, note: 'BigDecimal total = price.multiply(qty).setScale(2, RoundingMode.HALF_EVEN);', m: ['—', 'unlimited', '0'] },
+    { tag: 'CONCEPT', n: 'Rounding modes', h: 'Rounding modes: HALF_UP, HALF_EVEN and friends',
+      p: ['`RoundingMode` names how to drop digits. **HALF_UP** rounds 2.5 → 3 and −2.5 → −3 (away from zero on a tie): what most people learned in school and what many invoices use. **HALF_EVEN** (banker’s rounding) rounds a tie to the even neighbour: 2.5 → 2, 3.5 → 4. Over many values its errors cancel instead of drifting upward, so it is the default for statistics and many financial calculations.',
+        '**DOWN** truncates toward zero, **FLOOR** toward −∞, **UP** away from zero, **CEILING** toward +∞, **HALF_DOWN** breaks ties toward zero, and **UNNECESSARY** throws if rounding would be needed (an assertion that the value is exact). The right choice is a **business rule**: tax authorities and payment schemes specify it, so make it explicit in code and in tests, never rely on a default.'],
+      table: [['Mode', '2.5', '3.5', '−2.5', '2.4'], ['HALF_UP', '3', '4', '−3', '2'], ['HALF_EVEN', '2', '4', '−2', '2'], ['HALF_DOWN', '2', '3', '−2', '2'], ['DOWN', '2', '3', '−2', '2'], ['FLOOR', '2', '3', '−3', '2'], ['CEILING', '3', '4', '−2', '3']],
+      c: ['tip', 'HALF_EVEN removes the systematic upward bias of HALF_UP; pick the mode your domain specifies and write it down.'], on: ['bd'], note: 'new BigDecimal("2.5").setScale(0, RoundingMode.HALF_EVEN) → 2   ·   HALF_UP → 3', m: ['—', '—', '0.5'] },
+    { tag: 'TRADE-OFF', n: 'Which type', h: 'Choosing: double, float, long cents or BigDecimal',
+      p: ['**`double`** is the default for measurements, science, graphics, statistics and machine learning: fast (hardware), compact, and its relative error of 10⁻¹⁶ is far below any measurement error. **`float`** halves memory, which matters in huge arrays, GPU code and ML weights, but its 7 digits run out quickly; never use it for counters or money.',
+        '**`long` minor units** suit high-volume money code with a single currency precision: exact, fast and easy to store. **`BigDecimal`** suits money with varying scales, tax and interest calculations, and anything an accountant will reconcile; it is roughly 10–100× slower than `double` and allocates, which rarely matters next to a database round trip. Java 8’s time API made the same choice for durations: integer nanoseconds, never doubles.'],
+      table: [['Need', 'Use'], ['Measurements, physics, statistics', '`double`'], ['Huge arrays of approximate values', '`float`'], ['Money, one currency precision, hot path', '`long` cents'], ['Money, tax, interest, reports', '`BigDecimal` + explicit `RoundingMode`'], ['Exact huge integers', '`BigInteger`']],
+      c: ['key', 'Approximate quantities → double. Exact decimal quantities → BigDecimal or integer minor units.'], on: ['frac', 'bd'], note: 'double for measurements · long cents or BigDecimal for money', m: ['64', '15–17', 'varies'] },
+    { tag: 'CASE', n: 'Accumulation', h: 'Case: summing a million numbers',
+      p: ['Adding many doubles in a loop accumulates rounding error, especially when a large running total swallows small values: `1e16 + 1.0 == 1e16`, because the gap between doubles at 10¹⁶ is 2. Summing a million values of 0.1 naively gives `100000.00000133288` instead of 100000. The order of addition changes the result, so floating-point addition is **not associative**: `(a + b) + c` can differ from `a + (b + c)`.',
+        '**Kahan (compensated) summation** tracks the lost low-order part in a second variable and adds it back. `DoubleStream.sum()` and `Collectors.summingDouble` use compensated summation, so `DoubleStream.generate(() -> 0.1).limit(1_000_000).sum()` is far closer to the true value than a simple loop. Non-associativity also means parallel streams can give slightly different sums from run to run.'],
+      c: ['tip', 'Use `DoubleStream.sum()` (compensated) rather than a hand loop when precision matters, and never expect parallel floating-point sums to be bit-identical.'], bad: ['frac'], o: { mem: { c: ['loop: 100000.00000133288', 'DoubleStream.sum(): 100000.0', '1e16 + 1.0 == 1e16'], hl: [1] } }, note: 'double s = 0; for (…) s += 0.1;   vs   DoubleStream.generate(() -> 0.1).limit(1_000_000).sum()', m: ['64', '16', '1e-11'] },
+    { tag: 'VERSION', n: 'strictfp', h: 'Version note: `strictfp` and floating-point consistency',
+      p: ['Early x87 FPUs computed with 80-bit intermediates, so Java 1.2 relaxed the rules: by default intermediate results could use extended precision, and the `strictfp` modifier forced exact IEEE 754 double semantics everywhere. Results could differ slightly between machines unless you opted in.',
+        'Modern CPUs use SSE2 registers that compute exactly in IEEE double, so **Java 17 (JEP 306)** made all floating-point operations strict again and `strictfp` became redundant (javac warns about it). Since then a Java floating-point expression gives bit-identical results on every platform. `Math` methods may still use platform intrinsics within documented error bounds; `StrictMath` guarantees bit-for-bit reproducible results everywhere.'],
+      c: ['tip', 'Since Java 17 all floating-point arithmetic is strict IEEE 754; use StrictMath only when transcendental functions must be bit-reproducible.'], on: ['exp', 'frac'], v: 'Java 17: always strict', note: 'strictfp class Physics { … }   // since Java 17: redundant, javac warns', m: ['64', '15–17', '—'] },
+    { tag: 'RECAP', n: 'Recap', h: 'Recap: approximate by design, exact when you ask for it',
+      p: ['`double` is ±1.fraction × 2^exponent with 53 significant bits; only fractions with power-of-two denominators are exact, so `0.1 + 0.2 != 0.3`. Compare with tolerances, loop over integers, and use `Double.isNaN` and `Double.compare` for the special values. Casts truncate and saturate; `Math.round` rounds halves up; `rint` and HALF_EVEN round halves to even.',
+        'For money use `long` minor units or `BigDecimal` built from strings, with explicit scales and rounding modes, compared with `compareTo`. Run the Build it panel to see the stored value of 0.1, the special values, rounding modes and an exact invoice total.'],
+      table: [['Idea', 'Rule'], ['double', '1 + 11 + 52 bits, 15–17 digits, relative precision'], ['Exact fractions', 'k / 2ⁿ only; 0.1 is approximate'], ['Compare', 'tolerance, never `==`; `Double.isNaN`'], ['Special', '±Infinity, NaN (≠ itself), −0.0'], ['Casts', 'truncate toward 0, saturate, NaN → 0'], ['Money', '`long` cents or `BigDecimal("…")` + RoundingMode'], ['BigDecimal equality', '`compareTo`, not `equals`']],
+      c: ['key', 'Use double for measurements, exact types for money, and never == on computed doubles.'], on: ['sign', 'exp', 'frac', 'bd'], note: 'double ≈ · BigDecimal = · compare with tolerance · round explicitly', m: ['64', '15–17', '≤ ½ ulp'] },
+  ],
+  code: { title: 'JAVA', name: 'Main.java', src: `import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("0.1 + 0.2       = " + (0.1 + 0.2));
+        System.out.println("== 0.3?           " + (0.1 + 0.2 == 0.3));
+        System.out.println("stored 0.1      = " + new BigDecimal(0.1));
+        System.out.println("close to 0.3?     " + (Math.abs(0.1 + 0.2 - 0.3) <= 1e-9));
+
+        double sum = 0;
+        for (int i = 0; i < 10; i++) sum += 0.1;
+        System.out.println("ten times 0.1   = " + sum);
+
+        System.out.println("1.0 / 0 = " + (1.0 / 0) + ", 0.0 / 0 = " + (0.0 / 0)
+                + ", NaN == NaN: " + (Double.NaN == Double.NaN) + ", isNaN: " + Double.isNaN(0.0 / 0));
+        System.out.println("(int) 3.99 = " + (int) 3.99 + ", (int) -3.99 = " + (int) -3.99
+                + ", (int) 1e20 = " + (int) 1e20 + ", (int) NaN = " + (int) Double.NaN);
+        System.out.println("round(2.5) = " + Math.round(2.5) + ", round(-2.5) = " + Math.round(-2.5)
+                + ", rint(2.5) = " + Math.rint(2.5));
+
+        // An invoice in exact decimals: 3 x 19.99, plus 8.25% tax, rounded to cents.
+        BigDecimal price = new BigDecimal("19.99");
+        BigDecimal subtotal = price.multiply(BigDecimal.valueOf(3));
+        BigDecimal tax = subtotal.multiply(new BigDecimal("0.0825")).setScale(2, RoundingMode.HALF_EVEN);
+        System.out.println("subtotal " + subtotal + " + tax " + tax + " = " + subtotal.add(tax));
+
+        BigDecimal two = new BigDecimal("2.0"), twoo = new BigDecimal("2.00");
+        System.out.println("2.0 equals 2.00: " + two.equals(twoo) + ", compareTo: " + two.compareTo(twoo));
+        for (RoundingMode m : new RoundingMode[] {RoundingMode.HALF_UP, RoundingMode.HALF_EVEN, RoundingMode.FLOOR}) {
+            System.out.println(m + ": 2.5 -> " + new BigDecimal("2.5").setScale(0, m)
+                    + ", 3.5 -> " + new BigDecimal("3.5").setScale(0, m)
+                    + ", -2.5 -> " + new BigDecimal("-2.5").setScale(0, m));
+        }
+        long cents = 103 - 42;
+        System.out.println("double 1.03 - 0.42 = " + (1.03 - 0.42) + ", cents: " + cents / 100 + "." + cents % 100);
+    }
+}`, out: `0.1 + 0.2       = 0.30000000000000004
+== 0.3?           false
+stored 0.1      = 0.1000000000000000055511151231257827021181583404541015625
+close to 0.3?     true
+ten times 0.1   = 0.9999999999999999
+1.0 / 0 = Infinity, 0.0 / 0 = NaN, NaN == NaN: false, isNaN: true
+(int) 3.99 = 3, (int) -3.99 = -3, (int) 1e20 = 2147483647, (int) NaN = 0
+round(2.5) = 3, round(-2.5) = -2, rint(2.5) = 2.0
+subtotal 59.97 + tax 4.95 = 64.92
+2.0 equals 2.00: false, compareTo: 0
+HALF_UP: 2.5 -> 3, 3.5 -> 4, -2.5 -> -3
+HALF_EVEN: 2.5 -> 2, 3.5 -> 4, -2.5 -> -2
+FLOOR: 2.5 -> 2, 3.5 -> 3, -2.5 -> -3
+double 1.03 - 0.42 = 0.6100000000000001, cents: 0.61` },
+  codes: [
+    { title: 'JAVA', name: 'Summation.java', noviz: true, note: 'A million additions of 0.1: the naive loop drifts, the compensated (Kahan) sum and DoubleStream.sum() stay close to 100000.', src: `import java.util.stream.DoubleStream;
+
+public class Summation {
+    public static void main(String[] args) {
+        int n = 1_000_000;
+        double naive = 0;
+        for (int i = 0; i < n; i++) naive += 0.1;
+
+        double kahan = 0, c = 0;               // c holds the lost low-order bits
+        for (int i = 0; i < n; i++) {
+            double y = 0.1 - c;
+            double t = kahan + y;
+            c = (t - kahan) - y;
+            kahan = t;
+        }
+        double stream = DoubleStream.generate(() -> 0.1).limit(n).sum();
+
+        System.out.println("naive loop:  " + naive);
+        System.out.println("Kahan:       " + kahan);
+        System.out.println("stream sum:  " + stream);
+        System.out.println("1e16 + 1.0 == 1e16: " + (1e16 + 1.0 == 1e16));
+        System.out.println("(0.1 + 0.2) + 0.3 = " + ((0.1 + 0.2) + 0.3));
+        System.out.println("0.1 + (0.2 + 0.3) = " + (0.1 + (0.2 + 0.3)));
+    }
+}`, out: `naive loop:  100000.00000133288
+Kahan:       100000.0
+stream sum:  100000.0
+1e16 + 1.0 == 1e16: true
+(0.1 + 0.2) + 0.3 = 0.6000000000000001
+0.1 + (0.2 + 0.3) = 0.6` },
+  ],
+  quiz: [
+    ['Why is `0.1 + 0.2 == 0.3` false in Java?', ['A Java bug', '0.1, 0.2 and 0.3 are stored as nearest binary fractions and the rounded sum differs from the stored 0.3', 'double has only 7 digits'], 1, 'Only fractions with power-of-two denominators are exact.'],
+    ['How should you build a BigDecimal for 0.1?', ['new BigDecimal(0.1)', 'new BigDecimal("0.1")', '(BigDecimal) 0.1'], 1, 'The double constructor captures the binary error; the String constructor is exact.'],
+    ['What does `Double.NaN == Double.NaN` return?', ['true', 'false', 'It throws'], 1, 'NaN is unequal to everything, itself included; use Double.isNaN.'],
+  ],
+  cheat: ['double = sign 1 + exponent 11 + fraction 52 bits; 15–17 digits; float 1/8/23, 6–9 digits.', 'Exact only for k / 2ⁿ: 0.5 yes, 0.1 no. new BigDecimal(0.1) shows the stored value.', 'Compare with tolerance; loop with ints; Double.isNaN; Double.compare for total order.', '1.0/0 = Infinity, 0.0/0 = NaN, int 1/0 throws; -0.0 == 0.0.', '(int) truncates + saturates, NaN → 0; Math.round(-2.5) = -2; rint/HALF_EVEN → even.', 'Money: long cents or BigDecimal("…"), explicit scale + RoundingMode; compareTo not equals.', 'Double.MIN_VALUE is the smallest positive double; most negative is -Double.MAX_VALUE.', 'DoubleStream.sum() is compensated; FP addition is not associative. Java 17: always strictfp.'],
+}),
+'text-encoding': lesson({
+  min: 25,
+  learn: ['Separate characters, code points, code units and bytes', 'Explain ASCII, Latin-1, Unicode and why there are 1,114,112 code points', 'Encode text by hand in UTF-8 and UTF-16, including surrogate pairs', 'Predict `String.length()` versus `codePointCount()` for emoji and accents', 'Always pass a `Charset` when converting between bytes and text, and diagnose mojibake', 'Know Java’s defaults: compact strings (9), UTF-8 by default (18), BOM handling'],
+  met: ['Code points', 'chars', 'Bytes'],
+  boxes: [['chr', 'Character', 'chat', 'what a reader sees'], ['cp', 'Code point', 'key', 'U+0000 … U+10FFFF'], ['unit', 'Code units', 'layers', 'UTF-16 chars in a String'], ['bytes', 'Bytes', 'chip', 'UTF-8 on disk & wire']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: '“é€😀” THREE WAYS', c: ['code points: U+00E9 U+20AC U+1F600', 'UTF-16: 00E9 20AC D83D DE00 (4 chars)', 'UTF-8: C3 A9 · E2 82 AC · F0 9F 98 80 (9 bytes)'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'Why does `"😀".length()` return 2?',
+      p: ['One emoji, and Java says the string has length **2**. A customer named “José” is saved as “JosÃ©”. A CSV exported from Excel starts with three invisible bytes that break the header check. A username check passes `"é"` but a second `"é"` that looks identical is not `equals`. All four are **text-encoding** bugs, and all four are common in production.',
+        'The root cause is that “a character” means four different things: what a human reads, the Unicode **code point** that names it, the **code units** a Java `String` stores, and the **bytes** written to a file or socket. Conversions between them follow precise rules. Learn the rules once and these bugs become easy to predict and fix.'],
+      c: ['key', 'Text has layers: characters → code points → UTF-16 code units (Java chars) → bytes. Bugs happen at the boundaries.'], on: ['chr', 'cp', 'unit', 'bytes'], note: '"😀".length() == 2   ·   "😀".codePointCount(0, 2) == 1   ·   "😀".getBytes(UTF_8).length == 4', f: [['chr', 'cp', 'good', 'named by'], ['cp', 'unit', 'good', 'UTF-16'], ['cp', 'bytes', 'good', 'UTF-8']], m: ['1', '2', '4'] },
+    { tag: 'THEORY', n: 'ASCII & friends', h: 'Theory: ASCII, Latin-1 and the code-page era',
+      p: ['**ASCII** (1963) assigned 128 characters to the numbers 0–127: control codes (0–31, such as `\\n` = 10), digits (`\'0\'` = 48), uppercase (`\'A\'` = 65) and lowercase (`\'a\'` = 97). Seven bits per character. That covered English and nothing else, so vendors filled the eighth bit with 128 more characters, each in its own way: **ISO-8859-1 (Latin-1)** for Western Europe, Windows-1252, KOI8-R for Russian, Shift-JIS for Japanese.',
+        'With code pages the same byte meant different characters on different machines: `0xE9` is “é” in Latin-1 and “й” in Windows-1251. A file carried no record of which page was used, so text moved between systems turned to garbage. Many old databases and email systems still hold Latin-1 or Windows-1252 data, which is why charset bugs persist.'],
+      table: [['Encoding', 'Bits', 'Characters', 'Notes'], ['ASCII', '7', '128', '`\'A\'` = 65, `\'a\'` = 97, `\'0\'` = 48'], ['ISO-8859-1', '8', '256', 'first 256 Unicode code points'], ['Windows-1252', '8', '256', 'Latin-1 plus “smart quotes” and €'], ['Shift-JIS, GBK …', 'variable', 'thousands', 'one per language family']],
+      c: ['tip', '`\'a\' - \'A\' == 32` and `\'7\' - \'0\' == 7`: Java char arithmetic is ASCII arithmetic for these ranges.'], on: ['chr', 'bytes'], o: { mem: { c: ['ASCII: 7 bits, 128 chars', 'code pages: 8 bits, 256, different per region', '0xE9 = é (Latin-1) or й (Windows-1251)'], hl: [2] } }, note: '(int) \'A\' == 65   ·   (char) (\'a\' + 2) == \'c\'   ·   \'7\' - \'0\' == 7', m: ['128', '1', '1'] },
+    { tag: 'THEORY', n: 'Unicode', h: 'Theory: Unicode gives every character one number',
+      p: ['**Unicode** is one catalogue for every writing system: each character gets a **code point**, written `U+` plus hex: `U+0041` is “A”, `U+00E9` is “é”, `U+20AC` is “€”, `U+1F600` is “😀”. The range is `U+0000` to `U+10FFFF`: **1,114,112** code points in 17 **planes** of 65,536. Plane 0, the **Basic Multilingual Plane (BMP)**, holds almost every living script; emoji and rarer scripts live in the supplementary planes.',
+        'Unicode is a numbering, not a storage format. How code points become bytes is the job of an **encoding**: UTF-8, UTF-16 or UTF-32. The first 256 code points equal Latin-1, so `U+00E9` is still “é”. Unicode also defines properties (letter, digit, uppercase), case mappings, normalisation forms and sorting rules, which Java exposes through `Character`, `Normalizer` and `Collator`.'],
+      c: ['key', 'A code point is a number from U+0000 to U+10FFFF. An encoding decides how that number is written as bytes.'], on: ['cp'], o: { mem: { c: ['U+0041 A · U+00E9 é · U+20AC €', 'U+1F600 😀 (plane 1)', '17 planes × 65,536 = 1,114,112'], hl: [1] } }, note: '"é".codePointAt(0) == 0xE9   ·   Character.toChars(0x1F600) → 2 chars', m: ['1,114,112', '—', '—'] },
+    { tag: 'CONCEPT', n: 'UTF-8', h: 'UTF-8: 1 to 4 bytes, ASCII-compatible',
+      p: ['**UTF-8** writes each code point in 1–4 bytes. Code points below 128 take **one byte**, identical to ASCII, so English text and every ASCII protocol (HTTP headers, JSON syntax, source code) are unchanged. U+0080–U+07FF take two bytes (`110xxxxx 10xxxxxx`), up to U+FFFF three, and the supplementary planes four. Continuation bytes always start with `10`, so a decoder can resynchronise in the middle of a stream.',
+        'Worked example: “é” is U+00E9 = `000 1110 1001` in 11 bits, split 5 + 6 into `110 00011` `10 101001` = `C3 A9`. “€” U+20AC becomes `E2 82 AC`, and “😀” U+1F600 becomes `F0 9F 98 80`. UTF-8 is used by about 98% of web pages, is the default in JSON (RFC 8259), and has been Java’s default charset since Java 18.'],
+      table: [['Code points', 'Bytes', 'Bit pattern', 'Example'], ['U+0000 – U+007F', '1', '`0xxxxxxx`', 'A → 41'], ['U+0080 – U+07FF', '2', '`110xxxxx 10xxxxxx`', 'é → C3 A9'], ['U+0800 – U+FFFF', '3', '`1110xxxx 10xxxxxx 10xxxxxx`', '€ → E2 82 AC'], ['U+10000 – U+10FFFF', '4', '`11110xxx` + 3 × `10xxxxxx`', '😀 → F0 9F 98 80']],
+      c: ['key', 'UTF-8 is ASCII for ASCII, variable-length for everything else, and the right default for files, HTTP and databases.'], on: ['cp', 'bytes'], o: { mem: { c: ['A → 41', 'é → C3 A9', '😀 → F0 9F 98 80'], hl: [1] } }, note: '"é".getBytes(StandardCharsets.UTF_8) → [C3, A9]   (as signed bytes: -61, -87)', f: [['cp', 'bytes', 'good', 'UTF-8']], m: ['3', '4', '9'] },
+    { tag: 'CONCEPT', n: 'UTF-16', h: 'UTF-16 and surrogate pairs: what a Java `char` is',
+      p: ['**UTF-16** uses 16-bit **code units**: one for any BMP code point, two (a **surrogate pair**) for the supplementary planes. To encode U+1F600, subtract 0x10000 to get 20 bits, put the top 10 into a **high surrogate** (`D800`–`DBFF`) and the low 10 into a **low surrogate** (`DC00`–`DFFF`): `D83D DE00`. Those 2,048 values are reserved and never characters on their own.',
+        'Java was designed in 1995 when Unicode fitted in 16 bits, so a `char` is a **UTF-16 code unit**, not a character. `String.length()` counts code units, `charAt(i)` can return half a surrogate pair, and `substring` can split an emoji into garbage. Windows, JavaScript and .NET made the same choice. Since Java 5, `codePointAt`, `codePointCount`, `offsetByCodePoints` and (Java 8) `codePoints()` work in code points.'],
+      c: ['warn', '`length()`, `charAt` and `substring` count UTF-16 code units. Use code-point methods for user-visible characters.'], on: ['unit'], o: { mem: { c: ['U+1F600 − 0x10000 = 0xF600 (20 bits)', 'high: D800 + (bits >> 10) = D83D', 'low: DC00 + (bits & 0x3FF) = DE00'], hl: [1, 2] } }, note: '"😀".charAt(0) == \'\\uD83D\'   ·   Character.isHighSurrogate(\'\\uD83D\') → true', f: [['cp', 'unit', 'good', 'UTF-16']], m: ['1', '2', '4'] },
+    { tag: 'CONCEPT', n: 'Java Strings', h: 'Inside `java.lang.String`: compact strings',
+      p: ['Logically a `String` is an immutable sequence of UTF-16 code units. Physically, since **Java 9 (JEP 254, compact strings)**, it is a `byte[]` plus a **coder** flag: if every char fits in Latin-1 (below U+0100) the string stores **one byte per char**; otherwise it stores two. Most strings in typical applications (identifiers, JSON keys, English text) are Latin-1, so this roughly halved the memory used by strings, often the biggest consumer of the heap.',
+        'You never see the internal form: `charAt` and `length` behave identically. But it explains two things you can measure: a single non-Latin-1 character (an emoji, a “€”) doubles that string’s storage, and conversions to and from bytes are cheapest for Latin-1 and UTF-8 data. `String.getBytes(UTF_8)` and `new String(bytes, UTF_8)` have fast paths for the common all-ASCII case.'],
+      c: ['tip', 'Compact strings: Latin-1-only strings cost one byte per char since Java 9. One emoji switches the whole string to two bytes per char.'], on: ['unit'], v: 'Java 9: compact strings', o: { mem: { c: ['"hello": coder LATIN1, 5 bytes', '"héllo": coder LATIN1, 5 bytes (é is U+00E9)', '"h€llo": coder UTF16, 10 bytes'], hl: [2] } }, note: 'String s = "h€llo";   // stored as UTF-16 internally: 5 chars × 2 bytes', m: ['5', '5', '10'] },
+    { tag: 'PROBLEM', n: 'Default charsets', h: 'Problem: `getBytes()` and `new String(bytes)` without a charset',
+      p: ['Every conversion between bytes and text uses a **charset**. Methods that omit one, such as `"é".getBytes()`, `new String(bytes)`, `new FileReader(file)` before Java 11 overloads, and `new InputStreamReader(in)`, use the **default charset**. Before Java 18 that was the operating system’s locale: UTF-8 on most Linux and macOS machines, but often **Windows-1252** on Windows. The same program produced different files on a developer laptop and a server.',
+        '**Java 18 (JEP 400)** made UTF-8 the default everywhere (`file.encoding=UTF-8`), keeping the old behaviour behind `-Dfile.encoding=COMPAT`; the OS charset is still available as the `native.encoding` property. Even so, write the charset explicitly: `getBytes(StandardCharsets.UTF_8)`, `Files.readString(path, UTF_8)`, `new InputStreamReader(in, UTF_8)`. It documents intent and works on older JDKs.'],
+      c: ['warn', 'Always pass a Charset (`StandardCharsets.UTF_8`) when converting bytes ↔ text. Defaults differ across JDK versions and machines.'], bad: ['bytes'], v: 'Java 18: UTF-8 default', o: { mem: { c: ['Java 17 on Windows: getBytes() → windows-1252', 'Java 18+: getBytes() → UTF-8', 'explicit: getBytes(UTF_8) → same everywhere'], hl: [2] } }, note: 'byte[] b = text.getBytes(StandardCharsets.UTF_8);   String t = new String(b, StandardCharsets.UTF_8);', m: ['—', '—', '—'] },
+    { tag: 'CASE', n: 'Mojibake', h: 'Case: “José” became “JosÃ©”',
+      p: ['**Mojibake** is text decoded with the wrong charset. “é” was written as UTF-8 bytes `C3 A9`; something read them as Latin-1 or Windows-1252, where `C3` is “Ã” and `A9` is “©”, giving “Ã©”. Decode in the other direction (Latin-1 bytes read as UTF-8) and you get the replacement character “�” (U+FFFD), because `E9` alone is not valid UTF-8. The pattern of garbage tells you which mistake happened.',
+        'Find the boundary where bytes became text: HTTP (`Content-Type: text/html; charset=UTF-8`), the JDBC connection and database column encoding (MySQL’s `utf8` is a 3-byte subset; use `utf8mb4` for emoji), file readers, message queues, and the terminal itself. Fix the decode at that boundary; never “repair” strings afterwards with chains of `getBytes`/`new String`, which only works sometimes.'],
+      table: [['Symptom', 'Cause'], ['“é” shows as “Ã©”', 'UTF-8 bytes decoded as Latin-1/Windows-1252'], ['“é” shows as “�”', 'Latin-1 bytes decoded as UTF-8 (invalid sequence)'], ['Emoji become “????” in MySQL', 'column uses 3-byte `utf8`, not `utf8mb4`'], ['“ï»¿” before the first header', 'UTF-8 BOM read as Latin-1']],
+      c: ['tip', '“Ã” followed by a symbol almost always means UTF-8 bytes were decoded as Latin-1 or Windows-1252.'], bad: ['bytes', 'chr'], o: { mem: { c: ['write: é → UTF-8 → C3 A9', 'read as Latin-1: C3 → Ã, A9 → ©', 'result: “JosÃ©”'], hl: [1] } }, note: 'new String("José".getBytes(UTF_8), ISO_8859_1)  →  "JosÃ©"', m: ['4', '4', '5'] },
+    { tag: 'CONCEPT', n: 'BOM', h: 'The byte order mark',
+      p: ['UTF-16 and UTF-32 need a byte order, so a file may start with **U+FEFF**, the **byte order mark**: `FE FF` means big-endian, `FF FE` little-endian. UTF-8 has no byte order, but Windows tools (Notepad in older versions, Excel’s “CSV UTF-8”) still prepend `EF BB BF` as a signature. Java’s `UTF_16` charset reads and writes a BOM; `UTF_16BE` and `UTF_16LE` do not.',
+        'Java’s **UTF-8 decoder does not strip a BOM**: reading such a CSV gives a first string starting with `\\uFEFF`, so `header.equals("id")` fails although it prints as `id`. Strip it explicitly (`if (s.startsWith("\\uFEFF")) s = s.substring(1);`) or use a library such as Apache Commons IO `BOMInputStream`. When writing UTF-8 for other systems, do not add a BOM unless the consumer (often Excel) needs it.'],
+      c: ['warn', 'A UTF-8 BOM survives decoding as `\\uFEFF`. Strip it before comparing the first field of a CSV.'], bad: ['bytes'], o: { mem: { c: ['UTF-8 BOM: EF BB BF', 'decoded: "\\uFEFFid"', '"\\uFEFFid".equals("id") → false'], hl: [2] } }, note: 'if (line.startsWith("\\uFEFF")) line = line.substring(1);', m: ['3', '3', '5'] },
+    { tag: 'PROBLEM', n: 'Normalisation', h: 'Problem: two “é”s that are not equal',
+      p: ['Unicode often has two ways to write the same visible character. “é” can be the single **precomposed** code point U+00E9, or “e” U+0065 followed by the **combining** acute accent U+0301. They render identically but `"\\u00e9".equals("e\\u0301")` is false and their lengths are 1 and 2. macOS file names, copy-pasted text and some keyboards produce the decomposed form.',
+        '**Normalisation** fixes this: `Normalizer.normalize(s, Normalizer.Form.NFC)` composes to the shortest form (the usual choice for storage and comparison), NFD decomposes. The compatibility forms NFKC/NFKD also fold look-alikes such as “ﬁ” → “fi” and full-width digits, which is useful for search and identifiers. Normalise at input boundaries before you compare, hash or store user text, especially usernames.'],
+      c: ['tip', 'Normalise user text to NFC before storing or comparing it; use NFKC for identifiers and search keys.'], bad: ['cp'], o: { mem: { c: ['"\\u00e9" → é (1 code point)', '"e\\u0301" → é (2 code points)', 'NFC: both become U+00E9'], hl: [2] } }, note: 'Normalizer.normalize("e\\u0301", Normalizer.Form.NFC).equals("\\u00e9")  →  true', m: ['1', '2', '2'] },
+    { tag: 'CONCEPT', n: 'Case & locale', h: 'Case mapping and the Turkish i',
+      p: ['`toUpperCase()` and `toLowerCase()` without arguments use the **default locale**, and in Turkish (`tr`) the dotted and dotless i differ: `"TITLE".toLowerCase()` becomes `"tıtle"` with a dotless ı, so `"TITLE".toLowerCase().equals("title")` is false on a Turkish server. This has broken real products: config keys, HTTP header names and enum lookups that suddenly failed for Turkish users.',
+        'Use `toLowerCase(Locale.ROOT)` for machine strings (keys, protocols, identifiers) and the user’s locale only for display text. `equalsIgnoreCase` compares char by char without locale rules. Case mapping can also change length: `"ß".toUpperCase()` is `"SS"`. For sorting human text use `Collator.getInstance(locale)`, because `String.compareTo` compares UTF-16 code units and puts “Z” before “a” and “é” after “z”.'],
+      c: ['warn', 'Machine strings: `toLowerCase(Locale.ROOT)`. Human sorting: `Collator`, not `compareTo`.'], on: ['chr'], o: { mem: { c: ['"TITLE".toLowerCase(tr) → "tıtle"', '"TITLE".toLowerCase(Locale.ROOT) → "title"', '"ß".toUpperCase() → "SS"'], hl: [1] } }, note: 'key.toLowerCase(Locale.ROOT)   ·   Collator.getInstance(Locale.FRENCH).compare(a, b)', m: ['5', '5', '5'] },
+    { tag: 'CODE', n: 'Code points', h: 'Working in code points: `codePoints()`, `Character`, `\\X`',
+      p: ['To iterate characters correctly, iterate **code points**: `s.codePoints().forEach(...)` (Java 8) yields `int`s, and `Character.toChars(cp)` or `new StringBuilder().appendCodePoint(cp)` turns them back into text. `Character.isLetter(cp)`, `isDigit`, `getName(cp)` (Java 7) and `Character.toString(int)` (Java 11) all accept code points. Reversing a string with emoji? `new StringBuilder(s).reverse()` already keeps surrogate pairs together.',
+        'Even a code point is not always what a user calls a character: “👍🏽” (thumb + skin tone) is two code points, a family emoji is up to seven joined with U+200D, and “é” may be two. These are **grapheme clusters**. Java regex supports `\\X` (Java 9) to match one grapheme, and `BreakIterator.getCharacterInstance()` walks them; use these for cursor movement, truncation (“show first 20 characters”) and length limits shown to users.'],
+      table: [['Want', 'Use'], ['UTF-16 units', '`length()`, `charAt`'], ['Code points', '`codePointCount`, `codePoints()`, `codePointAt`'], ['Code point → text', '`Character.toString(cp)` (11), `appendCodePoint`'], ['User-perceived chars', 'regex `\\X` (9), `BreakIterator`'], ['Bytes', '`getBytes(UTF_8).length`']],
+      c: ['tip', 'For limits users see (“max 20 characters”) count graphemes; for storage limits count UTF-8 bytes.'], on: ['cp', 'unit'], v: 'Java 9: \\X graphemes', note: '"a😀b".codePoints().count() == 3   ·   "a😀b".length() == 4', m: ['3', '4', '6'] },
+    { tag: 'RECAP', n: 'Recap', h: 'Recap: characters, code points, code units, bytes',
+      p: ['**Unicode** numbers characters as code points U+0000–U+10FFFF. **UTF-8** stores them in 1–4 bytes and is ASCII-compatible: use it for files, HTTP, JSON and databases (`utf8mb4` in MySQL). **UTF-16** uses 2 or 4 bytes; a Java `char` is one UTF-16 code unit, so emoji take two chars and `length()` counts units. Compact strings (Java 9) store Latin-1 text in one byte per char.',
+        'Pass a `Charset` on every bytes↔text conversion (UTF-8 is the default since Java 18), recognise mojibake patterns, strip BOMs, normalise to NFC before comparing, and use `Locale.ROOT` for machine strings. Run the Build it panel to see the code points, UTF-16 units and UTF-8 bytes of “é€😀”, a mojibake round trip, a BOM and normalisation.'],
+      table: [['Idea', 'Rule'], ['Code point', 'U+0000 … U+10FFFF, 17 planes'], ['UTF-8', '1–4 bytes, ASCII-compatible, default since Java 18'], ['UTF-16', '2 or 4 bytes; surrogates D800–DFFF'], ['Java char', 'one UTF-16 code unit; emoji = 2 chars'], ['Conversions', 'always `StandardCharsets.UTF_8`'], ['Mojibake “Ã©”', 'UTF-8 decoded as Latin-1'], ['Compare', 'NFC normalise; `Locale.ROOT` for keys']],
+      c: ['key', 'Decode bytes once at the boundary with an explicit charset, and think in code points, not chars.'], on: ['chr', 'cp', 'unit', 'bytes'], note: 'bytes ─(charset)→ String (UTF-16 units) ─codePoints()→ code points ─\\X→ graphemes', m: ['3', '4', '9'] },
+  ],
+  code: { title: 'JAVA', name: 'Main.java', src: `import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.util.HexFormat;
+import java.util.Locale;
+
+public class Main {
+    public static void main(String[] args) {
+        String s = "\\u00e9\\u20ac\\uD83D\\uDE00";       // é € 😀
+        HexFormat hex = HexFormat.ofDelimiter(" ").withUpperCase();
+
+        System.out.println("length (UTF-16 units): " + s.length());
+        System.out.println("code points:           " + s.codePointCount(0, s.length()));
+        s.codePoints().forEach(cp -> System.out.printf("  U+%04X %s%n", cp, Character.getName(cp)));
+
+        StringBuilder units = new StringBuilder();
+        for (char c : s.toCharArray()) units.append(String.format("%04X ", (int) c));
+        System.out.println("UTF-16 units: " + units.toString().trim());
+        byte[] utf8 = s.getBytes(StandardCharsets.UTF_8);
+        System.out.println("UTF-8 bytes:  " + hex.formatHex(utf8) + "  (" + utf8.length + " bytes)");
+        System.out.println("high surrogate? " + Character.isHighSurrogate(s.charAt(2)));
+
+        String jose = "Jos\\u00e9";
+        String broken = new String(jose.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+        System.out.println("mojibake: " + broken + " (" + broken.length() + " chars)");
+
+        String withBom = new String(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, 'i', 'd'}, StandardCharsets.UTF_8);
+        System.out.println("BOM kept: length " + withBom.length() + ", equals(\\"id\\")? " + withBom.equals("id")
+                + ", stripped: " + withBom.substring(1).equals("id"));
+
+        String composed = "\\u00e9", decomposed = "e\\u0301";
+        System.out.println("composed equals decomposed? " + composed.equals(decomposed)
+                + ", after NFC? " + composed.equals(Normalizer.normalize(decomposed, Normalizer.Form.NFC)));
+
+        System.out.println("TITLE in Turkish: " + "TITLE".toLowerCase(Locale.forLanguageTag("tr"))
+                + ", in ROOT: " + "TITLE".toLowerCase(Locale.ROOT));
+        System.out.println("\\u00df upper: " + "\\u00df".toUpperCase(Locale.ROOT) + ", 'a' - 'A' = " + ('a' - 'A'));
+    }
+}`, out: `length (UTF-16 units): 4
+code points:           3
+  U+00E9 LATIN SMALL LETTER E WITH ACUTE
+  U+20AC EURO SIGN
+  U+1F600 GRINNING FACE
+UTF-16 units: 00E9 20AC D83D DE00
+UTF-8 bytes:  C3 A9 E2 82 AC F0 9F 98 80  (9 bytes)
+high surrogate? true
+mojibake: JosÃ© (5 chars)
+BOM kept: length 3, equals("id")? false, stripped: true
+composed equals decomposed? false, after NFC? true
+TITLE in Turkish: tıtle, in ROOT: title
+ß upper: SS, 'a' - 'A' = 32` },
+  quiz: [
+    ['What does `"😀".length()` return in Java?', ['1', '2', '4'], 1, 'length counts UTF-16 code units; the emoji needs a surrogate pair.'],
+    ['How many bytes does “é” (U+00E9) take in UTF-8?', ['1', '2', '3'], 1, 'Code points U+0080–U+07FF take two bytes: C3 A9.'],
+    ['“José” shows up as “JosÃ©”. What happened?', ['The data was truncated', 'UTF-8 bytes were decoded as Latin-1/Windows-1252', 'Latin-1 bytes were decoded as UTF-8'], 1, 'C3 A9 read as Latin-1 is “Ã©”.'],
+  ],
+  cheat: ['Character (seen) → code point (U+XXXX) → UTF-16 units (Java chars) → bytes.', 'Unicode: U+0000…U+10FFFF, 17 planes; BMP = plane 0.', 'UTF-8: 1–4 bytes, ASCII-compatible (é C3 A9, € E2 82 AC, 😀 F0 9F 98 80).', 'UTF-16: surrogate pairs D800–DBFF + DC00–DFFF for code points above U+FFFF.', 'length()/charAt count units; codePointCount, codePoints(), \\X for graphemes.', 'Always pass StandardCharsets.UTF_8; Java 18 default is UTF-8; MySQL: utf8mb4.', 'Mojibake “Ã©” = UTF-8 read as Latin-1; “�” = invalid UTF-8.', 'Strip \\uFEFF BOM; Normalizer NFC before compare; toLowerCase(Locale.ROOT).'],
+}),
 };
