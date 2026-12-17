@@ -76,5 +76,6 @@ checkEq(want, got, "what");`,     // checkEq(Object, Object, String)
 node tools/check.mjs <ids>        # steps 13–15, nodes, tags, hub links, every Java block has out
 node tools/checktests.mjs <ids>   # 45 = 20/12/10/3, options, explanations, answer spread
 node tools/verify-java.mjs <ids>  # javac --release N + java on Temurin; lesson out, o answers, c solution/starter
+node tools/trace.mjs <ids>       # record visualizer traces (JDI on JDK 25); trace output must equal `out`
 node tools/serve.mjs              # http://localhost:5181 (Range support, needed by CheerpJ)
 ```

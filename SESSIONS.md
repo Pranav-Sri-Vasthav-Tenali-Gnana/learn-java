@@ -15,7 +15,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S01** · O · Engine T1: repo skeleton (copy from learn-python / learn-system-design), CheerpJ 5 playground (compile + run + stdin + Stop),
   paste-your-output box, JDK badges, Java highlighter, tools (check.mjs, checktests.mjs, verify-java.mjs, hub-link check),
   **STYLE.md** (one model step, one model question of each kind, code conventions), one prototype lesson end to end, checked in Chrome. Commit locally only (the GitHub repo is created in S02).
-- [ ] **S02** · O · Visualizer T2 (JDI tracer → JSON, replay viewer) + publish early: GitHub repo learn-java (via Chrome), Pages,
+- [x] **S02** · O · Visualizer T2 (JDI tracer → JSON, replay viewer) + publish early: GitHub repo learn-java (via Chrome), Pages,
   shared hub sign-in (lock-sites.mjs), hub card “Bytecode” with module count 0 → updated by every later session.
 
 ## Tier 1: what interviews test (about 3 weeks)
