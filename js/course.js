@@ -11,13 +11,13 @@ export const MODULES = [
     ['os-concepts', 'OS Concepts: Scheduling, Locks, Deadlock & Paging', 'scheduling, mutex vs semaphore, deadlock conditions & Banker’s, paging, virtual memory, segmentation'],
     ['networking-basics', 'Networking Basics: TCP/IP, DNS & TLS', 'OSI/TCP-IP layers, TCP vs UDP, ports, DNS, TLS'],
     ['paradigms-sdlc', 'Paradigms & the Software Life Cycle', 'Procedural, OO, functional; SDLC, Agile/Scrum, requirements, ADRs'] ] },
-  { g: 'Foundations & Toolchain', id: 'm02', t: 'The Java Platform & Toolchain', c: '#2dd4bf', lv: 'Foundations', d: 'Java History Releases, JDK JRE JVM, First Program and more.', ls: [
-    ['java-history-releases', 'Java History Releases', 'History, six-month cadence, LTS (8, 11, 17, 21, 25), preview/incubator, JEPs'],
-    ['jdk-jre-jvm', 'JDK JRE JVM', 'JDK vs JRE vs JVM, distributions (Temurin, Oracle, Corretto, GraalVM), SDKMAN/jenv'],
-    ['first-program', 'First Program', 'javac, java, class files, main, packages, classpath, -cp, -d'],
-    ['jar-javap-jshell', 'JAR javap JShell', 'jar, manifest, javap, JShell, jdeps, jlink, jpackage'],
-    ['single-file-compact', 'Single File Compact', 'Single-file launch (11), multi-file launch (22), compact source files & instance main (25)'],
-    ['ide-debugging', 'IDE Debugging', 'IntelliJ/VS Code, breakpoints, watches, conditional breakpoints, remote debug (JDWP)'],
+  { g: 'Foundations & Toolchain', id: 'm02', t: 'The Java Platform & Toolchain', c: '#2dd4bf', lv: 'Foundations', d: 'Releases and LTS, JDK vs JRE vs JVM, javac, java and the classpath, JDK tools, compact source files, debugging, JVM architecture.', ls: [
+    ['java-history-releases', 'Java History & Releases', 'History, six-month cadence, LTS (8, 11, 17, 21, 25), preview/incubator, JEPs'],
+    ['jdk-jre-jvm', 'JDK, JRE & JVM', 'JDK vs JRE vs JVM, distributions (Temurin, Oracle, Corretto, GraalVM), SDKMAN/jenv'],
+    ['first-program', 'First Program, Packages & Classpath', 'javac, java, class files, main, packages, classpath, -cp, -d'],
+    ['jar-javap-jshell', 'jar, javap, JShell, jdeps & jlink', 'jar, manifest, javap, JShell, jdeps, jlink, jpackage'],
+    ['single-file-compact', 'Single-File Launch & Compact Source Files', 'Single-file launch (11), multi-file launch (22), compact source files & instance main (25)'],
+    ['ide-debugging', 'IDE Debugging & Remote Debug', 'IntelliJ/VS Code, breakpoints, watches, conditional breakpoints, remote debug (JDWP)'],
     ['jvm-architecture-overview', 'JVM Architecture Overview', 'Class loader → runtime areas → execution engine: the map for Parts F–G'] ] },
   { g: 'Foundations & Toolchain', id: 'm03', t: 'Git & the Command Line for Java Developers', c: '#f472b6', lv: 'Foundations', d: 'Git Model, Git Branching, Git Undo and more.', ls: [
     ['git-model', 'Git Model', 'Objects, refs, index, working tree, commits'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01']);
+export const READY = new Set(['m01', 'm02']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

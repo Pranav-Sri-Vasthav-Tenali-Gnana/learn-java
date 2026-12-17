@@ -19,7 +19,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
   shared hub sign-in (lock-sites.mjs), hub card “Bytecode” with module count 0 → updated by every later session.
 
 ## Tier 1: what interviews test (about 3 weeks)
-- [ ] **S03** · S · M01–M02 Computers & the Java platform (16; `stack-heap-references` already written in S01) · ⏸ partial: M01 done 2026-12-18 (8 lessons); remaining M02: java-history-releases, jdk-jre-jvm, first-program, jar-javap-jshell, single-file-compact, ide-debugging, jvm-architecture-overview
+- [x] **S03** · S · M01–M02 Computers & the Java platform (16; `stack-heap-references` already written in S01) · done 2026-12-18
 - [ ] **S04** · S · M04–M05 Types, operators, control flow, methods (13)
 - [ ] **S05** · S · M06–M07 Arrays & strings, classes & objects (17)
 - [ ] **S06** · O · M08–M09 OOP in depth, enums/records/sealed/patterns (14)
