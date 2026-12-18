@@ -84,9 +84,9 @@ export const MODULES = [
     ['exception-best-practices', 'Exception-Handling Best Practices', 'Swallowing, logging once, context, fail-fast, assertions & invariants'],
     ['errors-in-practice', 'Errors in Practice', 'StackOverflowError, OutOfMemoryError kinds, helpful NullPointerExceptions (14)'] ] },
   { g: 'Generics & Collections', id: 'm11', t: 'Generics', c: '#c084fc', lv: 'Core', d: 'Generics Basics, Bounded Types, Wildcards Pecs and more.', ls: [
-    ['generics-basics', 'Generics Basics', 'Generic classes, interfaces, methods, diamond (7), inference'],
+    ['generics-basics', 'Generics Basics: Classes, Methods & Inference', 'Generic classes, interfaces, methods, diamond (7), inference'],
     ['bounded-types', 'Bounded Types', 'Upper bounds, multiple bounds, recursive bounds (<T extends Comparable<T>>)'],
-    ['wildcards-pecs', 'Wildcards Pecs', '?, ? extends, ? super, PECS, invariance, capture'],
+    ['wildcards-pecs', 'Wildcards & PECS', '?, ? extends, ? super, PECS, invariance, capture'],
     ['type-erasure', 'Type Erasure', 'Erasure, bridge methods, no new T(), no generic arrays, heap pollution, @SafeVarargs'],
     ['generics-in-frameworks', 'Generics in Frameworks', 'Type tokens, TypeReference, ParameterizedTypeReference, Repository<T, ID>, Page<T>'] ] },
   { g: 'Generics & Collections', id: 'm12', t: 'Collections I: Lists, Iteration & Ordering', c: '#4ade80', lv: 'Core', d: 'Collections Hierarchy, Arraylist Internals, Linkedlist Vector Stack and more.', ls: [
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

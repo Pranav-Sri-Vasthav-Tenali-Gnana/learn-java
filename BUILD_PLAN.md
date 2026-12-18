@@ -2,7 +2,7 @@
 
 Static site, no build step, same family/engine as Dunder (learn-python) and Fanout (learn-system-design).
 Syllabus: `SYLLABUS.md` (Parts A–O, 65 modules, ~450 lessons, 7 guided projects).
-Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08–M09 complete (14 lessons, READY) 2026-12-18 (S06). Work queue: `SESSIONS.md` (S01–S37, run in order).
+Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08–M09 complete (14 lessons, READY) 2026-12-18 (S06). M10–M11 complete (11 lessons, READY) 2026-12-18 (S07 partial; M12 left). Work queue: `SESSIONS.md` (S01–S37, run in order).
 
 ## Session routine (every session follows this; it is how tokens stay low)
 1. **Read only**: this file, `SESSIONS.md`, `STYLE.md` (once S01 has written it) and the `SYLLABUS.md` lines for your modules.
@@ -100,3 +100,4 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 - Local browser check hits the sign-in gate; without the user signing in, import js/lessons/<m>.js and js/tests/<m>.js in the page via javascript_tool to confirm they parse.
 - Local enums/records count as top-level types for jwrap (its regex ignores indentation), so any o-question declaring one must be a full program. tools/balance.mjs never moves multi-line o-answers: vary them by hand.
 - Classes in o-questions/lesson code: write full programs (top-level classes + `public class Main`); javac numbers anonymous classes by position, so print local-class names (Main$1Counter), not anonymous ones. checktests flags explanations shorter than ~20 characters as “missing explanation”; o-questions that throw must catch and print (verify compares stdout, the stack trace is not an option); full-program o-questions need `import java.util.*;` (and `java.util.function.*`).
+- Python helper scripts on Windows: open files with `newline='\n'` when writing, or the text mode writes CRLF and tools/balance.mjs (anchored regexes) silently stops seeing lessons.
