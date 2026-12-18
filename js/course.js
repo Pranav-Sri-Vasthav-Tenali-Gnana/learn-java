@@ -120,12 +120,12 @@ export const MODULES = [
     ['stream-gatherers', 'Stream Gatherers', 'Gatherers (24): windowFixed, windowSliding, fold, scan, custom gatherers'],
     ['optional', 'Optional', 'Optional API, orElse vs orElseGet, anti-patterns (fields, params)'],
     ['streams-interview-problems', '30 Stream Interview Problems', '30 classic stream exercises (group, count, second highest, frequency …)'] ] },
-  { g: 'Functional & Modern Java', id: 'm16', t: 'Date, Time, Text & Internationalisation', c: '#60a5fa', lv: 'Core', d: 'Java Time, Duration Period Zones, Formatting Parsing and more.', ls: [
-    ['java-time', 'Java Time', 'LocalDate/Time, Instant, ZonedDateTime, OffsetDateTime, legacy Date/Calendar problems'],
-    ['duration-period-zones', 'Duration Period Zones', 'Duration vs Period, time zones & DST, Clock for testable time'],
-    ['formatting-parsing', 'Formatting Parsing', 'DateTimeFormatter, NumberFormat, MessageFormat'],
-    ['regex', 'Regex', 'Pattern/Matcher, groups, named groups, lookarounds, catastrophic backtracking'],
-    ['i18n', 'I18n', 'Locale, ResourceBundle, collation, UTF-8 by default (18)'] ] },
+  { g: 'Functional & Modern Java', id: 'm16', t: 'Date, Time, Text & Internationalisation', c: '#60a5fa', lv: 'Core', d: 'java.time, durations and time zones, formatting, regex and Unicode.', ls: [
+    ['java-time', 'java.time: Dates, Times & Instants', 'LocalDate/Time, Instant, ZonedDateTime, OffsetDateTime, legacy Date/Calendar problems'],
+    ['duration-period-zones', 'Duration, Period, Zones & Clock', 'Duration vs Period, time zones & DST, Clock for testable time'],
+    ['formatting-parsing', 'Formatting & Parsing', 'DateTimeFormatter, NumberFormat, MessageFormat'],
+    ['regex', 'Regular Expressions', 'Pattern/Matcher, groups, named groups, lookarounds, catastrophic backtracking'],
+    ['i18n', 'Locales, Unicode & Charsets', 'Locale, ResourceBundle, collation, UTF-8 by default (18)'] ] },
   { g: 'Functional & Modern Java', id: 'm17', t: 'Java Version by Version', c: '#a78bfa', lv: 'Core', d: 'Java 8, Java 9 11, Java 12 17 and more.', ls: [
     ['java-8', 'Java 8', 'Lambdas, streams, Optional, java.time, default methods, CompletableFuture, Nashorn, PermGen → Metaspace'],
     ['java-9-11', 'Java 9 11', 'JPMS, JShell, factories, private interface methods, var, HttpClient, String API, ZGC/Epsilon, removed Java EE modules'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

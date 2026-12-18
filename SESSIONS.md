@@ -25,7 +25,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S06** · O · M08–M09 OOP in depth, enums/records/sealed/patterns (14) · done 2026-12-18
 - [x] **S07** · S · M10–M12 Exceptions, generics, collections I (17) · done 2026-12-18
 - [x] **S08** · O · M13–M14 Collections II (HashMap internals …), lambdas (12) · done 2026-12-18
-- [ ] **S09** · S · M15–M16 Streams & Optional, date/time/regex/i18n (14) · ⏸ partial: M15 done 2026-12-18 (9 lessons); remaining M16 java-time, duration-period-zones, formatting-parsing, regex, i18n
+- [x] **S09** · S · M15–M16 Streams & Optional, date/time/regex/i18n (14) · done 2026-12-18
 - [ ] **S10** · O · M17–M18 Java 8 → 27 version by version (winget install Temurin 26 + 27 first; re-check JEP lists), I/O & NIO (12)
 - [ ] **S11** · S · M19–M21 Serialization & formats, networking, threads & synchronization (16)
 - [ ] **S12** · O · M22–M24 Java Memory Model, java.util.concurrent, executors & CompletableFuture (17)

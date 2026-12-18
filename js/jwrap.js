@@ -3,7 +3,7 @@
 //
 // A code block may be a full compilation unit (has a top-level class/interface/record/enum) or a bare
 // snippet of statements. Snippets are wrapped in `public class Main { main(...) }` with common imports.
-export const IMPORTS = 'import java.util.*;\nimport java.util.function.*;\nimport java.util.stream.*;\n';
+export const IMPORTS = 'import java.util.*;\nimport java.util.function.*;\nimport java.util.stream.*; import java.time.*; import java.time.format.*; import java.time.temporal.*; import java.util.regex.*; import java.text.*;\n';
 const TOP = /^\s*(?:(?:public|final|abstract|sealed|non-sealed|strictfp)\s+)*(?:class|interface|enum|record|@interface)\s+[A-Za-z_]/m;
 export const isSnippet = src => !TOP.test(src) && !/^\s*(?:void|static\s+void)\s+main\s*\(/m.test(src);
 
