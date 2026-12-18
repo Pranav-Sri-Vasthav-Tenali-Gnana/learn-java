@@ -50,15 +50,15 @@ export const MODULES = [
     ['stringbuilder-buffer', 'StringBuilder & StringBuffer', 'StringBuilder vs StringBuffer, capacity growth, concatenation compilation (indy, 9)'],
     ['chars-codepoints', 'chars, Code Points & Unicode', 'char vs code point, surrogate pairs, Character API, compact strings (9)'],
     ['formatting-output', 'Formatting & Console I/O', 'printf, String.format, Formatter flags, console I/O with Scanner & BufferedReader'] ] },
-  { g: 'Core Language', id: 'm07', t: 'Classes & Objects', c: '#f87171', lv: 'Core', d: 'Class Anatomy, Static Members, Initialization Order and more.', ls: [
+  { g: 'Core Language', id: 'm07', t: 'Classes & Objects', c: '#f87171', lv: 'Core', d: 'Anatomy of a class, static members, initialisation order, access, final, nested classes, Object, equals/hashCode, immutability.', ls: [
     ['class-anatomy', 'Class Anatomy', 'Fields, methods, constructors, this, object creation step by step'],
     ['static-members', 'Static Members', 'static fields/methods/blocks, class vs instance, static import'],
     ['initialization-order', 'Initialization Order', 'Static blocks → instance blocks → constructors, inheritance order puzzles'],
-    ['access-packages', 'Access Packages', 'Access modifiers, packages, imports, package-private design'],
-    ['final-keyword', 'Final Keyword', 'final variables, methods, classes; blank finals'],
+    ['access-packages', 'Access Modifiers & Packages', 'Access modifiers, packages, imports, package-private design'],
+    ['final-keyword', 'The final Keyword', 'final variables, methods, classes; blank finals'],
     ['nested-classes', 'Nested Classes', 'Static nested, inner, local, anonymous classes; outer-instance capture, memory leaks'],
-    ['object-class', 'Object Class', 'Object methods: equals, hashCode, toString, clone, getClass, finalize (deprecated)'],
-    ['equals-hashcode-contract', 'Equals Hashcode Contract', 'The contracts, symmetric/transitive traps, getClass vs instanceof'],
+    ['object-class', 'The Object Class', 'Object methods: equals, hashCode, toString, clone, getClass, finalize (deprecated)'],
+    ['equals-hashcode-contract', 'The equals & hashCode Contract', 'The contracts, symmetric/transitive traps, getClass vs instanceof'],
     ['immutable-classes', 'Immutable Classes', 'Making a class immutable, defensive copies'] ] },
   { g: 'Core Language', id: 'm08', t: 'OOP in Depth', c: '#38bdf8', lv: 'Core', d: 'Encapsulation, Inheritance, Polymorphism and more.', ls: [
     ['encapsulation', 'Encapsulation', 'Invariants, getters/setters debate, tell-don’t-ask'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
