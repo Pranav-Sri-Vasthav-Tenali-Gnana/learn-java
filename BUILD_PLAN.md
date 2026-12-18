@@ -94,7 +94,7 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 - `gh` CLI token is invalid; `git push` works via Git Credential Manager; create the repo through Chrome.
 - Never commit the hub repo’s gate.json.
 - c-question user code is compiled as its own file with **no imports**: write imports at the top of the solution, or fully qualify (java.util.LinkedHashMap). Tests and snippet o-questions get java.util.*, function, stream; full-program o-questions need their own imports. Qualify java.math / java.net / java.util.concurrent in snippets.
-- Tracer writes JSON with Files.writeString, which fails on lone surrogates (UnmappableCharacterException): code that builds broken strings needs .
+- Tracer writes JSON with Files.writeString, which fails on lone surrogates (UnmappableCharacterException): code that builds broken strings needs `noviz: true`.
 - Banks keep coming out at 9 t-questions: count the 10 before splicing.
 - Compact source files (`void main()` at column 0, jdk: 25) verify and trace fine; the browser launcher (BcRun) only calls static main(String[]), so such code must keep jdk ≥ 25.
 - Local browser check hits the sign-in gate; without the user signing in, import js/lessons/<m>.js and js/tests/<m>.js in the page via javascript_tool to confirm they parse.
