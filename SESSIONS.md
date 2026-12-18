@@ -22,7 +22,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S03** · S · M01–M02 Computers & the Java platform (16; `stack-heap-references` already written in S01) · done 2026-12-18
 - [x] **S04** · S · M04–M05 Types, operators, control flow, methods (13) · done 2026-12-18
 - [x] **S05** · S · M06–M07 Arrays & strings, classes & objects (17) · done 2026-12-18
-- [ ] **S06** · O · M08–M09 OOP in depth, enums/records/sealed/patterns (14) · ⏸ partial: M08 done 2026-12-18; M09 (6 lessons) remains
+- [x] **S06** · O · M08–M09 OOP in depth, enums/records/sealed/patterns (14) · done 2026-12-18
 - [ ] **S07** · S · M10–M12 Exceptions, generics, collections I (17)
 - [ ] **S08** · O · M13–M14 Collections II (HashMap internals …), lambdas (12)
 - [ ] **S09** · S · M15–M16 Streams & Optional, date/time/regex/i18n (14)

@@ -69,13 +69,13 @@ export const MODULES = [
     ['abstract-vs-interface', 'Abstract Class vs Interface', 'When to choose which; diamond problem with default methods'],
     ['composition-relationships', 'Composition & Relationships', 'Association, aggregation, composition, IS-A vs HAS-A, composition over inheritance'],
     ['coupling-cohesion', 'Coupling & Cohesion', 'Coupling, cohesion, Law of Demeter, designing a small domain (Customer, Account, Order)'] ] },
-  { g: 'Core Language', id: 'm09', t: 'Enums, Records, Sealed Types & Wrappers', c: '#fb923c', lv: 'Core', d: 'Enums Deep, Enum State Machines, Records and more.', ls: [
-    ['enums-deep', 'Enums Deep', 'Fields, constructors, abstract methods, switch, values/valueOf, EnumSet/EnumMap, enum singleton'],
+  { g: 'Core Language', id: 'm09', t: 'Enums, Records, Sealed Types & Wrappers', c: '#fb923c', lv: 'Core', d: 'Enums in depth, enum state machines, records, sealed types, pattern matching and wrappers.', ls: [
+    ['enums-deep', 'Enums in Depth', 'Fields, constructors, abstract methods, switch, values/valueOf, EnumSet/EnumMap, enum singleton'],
     ['enum-state-machines', 'Enum State Machines', 'Enums as strategies and state machines'],
     ['records', 'Records', 'Records (16): canonical/compact constructors, accessors, restrictions, local records'],
-    ['sealed-types', 'Sealed Types', 'Sealed classes/interfaces (17), permits, exhaustive switches, algebraic data types'],
+    ['sealed-types', 'Sealed Classes & Interfaces', 'Sealed classes/interfaces (17), permits, exhaustive switches, algebraic data types'],
     ['pattern-matching', 'Pattern Matching', 'instanceof patterns (16), record patterns (21), switch patterns & guards (21), unnamed _ (22), primitive patterns (preview 23–27)'],
-    ['wrappers-autoboxing', 'Wrappers Autoboxing', 'Wrapper classes, caching (-128..127), NPE on unboxing, == traps'] ] },
+    ['wrappers-autoboxing', 'Wrappers & Autoboxing', 'Wrapper classes, caching (-128..127), NPE on unboxing, == traps'] ] },
   { g: 'Core Language', id: 'm10', t: 'Exceptions', c: '#facc15', lv: 'Core', d: 'Exception Hierarchy, Try Catch Finally, Try with Resources and more.', ls: [
     ['exception-hierarchy', 'Exception Hierarchy', 'Throwable, Error, Exception, RuntimeException; checked vs unchecked'],
     ['try-catch-finally', 'Try Catch Finally', 'Control flow incl. return in finally, multi-catch, rethrow precision'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
