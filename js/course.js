@@ -96,14 +96,14 @@ export const MODULES = [
     ['iterators-fail-fast', 'Iterators & Fail-Fast Behaviour', 'Iterator, ListIterator, ConcurrentModificationException, fail-fast vs fail-safe, removeIf'],
     ['comparable-comparator', 'Comparable & Comparator', 'Comparable vs Comparator, comparing/thenComparing/nullsFirst'],
     ['collections-utility', 'Collections Utilities & Immutability', 'Collections class, unmodifiable vs immutable (List.of, 9), copyOf (10), toList (16)'] ] },
-  { g: 'Generics & Collections', id: 'm13', t: 'Collections II: Sets, Maps & Queues', c: '#f59e0b', lv: 'Core', d: 'Hashmap Internals, Hashset Linked Tree, Linkedhashmap LRU and more.', ls: [
-    ['hashmap-internals', 'Hashmap Internals', 'hash spreading, buckets, load factor, resize, Java 8 treeify (list → red-black tree)'],
-    ['hashset-linked-tree', 'Hashset Linked Tree', 'HashSet, LinkedHashSet, TreeSet'],
-    ['linkedhashmap-lru', 'Linkedhashmap LRU', 'Insertion vs access order, removeEldestEntry, LRU cache'],
-    ['treemap-navigable', 'Treemap Navigable', 'Red-black trees, NavigableMap/Set, floor/ceiling/subMap'],
-    ['special-maps', 'Special Maps', 'EnumMap, IdentityHashMap, WeakHashMap, Properties, Map API (8: merge, compute, getOrDefault)'],
-    ['queues-deques', 'Queues Deques', 'Queue, Deque, ArrayDeque, PriorityQueue (binary heap), BitSet'],
-    ['sequenced-collections', 'Sequenced Collections', 'SequencedCollection/Map (21), reversed views, complexity cheat sheet'] ] },
+  { g: 'Generics & Collections', id: 'm13', t: 'Collections II: Sets, Maps & Queues', c: '#f59e0b', lv: 'Core', d: 'HashMap internals, the three sets, LRU caches, TreeMap navigation, special maps, heaps and sequenced collections.', ls: [
+    ['hashmap-internals', 'HashMap Internals', 'hash spreading, buckets, load factor, resize, Java 8 treeify (list → red-black tree)'],
+    ['hashset-linked-tree', 'HashSet, LinkedHashSet & TreeSet', 'HashSet, LinkedHashSet, TreeSet'],
+    ['linkedhashmap-lru', 'LinkedHashMap & LRU Caches', 'Insertion vs access order, removeEldestEntry, LRU cache'],
+    ['treemap-navigable', 'TreeMap & Navigable Maps', 'Red-black trees, NavigableMap/Set, floor/ceiling/subMap'],
+    ['special-maps', 'Special Maps & the Map API', 'EnumMap, IdentityHashMap, WeakHashMap, Properties, Map API (8: merge, compute, getOrDefault)'],
+    ['queues-deques', 'Queues, Deques & Heaps', 'Queue, Deque, ArrayDeque, PriorityQueue (binary heap), BitSet'],
+    ['sequenced-collections', 'Sequenced Collections & Costs', 'SequencedCollection/Map (21), reversed views, complexity cheat sheet'] ] },
   { g: 'Functional & Modern Java', id: 'm14', t: 'Lambdas & Functional Interfaces', c: '#2dd4bf', lv: 'Core', d: 'Lambda Basics, Functional Interfaces, Method References and more.', ls: [
     ['lambda-basics', 'Lambda Basics', 'Syntax, target typing, effectively final capture'],
     ['functional-interfaces', 'Functional Interfaces', '@FunctionalInterface, java.util.function (Predicate, Function, Consumer, Supplier, Bi*, primitive)'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
