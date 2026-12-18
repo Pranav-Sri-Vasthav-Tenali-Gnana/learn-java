@@ -104,7 +104,7 @@ export const MODULES = [
     ['special-maps', 'Special Maps & the Map API', 'EnumMap, IdentityHashMap, WeakHashMap, Properties, Map API (8: merge, compute, getOrDefault)'],
     ['queues-deques', 'Queues, Deques & Heaps', 'Queue, Deque, ArrayDeque, PriorityQueue (binary heap), BitSet'],
     ['sequenced-collections', 'Sequenced Collections & Costs', 'SequencedCollection/Map (21), reversed views, complexity cheat sheet'] ] },
-  { g: 'Functional & Modern Java', id: 'm14', t: 'Lambdas & Functional Interfaces', c: '#2dd4bf', lv: 'Core', d: 'Lambda Basics, Functional Interfaces, Method References and more.', ls: [
+  { g: 'Functional & Modern Java', id: 'm14', t: 'Lambdas & Functional Interfaces', c: '#2dd4bf', lv: 'Core', d: 'Lambda syntax and capture, the java.util.function catalogue, method references, composition, and how invokedynamic makes it all work.', ls: [
     ['lambda-basics', 'Lambda Basics', 'Syntax, target typing, effectively final capture'],
     ['functional-interfaces', 'Functional Interfaces', '@FunctionalInterface, java.util.function (Predicate, Function, Consumer, Supplier, Bi*, primitive)'],
     ['method-references', 'Method References', 'Four kinds, constructor refs'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
