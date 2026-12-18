@@ -2,7 +2,7 @@
 
 Static site, no build step, same family/engine as Dunder (learn-python) and Fanout (learn-system-design).
 Syllabus: `SYLLABUS.md` (Parts A–O, 65 modules, ~450 lessons, 7 guided projects).
-Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04). Work queue: `SESSIONS.md` (S01–S37, run in order).
+Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06 complete (8 lessons, READY) 2026-12-18 (S05 partial, M07 next). Work queue: `SESSIONS.md` (S01–S37, run in order).
 
 ## Session routine (every session follows this; it is how tokens stay low)
 1. **Read only**: this file, `SESSIONS.md`, `STYLE.md` (once S01 has written it) and the `SYLLABUS.md` lines for your modules.
@@ -94,6 +94,7 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 - `gh` CLI token is invalid; `git push` works via Git Credential Manager; create the repo through Chrome.
 - Never commit the hub repo’s gate.json.
 - c-question user code is compiled as its own file with **no imports**: write imports at the top of the solution, or fully qualify (java.util.LinkedHashMap). Tests and snippet o-questions get java.util.*, function, stream; full-program o-questions need their own imports. Qualify java.math / java.net / java.util.concurrent in snippets.
+- Tracer writes JSON with Files.writeString, which fails on lone surrogates (UnmappableCharacterException): code that builds broken strings needs .
 - Banks keep coming out at 9 t-questions: count the 10 before splicing.
 - Compact source files (`void main()` at column 0, jdk: 25) verify and trace fine; the browser launcher (BcRun) only calls static main(String[]), so such code must keep jdk ≥ 25.
 - Local browser check hits the sign-in gate; without the user signing in, import js/lessons/<m>.js and js/tests/<m>.js in the page via javascript_tool to confirm they parse.

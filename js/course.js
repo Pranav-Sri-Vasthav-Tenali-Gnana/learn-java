@@ -41,15 +41,15 @@ export const MODULES = [
     ['overloading-resolution', 'Overload Resolution', 'Overload resolution phases, boxing & varargs ambiguity'],
     ['varargs-recursion', 'Varargs & Recursion', 'Varargs, recursion, stack depth, tail calls (none in Java)'],
     ['scope-lifetime', 'Scope & Lifetime', 'Block scope, shadowing, effectively final'] ] },
-  { g: 'Core Language', id: 'm06', t: 'Arrays & Strings', c: '#34d399', lv: 'Core', d: 'Arrays Basics, Multidim Arrays, Arrays Utility and more.', ls: [
-    ['arrays-basics', 'Arrays Basics', 'Declaration, default values, length, array covariance & ArrayStoreException'],
-    ['multidim-arrays', 'Multidim Arrays', '2-D and jagged arrays, matrix traversal'],
-    ['arrays-utility', 'Arrays Utility', 'Arrays.sort/binarySearch/fill/copyOf/equals/deepEquals/asList pitfalls'],
-    ['string-immutability', 'String Immutability', 'Why String is immutable, string pool, intern, == vs equals'],
-    ['string-api', 'String API', 'Core methods + 11 (strip, isBlank, lines, repeat), 12 (indent, transform), 15 (text blocks, formatted)'],
-    ['stringbuilder-buffer', 'Stringbuilder Buffer', 'StringBuilder vs StringBuffer, capacity growth, concatenation compilation (indy, 9)'],
-    ['chars-codepoints', 'Chars Codepoints', 'char vs code point, surrogate pairs, Character API, compact strings (9)'],
-    ['formatting-output', 'Formatting Output', 'printf, String.format, Formatter flags, console I/O with Scanner & BufferedReader'] ] },
+  { g: 'Core Language', id: 'm06', t: 'Arrays & Strings', c: '#34d399', lv: 'Core', d: 'Arrays, the Arrays class, String internals and API, builders, Unicode, formatting and console I/O.', ls: [
+    ['arrays-basics', 'Arrays: Basics & Covariance', 'Declaration, default values, length, array covariance & ArrayStoreException'],
+    ['multidim-arrays', 'Multi-dimensional & Jagged Arrays', '2-D and jagged arrays, matrix traversal'],
+    ['arrays-utility', 'The Arrays Utility Class', 'Arrays.sort/binarySearch/fill/copyOf/equals/deepEquals/asList pitfalls'],
+    ['string-immutability', 'String Immutability & the Pool', 'Why String is immutable, string pool, intern, == vs equals'],
+    ['string-api', 'The String API (8 → 21)', 'Core methods + 11 (strip, isBlank, lines, repeat), 12 (indent, transform), 15 (text blocks, formatted)'],
+    ['stringbuilder-buffer', 'StringBuilder & StringBuffer', 'StringBuilder vs StringBuffer, capacity growth, concatenation compilation (indy, 9)'],
+    ['chars-codepoints', 'chars, Code Points & Unicode', 'char vs code point, surrogate pairs, Character API, compact strings (9)'],
+    ['formatting-output', 'Formatting & Console I/O', 'printf, String.format, Formatter flags, console I/O with Scanner & BufferedReader'] ] },
   { g: 'Core Language', id: 'm07', t: 'Classes & Objects', c: '#f87171', lv: 'Core', d: 'Class Anatomy, Static Members, Initialization Order and more.', ls: [
     ['class-anatomy', 'Class Anatomy', 'Fields, methods, constructors, this, object creation step by step'],
     ['static-members', 'Static Members', 'static fields/methods/blocks, class vs instance, static import'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
