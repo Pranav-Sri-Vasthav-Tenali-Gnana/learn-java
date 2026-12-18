@@ -20,7 +20,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 
 ## Tier 1: what interviews test (about 3 weeks)
 - [x] **S03** · S · M01–M02 Computers & the Java platform (16; `stack-heap-references` already written in S01) · done 2026-12-18
-- [ ] **S04** · S · M04–M05 Types, operators, control flow, methods (13) · ⏸ partial: M04 done; M05 (6 lessons) remains
+- [x] **S04** · S · M04–M05 Types, operators, control flow, methods (13) · done 2026-12-18
 - [ ] **S05** · S · M06–M07 Arrays & strings, classes & objects (17)
 - [ ] **S06** · O · M08–M09 OOP in depth, enums/records/sealed/patterns (14)
 - [ ] **S07** · S · M10–M12 Exceptions, generics, collections I (17)

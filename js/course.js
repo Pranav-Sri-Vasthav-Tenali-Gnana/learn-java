@@ -35,12 +35,12 @@ export const MODULES = [
     ['bigdecimal-biginteger', 'BigDecimal & BigInteger', 'BigDecimal for money, scale, RoundingMode, equals vs compareTo, BigInteger'],
     ['var-and-keywords', 'var & Keywords', 'var (10, lambdas 11), 51 reserved + 17 contextual keywords (record, sealed, yield, permits, when)'] ] },
   { g: 'Core Language', id: 'm05', t: 'Control Flow & Methods', c: '#a78bfa', lv: 'Core', d: 'If Loops, Switch Evolution, Methods Params and more.', ls: [
-    ['if-loops', 'If Loops', 'if/else, for, enhanced for, while, do-while, labeled break/continue'],
-    ['switch-evolution', 'Switch Evolution', 'Classic switch & fall-through → arrow (14) → expression & yield → patterns (21)'],
-    ['methods-params', 'Methods Params', 'Signatures, return, **pass-by-value always** (objects too), final params'],
-    ['overloading-resolution', 'Overloading Resolution', 'Overload resolution phases, boxing & varargs ambiguity'],
-    ['varargs-recursion', 'Varargs Recursion', 'Varargs, recursion, stack depth, tail calls (none in Java)'],
-    ['scope-lifetime', 'Scope Lifetime', 'Block scope, shadowing, effectively final'] ] },
+    ['if-loops', 'if, Loops & Labels', 'if/else, for, enhanced for, while, do-while, labeled break/continue'],
+    ['switch-evolution', 'The Evolution of switch', 'Classic switch & fall-through → arrow (14) → expression & yield → patterns (21)'],
+    ['methods-params', 'Methods & Pass-by-Value', 'Signatures, return, **pass-by-value always** (objects too), final params'],
+    ['overloading-resolution', 'Overload Resolution', 'Overload resolution phases, boxing & varargs ambiguity'],
+    ['varargs-recursion', 'Varargs & Recursion', 'Varargs, recursion, stack depth, tail calls (none in Java)'],
+    ['scope-lifetime', 'Scope & Lifetime', 'Block scope, shadowing, effectively final'] ] },
   { g: 'Core Language', id: 'm06', t: 'Arrays & Strings', c: '#34d399', lv: 'Core', d: 'Arrays Basics, Multidim Arrays, Arrays Utility and more.', ls: [
     ['arrays-basics', 'Arrays Basics', 'Declaration, default values, length, array covariance & ArrayStoreException'],
     ['multidim-arrays', 'Multidim Arrays', '2-D and jagged arrays, matrix traversal'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
