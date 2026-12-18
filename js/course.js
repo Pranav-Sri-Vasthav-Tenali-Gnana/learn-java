@@ -89,13 +89,13 @@ export const MODULES = [
     ['wildcards-pecs', 'Wildcards & PECS', '?, ? extends, ? super, PECS, invariance, capture'],
     ['type-erasure', 'Type Erasure', 'Erasure, bridge methods, no new T(), no generic arrays, heap pollution, @SafeVarargs'],
     ['generics-in-frameworks', 'Generics in Frameworks', 'Type tokens, TypeReference, ParameterizedTypeReference, Repository<T, ID>, Page<T>'] ] },
-  { g: 'Generics & Collections', id: 'm12', t: 'Collections I: Lists, Iteration & Ordering', c: '#4ade80', lv: 'Core', d: 'Collections Hierarchy, Arraylist Internals, Linkedlist Vector Stack and more.', ls: [
-    ['collections-hierarchy', 'Collections Hierarchy', 'Collection/List/Set/Queue/Map map, choosing a collection'],
-    ['arraylist-internals', 'Arraylist Internals', 'Backing array, growth 1.5×, modCount, removal costs'],
-    ['linkedlist-vector-stack', 'Linkedlist Vector Stack', 'LinkedList, Vector, Stack, Arrays vs ArrayList vs LinkedList'],
-    ['iterators-fail-fast', 'Iterators Fail Fast', 'Iterator, ListIterator, ConcurrentModificationException, fail-fast vs fail-safe, removeIf'],
-    ['comparable-comparator', 'Comparable Comparator', 'Comparable vs Comparator, comparing/thenComparing/nullsFirst'],
-    ['collections-utility', 'Collections Utility', 'Collections class, unmodifiable vs immutable (List.of, 9), copyOf (10), toList (16)'] ] },
+  { g: 'Generics & Collections', id: 'm12', t: 'Collections I: Lists, Iteration & Ordering', c: '#4ade80', lv: 'Core', d: 'The framework map, ArrayList internals, LinkedList/Vector/Stack, iterators, ordering and immutability.', ls: [
+    ['collections-hierarchy', 'The Collections Framework Map', 'Collection/List/Set/Queue/Map map, choosing a collection'],
+    ['arraylist-internals', 'ArrayList Internals', 'Backing array, growth 1.5×, modCount, removal costs'],
+    ['linkedlist-vector-stack', 'LinkedList, Vector & Stack', 'LinkedList, Vector, Stack, Arrays vs ArrayList vs LinkedList'],
+    ['iterators-fail-fast', 'Iterators & Fail-Fast Behaviour', 'Iterator, ListIterator, ConcurrentModificationException, fail-fast vs fail-safe, removeIf'],
+    ['comparable-comparator', 'Comparable & Comparator', 'Comparable vs Comparator, comparing/thenComparing/nullsFirst'],
+    ['collections-utility', 'Collections Utilities & Immutability', 'Collections class, unmodifiable vs immutable (List.of, 9), copyOf (10), toList (16)'] ] },
   { g: 'Generics & Collections', id: 'm13', t: 'Collections II: Sets, Maps & Queues', c: '#f59e0b', lv: 'Core', d: 'Hashmap Internals, Hashset Linked Tree, Linkedhashmap LRU and more.', ls: [
     ['hashmap-internals', 'Hashmap Internals', 'hash spreading, buckets, load factor, resize, Java 8 treeify (list → red-black tree)'],
     ['hashset-linked-tree', 'Hashset Linked Tree', 'HashSet, LinkedHashSet, TreeSet'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
