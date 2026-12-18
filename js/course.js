@@ -78,10 +78,10 @@ export const MODULES = [
     ['wrappers-autoboxing', 'Wrappers & Autoboxing', 'Wrapper classes, caching (-128..127), NPE on unboxing, == traps'] ] },
   { g: 'Core Language', id: 'm10', t: 'Exceptions', c: '#facc15', lv: 'Core', d: 'Exception Hierarchy, Try Catch Finally, Try with Resources and more.', ls: [
     ['exception-hierarchy', 'Exception Hierarchy', 'Throwable, Error, Exception, RuntimeException; checked vs unchecked'],
-    ['try-catch-finally', 'Try Catch Finally', 'Control flow incl. return in finally, multi-catch, rethrow precision'],
-    ['try-with-resources', 'Try with Resources', 'AutoCloseable, close order, suppressed exceptions, effectively-final resources (9)'],
+    ['try-catch-finally', 'try, catch & finally', 'Control flow incl. return in finally, multi-catch, rethrow precision'],
+    ['try-with-resources', 'Try-with-Resources', 'AutoCloseable, close order, suppressed exceptions, effectively-final resources (9)'],
     ['custom-exceptions', 'Custom Exceptions', 'Designing checked vs unchecked, chaining, business vs infrastructure'],
-    ['exception-best-practices', 'Exception Best Practices', 'Swallowing, logging once, context, fail-fast, assertions & invariants'],
+    ['exception-best-practices', 'Exception-Handling Best Practices', 'Swallowing, logging once, context, fail-fast, assertions & invariants'],
     ['errors-in-practice', 'Errors in Practice', 'StackOverflowError, OutOfMemoryError kinds, helpful NullPointerExceptions (14)'] ] },
   { g: 'Generics & Collections', id: 'm11', t: 'Generics', c: '#c084fc', lv: 'Core', d: 'Generics Basics, Bounded Types, Wildcards Pecs and more.', ls: [
     ['generics-basics', 'Generics Basics', 'Generic classes, interfaces, methods, diamond (7), inference'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
