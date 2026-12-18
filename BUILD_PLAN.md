@@ -2,7 +2,7 @@
 
 Static site, no build step, same family/engine as Dunder (learn-python) and Fanout (learn-system-design).
 Syllabus: `SYLLABUS.md` (Parts A–O, 65 modules, ~450 lessons, 7 guided projects).
-Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05). Work queue: `SESSIONS.md` (S01–S37, run in order).
+Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08 complete (8 lessons, READY) 2026-12-18 (S06 partial). Work queue: `SESSIONS.md` (S01–S37, run in order).
 
 ## Session routine (every session follows this; it is how tokens stay low)
 1. **Read only**: this file, `SESSIONS.md`, `STYLE.md` (once S01 has written it) and the `SYLLABUS.md` lines for your modules.

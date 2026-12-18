@@ -64,11 +64,11 @@ export const MODULES = [
     ['encapsulation', 'Encapsulation', 'Invariants, getters/setters debate, tell-don’t-ask'],
     ['inheritance', 'Inheritance', 'extends, super, constructor chaining, method hiding, protected traps'],
     ['polymorphism', 'Polymorphism', 'Compile-time vs runtime, dynamic dispatch, vtables, covariant returns, field hiding'],
-    ['abstraction-abstract-classes', 'Abstraction Abstract Classes', 'Abstract classes, template methods'],
-    ['interfaces-deep', 'Interfaces Deep', 'Default/static (8), private (9) methods, constants are public static final'],
-    ['abstract-vs-interface', 'Abstract vs Interface', 'When to choose which; diamond problem with default methods'],
-    ['composition-relationships', 'Composition Relationships', 'Association, aggregation, composition, IS-A vs HAS-A, composition over inheritance'],
-    ['coupling-cohesion', 'Coupling Cohesion', 'Coupling, cohesion, Law of Demeter, designing a small domain (Customer, Account, Order)'] ] },
+    ['abstraction-abstract-classes', 'Abstraction & Abstract Classes', 'Abstract classes, template methods'],
+    ['interfaces-deep', 'Interfaces in Depth', 'Default/static (8), private (9) methods, constants are public static final'],
+    ['abstract-vs-interface', 'Abstract Class vs Interface', 'When to choose which; diamond problem with default methods'],
+    ['composition-relationships', 'Composition & Relationships', 'Association, aggregation, composition, IS-A vs HAS-A, composition over inheritance'],
+    ['coupling-cohesion', 'Coupling & Cohesion', 'Coupling, cohesion, Law of Demeter, designing a small domain (Customer, Account, Order)'] ] },
   { g: 'Core Language', id: 'm09', t: 'Enums, Records, Sealed Types & Wrappers', c: '#fb923c', lv: 'Core', d: 'Enums Deep, Enum State Machines, Records and more.', ls: [
     ['enums-deep', 'Enums Deep', 'Fields, constructors, abstract methods, switch, values/valueOf, EnumSet/EnumMap, enum singleton'],
     ['enum-state-machines', 'Enum State Machines', 'Enums as strategies and state machines'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
