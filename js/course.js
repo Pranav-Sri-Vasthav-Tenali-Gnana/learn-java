@@ -29,11 +29,11 @@ export const MODULES = [
   { g: 'Core Language', id: 'm04', t: 'Types, Variables & Operators', c: '#60a5fa', lv: 'Core', d: 'Primitive Types, Type Conversion, Operators Precedence and more.', ls: [
     ['primitive-types', 'Primitive Types', '8 primitives, sizes, ranges, defaults, literals (_ separators, hex/binary)'],
     ['type-conversion', 'Type Conversion', 'Widening, narrowing, casting, promotion in expressions, compound-assignment hidden casts'],
-    ['operators-precedence', 'Operators Precedence', 'Arithmetic, relational, logical, short-circuit, ternary, precedence & associativity'],
+    ['operators-precedence', 'Operators & Precedence', 'Arithmetic, relational, logical, short-circuit, ternary, precedence & associativity'],
     ['bitwise-operators', 'Bitwise Operators', '&, |, ^, ~, <<, >>, >>> with masks and flags'],
     ['integer-overflow', 'Integer Overflow', 'Overflow, Math.addExact, Integer.MIN_VALUE quirks, division & modulo of negatives'],
-    ['bigdecimal-biginteger', 'Bigdecimal Biginteger', 'BigDecimal for money, scale, RoundingMode, equals vs compareTo, BigInteger'],
-    ['var-and-keywords', 'Var & Keywords', 'var (10), all 67 keywords incl. contextual ones (record, sealed, yield, permits)'] ] },
+    ['bigdecimal-biginteger', 'BigDecimal & BigInteger', 'BigDecimal for money, scale, RoundingMode, equals vs compareTo, BigInteger'],
+    ['var-and-keywords', 'var & Keywords', 'var (10, lambdas 11), 51 reserved + 17 contextual keywords (record, sealed, yield, permits, when)'] ] },
   { g: 'Core Language', id: 'm05', t: 'Control Flow & Methods', c: '#a78bfa', lv: 'Core', d: 'If Loops, Switch Evolution, Methods Params and more.', ls: [
     ['if-loops', 'If Loops', 'if/else, for, enhanced for, while, do-while, labeled break/continue'],
     ['switch-evolution', 'Switch Evolution', 'Classic switch & fall-through → arrow (14) → expression & yield → patterns (21)'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02']);
+export const READY = new Set(['m01', 'm02', 'm04']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
