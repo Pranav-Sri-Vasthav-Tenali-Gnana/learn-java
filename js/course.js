@@ -110,16 +110,16 @@ export const MODULES = [
     ['method-references', 'Method References', 'Four kinds, constructor refs'],
     ['function-composition', 'Function Composition', 'andThen, compose, Predicate.and/or/not (11), currying'],
     ['lambdas-under-the-hood', 'Lambdas Under the Hood', 'invokedynamic, LambdaMetafactory, lambdas vs anonymous classes'] ] },
-  { g: 'Functional & Modern Java', id: 'm15', t: 'Streams & Optional', c: '#f472b6', lv: 'Core', d: 'Stream Pipeline, Stream Operations, Reduce Collect and more.', ls: [
-    ['stream-pipeline', 'Stream Pipeline', 'Sources, intermediate vs terminal, laziness, one-shot streams'],
+  { g: 'Functional & Modern Java', id: 'm15', t: 'Streams & Optional', c: '#f472b6', lv: 'Core', d: 'Pipelines, collectors, primitive and parallel streams, gatherers (24), Optional and 30 interview problems.', ls: [
+    ['stream-pipeline', 'The Stream Pipeline', 'Sources, intermediate vs terminal, laziness, one-shot streams'],
     ['stream-operations', 'Stream Operations', 'filter, map, flatMap, mapMulti (16), distinct, sorted, peek, limit, skip, takeWhile/dropWhile (9)'],
-    ['reduce-collect', 'Reduce Collect', 'reduce identity/combiner, collect, toList (16)'],
-    ['collectors-deep', 'Collectors Deep', 'groupingBy with downstream, partitioningBy, toMap merge, mapping, teeing (12), joining'],
+    ['reduce-collect', 'Reduce & Collect', 'reduce identity/combiner, collect, toList (16)'],
+    ['collectors-deep', 'Collectors in Depth', 'groupingBy with downstream, partitioningBy, toMap merge, mapping, teeing (12), joining'],
     ['primitive-streams', 'Primitive Streams', 'IntStream/LongStream/DoubleStream, boxing cost, statistics'],
     ['parallel-streams', 'Parallel Streams', 'Spliterator, ForkJoin common pool, when parallel hurts'],
     ['stream-gatherers', 'Stream Gatherers', 'Gatherers (24): windowFixed, windowSliding, fold, scan, custom gatherers'],
     ['optional', 'Optional', 'Optional API, orElse vs orElseGet, anti-patterns (fields, params)'],
-    ['streams-interview-problems', 'Streams Interview Problems', '30 classic stream exercises (group, count, second highest, frequency …)'] ] },
+    ['streams-interview-problems', '30 Stream Interview Problems', '30 classic stream exercises (group, count, second highest, frequency …)'] ] },
   { g: 'Functional & Modern Java', id: 'm16', t: 'Date, Time, Text & Internationalisation', c: '#60a5fa', lv: 'Core', d: 'Java Time, Duration Period Zones, Formatting Parsing and more.', ls: [
     ['java-time', 'Java Time', 'LocalDate/Time, Instant, ZonedDateTime, OffsetDateTime, legacy Date/Calendar problems'],
     ['duration-period-zones', 'Duration Period Zones', 'Duration vs Period, time zones & DST, Clock for testable time'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

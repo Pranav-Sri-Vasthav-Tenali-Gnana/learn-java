@@ -53,10 +53,10 @@ export async function renderTest(view, id, { md, renderSide }) {
         <button class="btn" data-act="reveal">${done === undefined ? 'Think it through, then show the model answer' : 'Model answer'}</button>
         <div class="tq-ans" ${done === undefined ? 'hidden' : ''}>${q[2].split('\n').map(p => `<p>${md(p)}</p>`).join('')}
           <div class="tq-self">How did you do? <button class="btn" data-g="1">✓ I had it</button><button class="btn" data-g="0">✗ Missed parts</button></div></div></div>`;
-    return `<div class="card tq tq-c ${state}" data-i="${i}"><div class="tq-top"><b>Q${i + 1}</b>${badge}<span class="tq-title">${esc(q[1])}</span></div><p class="tq-q">${md(q[2])}</p>
+    return `<div class="card tq tq-c ${state}" data-i="${i}"><div class="tq-top"><b>Q${i + 1}</b>${badge}<span class="tq-title">${esc(q[1])}</span>${q[6]?.jdk > 21 ? `<span class="jdkb far" title="The in-browser JVM is Java 21">Run on JDK ${q[6].jdk}+</span>` : ''}</div><p class="tq-q">${md(q[2])}</p>${q[6]?.jdk > 21 ? `<p class="note">This task needs JDK ${q[6].jdk} or later, newer than the in-browser Java 21. Write it here, then run it locally: the hidden tests appear under the solution, as statements to paste into a <code>main</code> method.</p>` : ''}
         <textarea class="tq-ed" spellcheck="false">${esc(q[3])}</textarea>
         <div class="tq-acts"><button class="btn primary" data-act="run">▶ Run tests</button><button class="btn" data-act="reset">Reset code</button><button class="btn" data-act="sol">Show solution</button><span class="note tq-stat"></span></div>
-        <pre class="pyout tq-out" hidden></pre><pre class="tq-code tq-sol" hidden>${pyhl(q[5])}</pre></div>`;
+        <pre class="pyout tq-out" hidden></pre><pre class="tq-code tq-sol" hidden>${pyhl(q[6]?.jdk > 21 ? q[5] + '\n\n// Hidden tests: statements for a main method (check(cond, msg) / checkEq(want, got, msg) are assertions)\n' + q[4] : q[5])}</pre></div>`;
   };
 
   const draw = () => {
@@ -96,7 +96,9 @@ export async function renderTest(view, id, { md, renderSide }) {
     if (act === 'reset') { c.querySelector('.tq-ed').value = q[3]; return; }
     if (act === 'run') {
       const out = c.querySelector('.tq-out'), stat = c.querySelector('.tq-stat');
-      stat.textContent = 'Compiling and running (the first run starts the JVM, ≈20 MB)…'; out.hidden = false; out.textContent = '';
+      out.hidden = false; out.textContent = '';
+      if (q[6]?.jdk > 21) { stat.textContent = `needs JDK ${q[6].jdk}+`; out.textContent = `The in-browser JVM is Java 21, and this task uses Java ${q[6].jdk} APIs. Run it on your own JDK ${q[6].jdk}+ (see Show solution for the tests).`; return; }
+      stat.textContent = 'Compiling and running (the first run starts the JVM, ≈20 MB)…';
       const r = await run(c.querySelector('.tq-ed').value, { extra: [testsFile(q[4])], main: 'BcTests' });
       const ok = r.ok && PASS.test(r.out);
       out.innerHTML = r.phase === 'compile' ? `<span class="pyerr">${esc(r.compileLog.trim())}</span>` : ok ? `${esc(r.out.replace(PASS, '').trim())}${r.out.replace(PASS, '').trim() ? '\n' : ''}<span style="color:var(--good)">✓ ${esc(PASS.exec(r.out)[0].toLowerCase().replace('all', 'All'))}.</span>` : `<span class="pyerr">✗ ${esc(failMsg(r.out))}</span>`;

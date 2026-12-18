@@ -5,7 +5,7 @@
 // Checks:
 //   lesson code    L.code / L.codes[]: {src, jdk?, out, stdin?, preview?}  → javac --release jdk, run, output == out
 //   'o' questions  [kind, code, options, answer, why]                      → output == options[answer]
-//   'c' questions  [kind, title, goal, starter, tests, solution]           → solution passes the tests, starter does not
+//   'c' questions  [kind, title, goal, starter, tests, solution, {jdk}?]   → solution passes the tests, starter does not
 // JDKs: JDK 25 (Temurin) by default; code with jdk 26/27 needs that JDK installed (see BUILD_PLAN.md), else it is
 // reported as skipped.
 import { MODULES, files } from '../js/course.js';
@@ -88,12 +88,13 @@ for (const m of MODULES) {
       });
       if (q[0] === 'c') tasks.push(async () => {
         const t = testsFile(q[4]);
-        const good = await exec(q[5], { extra: [t], main: 'BcTests' });
+        const cj = q[6]?.jdk || 21;
+        const good = await exec(q[5], { extra: [t], main: 'BcTests', jdk: cj });
         if (good.skip) { skipped++; return; }
         checked++;
         if (good.compileErr) return fail(where, 'solution COMPILE ERROR\n' + good.compileErr.trim().split('\n').slice(0, 4).join('\n'));
         if (!PASS.test(good.out)) return fail(where, 'solution FAILS its tests:', good.out.trim().split('\n').slice(0, 4).join(' | '));
-        const st = await exec(q[3], { extra: [t], main: 'BcTests' });
+        const st = await exec(q[3], { extra: [t], main: 'BcTests', jdk: cj });
         if (!st.compileErr && PASS.test(st.out)) fail(where, 'starter already passes the tests');
       });
     });
