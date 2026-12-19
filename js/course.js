@@ -140,25 +140,25 @@ export const MODULES = [
     ['nio-channels-buffers', 'NIO: Buffers, Channels & Mapped Files', 'ByteBuffer, channels, direct buffers, memory-mapped files'],
     ['watch-zip-temp', 'Zip, Temp Files & WatchService', 'WatchService, zip/jar streams, temp files, resource cleanup'],
     ['file-import-export', 'Large Files & CSV Import/Export', 'Large-file streaming, CSV import/export utility'] ] },
-  { g: 'I/O, Data Formats & Networking', id: 'm19', t: 'Serialization & Data Formats', c: '#f87171', lv: 'Core', d: 'Java Serialization, Serialization Security, JSON Jackson and more.', ls: [
+  { g: 'I/O, Data Formats & Networking', id: 'm19', t: 'Serialization & Data Formats', c: '#f87171', lv: 'Core', d: 'Java serialization and its security holes, JSON with Jackson 2 and 3, XML parsers, unique IDs, Protobuf and Avro.', ls: [
     ['java-serialization', 'Java Serialization', 'Serializable, serialVersionUID, transient, Externalizable, custom readObject'],
     ['serialization-security', 'Serialization Security', 'Deserialization attacks, filters (9/17), why records serialize safely'],
-    ['json-jackson', 'JSON Jackson', 'ObjectMapper, annotations, tree model, polymorphic types, Jackson 3 changes'],
+    ['json-jackson', 'JSON with Jackson', 'ObjectMapper, annotations, tree model, polymorphic types, Jackson 3 changes'],
     ['xml-processing', 'XML Processing', 'DOM, SAX, StAX, JAXB, XXE prevention'],
-    ['ids-and-protobuf', 'Ids & Protobuf', 'UUID, ULID, Snowflake IDs, Protobuf/Avro intro'] ] },
-  { g: 'I/O, Data Formats & Networking', id: 'm20', t: 'Networking in Java', c: '#38bdf8', lv: 'Core', d: 'Sockets Tcp Udp, NIO Selectors, HTTP Client and more.', ls: [
-    ['sockets-tcp-udp', 'Sockets Tcp Udp', 'ServerSocket, Socket, DatagramSocket, a chat server'],
-    ['nio-selectors', 'NIO Selectors', 'Non-blocking server with Selector (the idea behind Netty)'],
+    ['ids-and-protobuf', 'Unique IDs & Protobuf', 'UUIDv4/v7, ULID, Snowflake IDs, Protobuf & Avro'] ] },
+  { g: 'I/O, Data Formats & Networking', id: 'm20', t: 'Networking in Java', c: '#38bdf8', lv: 'Core', d: 'Sockets, a non-blocking server with Selector, HttpClient up to HTTP/3, TLS with keystores and mTLS, the embedded web server.', ls: [
+    ['sockets-tcp-udp', 'Sockets: TCP & UDP', 'ServerSocket, Socket, DatagramSocket, a chat server'],
+    ['nio-selectors', 'Non-blocking I/O: Selectors', 'Non-blocking server with Selector (the idea behind Netty)'],
     ['http-client', 'HTTP Client', 'HttpClient (11): sync, async, HTTP/2, HTTP/3 (26), timeouts, retries'],
-    ['tls-keystores', 'TLS Keystores', 'TLS in Java, keystores/truststores, keytool, mTLS'],
-    ['simple-web-server', 'Simple Web Server', 'jwebserver (18), embedded HTTP server, URL/URI'] ] },
-  { g: 'Concurrency', id: 'm21', t: 'Threads & Synchronization', c: '#fb923c', lv: 'Advanced', d: 'Threads Basics, Thread Control, Synchronized and more.', ls: [
-    ['threads-basics', 'Threads Basics', 'Process vs thread, Thread vs Runnable, lifecycle states'],
-    ['thread-control', 'Thread Control', 'sleep, join, interrupt, daemon threads, priorities, Thread.sleep vs wait'],
-    ['synchronized', 'Synchronized', 'Methods vs blocks, object lock vs class lock, reentrancy'],
-    ['wait-notify', 'Wait Notify', 'Guarded blocks, spurious wakeups, notify vs notifyAll, producer–consumer'],
-    ['liveness', 'Liveness', 'Deadlock, livelock, starvation, lock ordering, detecting with jstack'],
-    ['threadlocal', 'Threadlocal', 'ThreadLocal, InheritableThreadLocal, leaks in pools'] ] },
+    ['tls-keystores', 'TLS, Keystores & mTLS', 'TLS in Java, keystores/truststores, keytool, mTLS'],
+    ['simple-web-server', 'Embedded Web Server & URIs', 'jwebserver (18), embedded HTTP server, URL/URI'] ] },
+  { g: 'Concurrency', id: 'm21', t: 'Threads & Synchronization', c: '#fb923c', lv: 'Advanced', d: 'Thread life cycle, interruption, monitors, wait/notify, deadlocks, ThreadLocal.', ls: [
+    ['threads-basics', 'Threads: the Basics', 'Process vs thread, Thread vs Runnable, lifecycle states'],
+    ['thread-control', 'Sleep, Join & Interrupt', 'sleep, join, interrupt, daemon threads, priorities, Thread.sleep vs wait'],
+    ['synchronized', 'synchronized & Monitors', 'Methods vs blocks, object lock vs class lock, reentrancy'],
+    ['wait-notify', 'wait, notify & Guarded Blocks', 'Guarded blocks, spurious wakeups, notify vs notifyAll, producer–consumer'],
+    ['liveness', 'Deadlock, Livelock & Starvation', 'Deadlock, livelock, starvation, lock ordering, detecting with jstack'],
+    ['threadlocal', 'ThreadLocal', 'ThreadLocal, InheritableThreadLocal, leaks in pools'] ] },
   { g: 'Concurrency', id: 'm22', t: 'The Java Memory Model', c: '#facc15', lv: 'Advanced', d: 'Visibility Reordering, Happens Before, Safe Publication and more.', ls: [
     ['visibility-reordering', 'Visibility Reordering', 'CPU caches, reordering, why programs see stale data'],
     ['happens-before', 'Happens Before', 'JMM rules, volatile, synchronized, thread start/join edges'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
