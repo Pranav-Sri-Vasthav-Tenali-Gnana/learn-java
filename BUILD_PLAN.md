@@ -120,7 +120,7 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 - With try-with-resources the resource closes before the catch block runs: a client may print before a server message in that catch. Print before throwing to keep output stable.
 - Version facts probed in S11: HttpRequest timeout covers the body since 26; HttpServer contexts match whole path segments since 27 (25/26: text prefix); PEMEncoder is still preview in 27.
 - Long banks: write one fragment file per lesson (lesson, bank), join them with a small script into js/lessons and js/tests, and fill `out` from real output.
-- c-questions also accept `{local: 'reason'}` as 7th item (S11): the test page then shows “Run on your JDK”, blocks the in-browser run and prints the hidden tests under the solution. Use it for tasks with real threads, sockets or timing. M20’s socket tasks are not tagged yet.
+- c-questions also accept `{local: 'reason'}` as 7th item (S11): the test page then shows “Run on your JDK”, blocks the in-browser run and prints the hidden tests under the solution. Use it for tasks with real threads, sockets or timing. M20’s five network tasks are tagged.
 - CheerpJ can freeze the whole Chrome tab (not only the JVM frame) on programs with a thread pool (seen with threadlocal CurrentUser.java): test unmarked thread code in its own tab, or mark it `local`.
 - Thread code with stable output: wait for a state with `while (t.getState() != …)` or a latch before interrupting or notifying, never with a sleep; run verify-java three times.
 - Facts probed in S11: Thread.stop() is gone in JDK 26; jstack and findDeadlockedThreads miss virtual-thread deadlocks, `jcmd <pid> Thread.dump_to_file` shows them with lock lines (25+).

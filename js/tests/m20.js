@@ -304,7 +304,7 @@ class UpperServer implements AutoCloseable {
 
     int port() { return server.getLocalPort(); }
     @Override public void close() throws IOException { server.close(); }
-}`],
+}`, { local: 'it opens real network connections' }],
   ['c', 'Classify connection errors', 'Write `class Probe` with `static String check(String host, int port, int timeoutMs)`: returns `"open"` if a connection succeeds, `"refused"` for a `ConnectException`, `"timeout"` for a `SocketTimeoutException`, `"unknown host"` if the name cannot be resolved, otherwise `"error"`. Never leak the socket.', `class Probe {
     static String check(String host, int port, int timeoutMs) {
         return "open";
@@ -333,7 +333,7 @@ class Probe {
             return "error";
         }
     }
-}`],
+}`, { local: 'it opens real network connections' }],
 ],
 'nio-selectors': [
   ['m', 'What does a `Selector` do?', ['It tells which registered channels are ready for an operation', 'It selects the fastest server', 'It copies data between channels', 'It encrypts channels'], 0, 'One thread can thereby watch many connections.'],
@@ -725,7 +725,7 @@ class EchoLoop implements Runnable, Closeable {
         running = false;
         selector.wakeup();
     }
-}`],
+}`, { local: 'it opens real network connections' }],
 ],
 'http-client': [
   ['m', 'Since which version is `java.net.http.HttpClient` a standard API?', ['Java 11', 'Java 8', 'Java 9', 'Java 17'], 0, 'It was an incubator module in Java 9 and 10.'],
@@ -995,7 +995,7 @@ class StockClient {
             default -> throw new IOException("status " + r.statusCode());
         };
     }
-}`],
+}`, { local: 'it opens real network connections' }],
   ['c', 'Query string builder', 'Write `class Query` with `static String of(java.util.Map<String, ?> params)`: joins `key=value` with `&` in the order of the map, both parts encoded as UTF-8 with spaces as `%20` (not `+`). A `Collection` value gives one pair per element; null values are left out. With at least one pair the result starts with `?`, otherwise it is empty.', `class Query {
     static String of(java.util.Map<String, ?> params) {
         return "?" + params;
@@ -1526,6 +1526,6 @@ class CounterServer implements AutoCloseable {
 
     int port() { return server.getAddress().getPort(); }
     @Override public void close() { server.stop(0); exec.close(); }
-}`],
+}`, { local: 'it opens real network connections' }],
 ],
 };
