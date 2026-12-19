@@ -2,11 +2,37 @@
 // Code blocks and questions with `lib: true` are compiled and run with these on the class path (tools/verify-java.mjs).
 //   node tools/libs.mjs        downloads what is missing, checks each file against Maven Central's SHA-1
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export const DIR = join(dirname(fileURLToPath(import.meta.url)), '.libs');
-const SPRING = '7.1.1', TOMCAT = '11.0.30';
+const SPRING = '7.1.1', TOMCAT = '11.0.30', BOOT = '4.2.1';
+// Extra folders, added to the class path only when the `lib` text matches (see pick): .libs/boot for 'Spring Boot' and
+// 'Spring MVC', .libs/actuator, .libs/mapstruct, .libs/xml, .libs/logback.
+export const EXTRA = {
+  boot: [
+    ...['autoconfigure', 'webmvc', 'tomcat', 'jackson', 'servlet', 'web-server', 'http-converter', 'http-client', 'restclient', 'validation',
+      'test', 'test-autoconfigure', 'webmvc-test']
+      .map(a => `org.springframework.boot:spring-boot-${a}:${BOOT}`),
+    `org.springframework:spring-webmvc:${SPRING}`, `org.springframework:spring-test:${SPRING}`,
+    'tools.jackson.core:jackson-databind:3.1.9', 'tools.jackson.core:jackson-core:3.1.9', 'com.fasterxml.jackson.core:jackson-annotations:2.21',
+    'org.yaml:snakeyaml:2.7', 'org.assertj:assertj-core:3.27.7', `org.springframework.boot:spring-boot-loader-tools:${BOOT}`, 'org.apache.commons:commons-compress:1.27.1', 'commons-io:commons-io:2.16.1', 'org.apache.commons:commons-lang3:3.18.0',
+  ],
+  actuator: [
+    ...['actuator', 'actuator-autoconfigure', 'health', 'micrometer-metrics', 'micrometer-observation'].map(a => `org.springframework.boot:spring-boot-${a}:${BOOT}`),
+    'io.micrometer:micrometer-core:1.18.1', 'io.micrometer:micrometer-jakarta9:1.18.1', 'org.hdrhistogram:HdrHistogram:2.2.2',
+  ],
+  mapstruct: ['org.mapstruct:mapstruct:1.6.3', 'org.mapstruct:mapstruct-processor:1.6.3'],
+  xml: ['tools.jackson.dataformat:jackson-dataformat-xml:3.1.9', 'org.codehaus.woodstox:stax2-api:4.2.2', 'com.fasterxml.woodstox:woodstox-core:7.1.1'],
+  logback: ['ch.qos.logback:logback-classic:1.6.8', 'ch.qos.logback:logback-core:1.6.8'],
+};
+const WHEN = { boot: /Spring Boot|Spring MVC|MapStruct|Actuator/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, logback: /Logback/ };
+// The jars for one `lib` text (slf4j-nop gives way to Logback).
+export function pick(lib) {
+  const list = d => (existsSync(d) ? readdirSync(d) : []).filter(f => f.endsWith('.jar')).map(f => join(d, f));
+  const base = list(DIR).filter(f => !(WHEN.logback.test(lib) && /slf4j-nop/.test(f)));
+  return [...base, ...Object.keys(WHEN).filter(k => WHEN[k].test(lib)).flatMap(k => list(join(DIR, k)))];
+}
 export const JARS = [
   ...['context', 'beans', 'core', 'expression', 'aop', 'web'].map(a => `org.springframework:spring-${a}:${SPRING}`),
   'org.springframework.boot:spring-boot:4.2.1',
@@ -21,8 +47,10 @@ export const JARS = [
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(DIR, { recursive: true });
   let got = 0, bad = 0;
-  for (const c of JARS) {
-    const [g, a, v] = c.split(':'), file = join(DIR, `${a}-${v}.jar`);
+  const all = [...JARS.map(c => [c, DIR]), ...Object.entries(EXTRA).flatMap(([k, l]) => l.map(c => [c, join(DIR, k)]))];
+  for (const [c, dir] of all) {
+    mkdirSync(dir, { recursive: true });
+    const [g, a, v] = c.split(':'), file = join(dir, `${a}-${v}.jar`);
     if (existsSync(file)) continue;
     const url = `https://repo1.maven.org/maven2/${g.replace(/\./g, '/')}/${a}/${v}/${a}-${v}.jar`;
     const [r, s] = await Promise.all([fetch(url), fetch(url + '.sha1')]);
@@ -31,6 +59,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (createHash('sha1').update(buf).digest('hex') !== want) { bad++; console.log(c, 'SHA-1 mismatch'); continue; }
     writeFileSync(file, buf); got++;
   }
-  console.log(`libs: ${JARS.length} jars pinned, ${got} downloaded, ${bad} problems`);
+  console.log(`libs: ${all.length} jars pinned, ${got} downloaded, ${bad} problems`);
   process.exitCode = bad ? 1 : 0;
 }

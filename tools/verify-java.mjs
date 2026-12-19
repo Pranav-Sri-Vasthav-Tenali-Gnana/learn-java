@@ -14,7 +14,7 @@ import { execFile, spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync, readdirSync, existsSync, openSync, closeSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, delimiter } from 'node:path';
-import { DIR as LIBS } from './libs.mjs';
+import { DIR as LIBS, pick } from './libs.mjs';
 
 const args = process.argv.slice(2), PRINT = args.includes('--print'), want = args.filter(a => !a.startsWith('--'));
 const ADOPT = 'C:/Program Files/Eclipse Adoptium';
@@ -24,24 +24,26 @@ const jdkFor = v => { const vs = Object.keys(jdks).map(Number).filter(x => x >= 
 const root = mkdtempSync(join(tmpdir(), 'bcverify-'));
 // `lib: '…'` blocks and questions see every jar in tools/.libs (node tools/libs.mjs), are compiled with -parameters (as
 // Spring Boot's build plugins do) and run with java.util.logging switched off, so only the program's own output is compared.
-const jars = existsSync(LIBS) ? readdirSync(LIBS).filter(f => f.endsWith('.jar')).map(f => join(LIBS, f)) : [];
+// Spring Boot's banner is switched off as well; MapStruct code is compiled with its annotation processor.
+const haveLibs = existsSync(LIBS);
 const quiet = join(root, 'logging.properties'); writeFileSync(quiet, '.level = OFF\n');
 let n = 0;
 const sh = (cmd, a, opt) => new Promise(res => execFile(cmd, a, { timeout: 60000, ...opt }, (e, so, se) => res({ code: e ? (e.code ?? 1) : 0, out: so + se })));
 
 // Compile + run one program; returns { ok, out, compileErr } with stdout and stderr interleaved as a terminal shows them.
 async function exec(src, { jdk = 21, extra = [], main, stdin = '', preview = false, vm = [], lib } = {}) {
+  const jars = lib && haveLibs ? pick(lib) : [];
   if (lib && !jars.length) return { skip: 'needs library jars: node tools/libs.mjs' };
   const J = jdkFor(jdk); if (!J) return { skip: `needs JDK ${jdk}` };
   const dir = join(root, String(n++)); mkdirSync(dir);
   const prep = prepare(src, extra);
   for (const f of prep.files) writeFileSync(join(dir, f.name), f.src);
   const rel = preview ? ['--enable-preview', '--release', String(J.feature)] : ['--release', String(jdk)];
-  const c = await sh(join(J.bin, 'javac'), ['-encoding', 'UTF-8', '-nowarn', '-Xlint:-options', ...(lib ? ['-parameters', '-proc:none', '-cp', jars.join(delimiter)] : []), ...rel, '-d', join(dir, 'out'), ...prep.files.map(f => join(dir, f.name))]);
+  const c = await sh(join(J.bin, 'javac'), ['-encoding', 'UTF-8', '-nowarn', '-Xlint:-options', ...(lib ? ['-parameters', /MapStruct/.test(lib) ? '-proc:full' : '-proc:none', '-cp', jars.join(delimiter)] : []), ...rel, '-d', join(dir, 'out'), ...prep.files.map(f => join(dir, f.name))]);
   if (c.code) return { ok: false, compileErr: c.out };
   const of = join(dir, 'stdout.txt'), fd = openSync(of, 'w');
   const code = await new Promise(res => {
-    const p = spawn(join(J.bin, 'java'), [...(preview ? ['--enable-preview'] : []), ...vm, ...(lib ? [`-Djava.util.logging.config.file=${quiet}`] : []), '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', [join(dir, 'out'), ...(lib ? jars : [])].join(delimiter), main || prep.main], { stdio: ['pipe', fd, fd] });
+    const p = spawn(join(J.bin, 'java'), [...(preview ? ['--enable-preview'] : []), ...vm, ...(lib ? [`-Djava.util.logging.config.file=${quiet}`, '-Dspring.main.banner-mode=off', ...(/Logback/.test(lib) ? [] : ['-Dorg.springframework.boot.logging.LoggingSystem=none'])] : []), '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', [join(dir, 'out'), ...(lib ? jars : [])].join(delimiter), main || prep.main], { stdio: ['pipe', fd, fd] });
     const t = setTimeout(() => p.kill(), 20000);
     p.stdin.end(stdin); p.on('close', k => { clearTimeout(t); res(k); });
   });

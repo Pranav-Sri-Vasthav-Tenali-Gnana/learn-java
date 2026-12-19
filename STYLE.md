@@ -48,6 +48,8 @@
   exception messages (CheerpJ omits some, e.g. “/ by zero”), stack-trace line numbers, real parallelism or timing, files, sockets.
 - `lib: 'Spring Framework 7.1'` (block key, or in the options item of an `o`/`c` question): the code needs the jars in tools/.libs
   (`node tools/libs.mjs` downloads the pinned versions). Verified like any other block, shown as “Needs …”, never run in the browser.
+  Words in the `lib` text pick extra jars (`pick` in tools/libs.mjs): “Spring Boot”/“Spring MVC” → Boot + MockMvc + Jackson 3,
+  “Actuator”, “MapStruct”, “XML”, “Logback” add theirs. Annotations go on their own line above a class; `package shop;` for @SpringBootApplication.
   Full programs with their own imports; keep `c` tasks plain Java where possible so they run in the browser.
 - Non-Java blocks: `title: 'XML' | 'YAML' | 'PROPERTIES' | 'SHELL' | 'SQL'` (not run). `norun: true` for Java that is
   illustrative only (Spring apps, fragments needing libraries); it still needs to compile in spirit, but is not verified.

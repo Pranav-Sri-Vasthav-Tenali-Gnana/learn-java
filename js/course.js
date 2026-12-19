@@ -332,22 +332,22 @@ export const MODULES = [
     ['post-processors-events', 'Post-processors & Events', 'BeanPostProcessor, BeanFactoryPostProcessor, ApplicationEvents'],
     ['environment-profiles', 'Environment, Profiles & SpEL', 'Environment, @Value, property sources, profiles, SpEL'],
     ['circular-deps-debugging', 'Circular Dependencies & Debugging', 'Circular dependencies, conditions report, reading startup failures'] ] },
-  { g: 'Spring', id: 'm41', t: 'Spring Boot', c: '#facc15', lv: 'Spring', d: 'Boot Basics, Auto Configuration, Externalized Config and more.', ls: [
-    ['boot-basics', 'Boot Basics', 'Initializr, starters, @SpringBootApplication decomposed'],
-    ['auto-configuration', 'Auto Configuration', 'How auto-config works (convention over configuration), @Conditional*, AutoConfiguration.imports, writing your own starter'],
-    ['externalized-config', 'Externalized Config', 'application.properties/yml (port, datasource…), precedence order, profiles, @ConfigurationProperties, validation'],
-    ['boot-startup', 'Boot Startup', 'SpringApplication run sequence, runners, logging, DevTools, startup diagnostics'],
-    ['packaging-deploy', 'Packaging Deploy', 'Executable & layered JARs, Buildpacks, Jib, AOT processing, native images'],
-    ['actuator', 'Actuator', 'Endpoints, health groups, info, metrics, securing actuator'],
-    ['boot-migration', 'Boot Migration', 'Boot 2 → 3 → 4 migration (jakarta, Spring Framework 7, Jackson 3, null-safety/JSpecify), Docker Compose & Testcontainers dev services'] ] },
-  { g: 'Spring', id: 'm42', t: 'Spring MVC & REST Engineering', c: '#c084fc', lv: 'Spring', d: 'Dispatcher Servlet, Controllers Mappings, Message Converters and more.', ls: [
-    ['dispatcher-servlet', 'Dispatcher Servlet', 'Request lifecycle: DispatcherServlet, HandlerMapping, HandlerAdapter, ViewResolver'],
-    ['controllers-mappings', 'Controllers Mappings', '@RestController, @GetMapping …, path variables, params, headers, bodies'],
-    ['message-converters', 'Message Converters', 'Jackson converters, content negotiation'],
-    ['responses-status', 'Responses Status', 'ResponseEntity, status codes (200/201/404/409/5xx, roadmap)'],
-    ['dtos-mapping', 'DTOs Mapping', 'DTOs, records, MapStruct, layering'],
-    ['validation', 'Validation', 'Bean Validation, @Valid vs @Validated, custom & cross-field constraints, groups, method validation'],
-    ['error-handling', 'Error Handling', '@ExceptionHandler, @RestControllerAdvice, ProblemDetail (RFC 9457)'],
+  { g: 'Spring', id: 'm41', t: 'Spring Boot', c: '#facc15', lv: 'Spring', d: 'Starters, auto-configuration, configuration, start-up, packaging, Actuator, migration.', ls: [
+    ['boot-basics', 'Spring Boot Basics & Starters', 'Initializr, starters, @SpringBootApplication decomposed'],
+    ['auto-configuration', 'Auto-configuration & Own Starters', 'How auto-config works (convention over configuration), @Conditional*, AutoConfiguration.imports, writing your own starter'],
+    ['externalized-config', 'Externalized Configuration & Profiles', 'application.properties/yml (port, datasource…), precedence order, profiles, @ConfigurationProperties, validation'],
+    ['boot-startup', 'Start-up, Runners & Logging', 'SpringApplication run sequence, runners, logging, DevTools, startup diagnostics'],
+    ['packaging-deploy', 'Packaging, Images, AOT & Native', 'Executable & layered JARs, Buildpacks, Jib, AOT processing, native images'],
+    ['actuator', 'Actuator, Health & Metrics', 'Endpoints, health groups, info, metrics, securing actuator'],
+    ['boot-migration', 'Migrating Boot 2 → 3 → 4', 'Boot 2 → 3 → 4 migration (jakarta, Spring Framework 7, Jackson 3, null-safety/JSpecify), Docker Compose & Testcontainers dev services'] ] },
+  { g: 'Spring', id: 'm42', t: 'Spring MVC & REST Engineering', c: '#c084fc', lv: 'Spring', d: 'The request lifecycle, controllers, JSON, status codes, validation, errors, clients and more.', ls: [
+    ['dispatcher-servlet', 'DispatcherServlet & the Request Lifecycle', 'Request lifecycle: DispatcherServlet, HandlerMapping, HandlerAdapter, ViewResolver'],
+    ['controllers-mappings', 'Controllers, Mappings & Parameters', '@RestController, @GetMapping …, path variables, params, headers, bodies'],
+    ['message-converters', 'Message Converters & Jackson', 'Jackson converters, content negotiation'],
+    ['responses-status', 'ResponseEntity & Status Codes', 'ResponseEntity, status codes (200/201/404/409/5xx, roadmap)'],
+    ['dtos-mapping', 'DTOs, Records & MapStruct', 'DTOs, records, MapStruct, layering'],
+    ['validation', 'Bean Validation in Spring MVC', 'Bean Validation, @Valid vs @Validated, custom & cross-field constraints, groups, method validation'],
+    ['error-handling', 'Error Handling & ProblemDetail', '@ExceptionHandler, @RestControllerAdvice, ProblemDetail (RFC 9457)'],
     ['pagination-sorting', 'Pagination Sorting', 'Pageable, Slice, keyset pagination'],
     ['api-versioning', 'API Versioning', 'Spring Framework 7 API versioning'],
     ['filters-interceptors', 'Filters Interceptors', 'Filters vs HandlerInterceptors vs argument resolvers vs AOP'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
