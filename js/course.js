@@ -185,12 +185,12 @@ export const MODULES = [
     ['structured-concurrency', 'Structured Concurrency', 'StructuredTaskScope (preview → 27), joiners, cancellation'],
     ['scoped-values', 'Scoped Values', 'ScopedValue (final 25) vs ThreadLocal'],
     ['testing-concurrency', 'Testing Concurrency', 'jcstress, deterministic tests, thread dumps for virtual threads'] ] },
-  { g: 'JVM Internals & Performance', id: 'm26', t: 'Class Loading & Bytecode', c: '#2dd4bf', lv: 'Advanced', d: 'Class File Format, Bytecode Instructions, Class Loading and more.', ls: [
+  { g: 'JVM Internals & Performance', id: 'm26', t: 'Class Loading & Bytecode', c: '#2dd4bf', lv: 'Advanced', d: 'What javac really produces: the class file, bytecode, how classes are found and linked, and how caches make the start faster.', ls: [
     ['class-file-format', 'Class File Format', 'Constant pool, descriptors, javap -v walkthrough'],
     ['bytecode-instructions', 'Bytecode Instructions', 'Stack machine, invoke* family, invokedynamic'],
     ['class-loading', 'Class Loading', 'Loading, linking, initialization, lazy init, NoClassDefFoundError vs ClassNotFoundException'],
     ['classloader-hierarchy', 'Classloader Hierarchy', 'Bootstrap/platform/app, delegation, custom & isolating classloaders'],
-    ['class-file-api-cds', 'Class File API Cds', 'Class-File API (24), CDS, AOT cache (24–25)'] ] },
+    ['class-file-api-cds', 'Class-File API, CDS & AOT Cache', 'Class-File API (24), CDS, AOT cache (24–25)'] ] },
   { g: 'JVM Internals & Performance', id: 'm27', t: 'Memory & Garbage Collection', c: '#f472b6', lv: 'Advanced', d: 'Runtime Areas, Object Layout, Allocation and more.', ls: [
     ['runtime-areas', 'Runtime Areas', 'Heap, stacks, metaspace, PC register, native stacks, code cache'],
     ['object-layout', 'Object Layout', 'Headers, compressed oops, compact object headers (25, default 27), JOL'],
@@ -198,7 +198,7 @@ export const MODULES = [
     ['reference-types', 'Reference Types', 'Strong, soft, weak, phantom, Cleaner'],
     ['gc-fundamentals', 'GC Fundamentals', 'Mark/sweep/compact, generations, stop-the-world, safepoints'],
     ['gc-collectors', 'GC Collectors', 'Serial, Parallel, G1, ZGC (generational), Shenandoah, Epsilon; choosing one'],
-    ['gc-tuning-logs', 'GC Tuning Logs', '-Xlog:gc, heap sizing, container-aware flags, pause vs throughput'] ] },
+    ['gc-tuning-logs', 'GC Tuning & Logs', '-Xlog:gc, heap sizing, container-aware flags, pause vs throughput'] ] },
   { g: 'JVM Internals & Performance', id: 'm28', t: 'JIT, Profiling & Troubleshooting', c: '#60a5fa', lv: 'Advanced', d: 'JIT Tiered, JMH Benchmarking, JFR Jmc Profiling and more.', ls: [
     ['jit-tiered', 'JIT Tiered', 'Interpreter, C1/C2, tiered compilation, inlining, deoptimization'],
     ['jmh-benchmarking', 'JMH Benchmarking', 'JMH, benchmark pitfalls'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
