@@ -68,6 +68,7 @@ checkEq(want, got, "what");`,     // checkEq(Object, Object, String)
 ```
 - `o`: 4 options, distractors are the real mistakes (aliasing, integer division, pool vs new). Output must be deterministic.
 - `c`: the user’s code must not be `public class BcTests`; tests run as class `BcTests` (java.util.* etc. imported).
+  Optional 7th item: `{jdk: N}` (needs Java 22+) or `{local: 'reason'}` (real threads, sockets: not runnable in the browser JVM).
   The starter must compile and **fail** the tests; the solution must pass. Both are checked by verify-java.
 - After writing a bank run `node tools/balance.mjs js/tests/<module>.js` (spreads answer positions).
 
