@@ -28,7 +28,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S09** · S · M15–M16 Streams & Optional, date/time/regex/i18n (14) · done 2026-12-18
 - [x] **S10** · O · M17–M18 Java 8 → 27 version by version, I/O & NIO (12) · done 2026-12-19
 - [x] **S11** · S · M19–M21 Serialization & formats, networking, threads & synchronization (16) · done 2026-12-19
-- [ ] **S12** · O · M22–M24 Java Memory Model, java.util.concurrent, executors & CompletableFuture (17)
+- [x] **S12** · O · M22–M24 Java Memory Model, java.util.concurrent, executors & CompletableFuture (17) · done 2026-12-19
 - [ ] **S13** · O · M25–M27 Virtual threads & structured concurrency, class loading & bytecode, memory & GC (17)
 - [ ] **S14** · O · M28–M29 JIT/profiling/troubleshooting, reflection/annotations/proxies/modules (13)
 - [ ] **S15** · O · M39–M40 Servlets & Jakarta EE, Spring Core & IoC (15)
