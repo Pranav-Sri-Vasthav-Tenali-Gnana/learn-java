@@ -317,21 +317,21 @@ export const MODULES = [
     ['cassandra-dynamodb', 'Cassandra Dynamodb', 'Partition keys, query-first modelling, Java drivers, polyglot persistence'] ] },
   { g: 'Spring', id: 'm39', t: 'Servlets & Jakarta EE', c: '#38bdf8', lv: 'Spring', d: 'Servlet API, Web Containers, Filters Listeners Sessions and more.', ls: [
     ['servlet-api', 'Servlet API', 'HttpServlet, request/response, lifecycle'],
-    ['web-containers', 'Web Containers', 'Tomcat/Jetty/Undertow, embedded vs WAR, thread-per-request model'],
-    ['filters-listeners-sessions', 'Filters Listeners Sessions', 'Filters, listeners, cookies, HttpSession'],
-    ['jakarta-ee-map', 'Jakarta Ee Map', 'Servlet, CDI, JAX-RS, JPA, Bean Validation, MicroProfile; javax → jakarta'],
-    ['server-side-rendering', 'Server Side Rendering', 'JSP and Thymeleaf basics, form handling'] ] },
+    ['web-containers', 'Web Containers & Threads', 'Tomcat/Jetty/Undertow, embedded vs WAR, thread-per-request model'],
+    ['filters-listeners-sessions', 'Filters, Listeners & Sessions', 'Filters, listeners, cookies, HttpSession'],
+    ['jakarta-ee-map', 'The Jakarta EE Map', 'Servlet, CDI, JAX-RS, JPA, Bean Validation, MicroProfile; javax → jakarta'],
+    ['server-side-rendering', 'Server-side Rendering', 'JSP and Thymeleaf basics, form handling'] ] },
   { g: 'Spring', id: 'm40', t: 'Spring Core & IoC', c: '#fb923c', lv: 'Spring', d: 'IoC DI, Application Context, Stereotypes Scanning and more.', ls: [
-    ['ioc-di', 'IoC DI', 'Inversion of control, DI types, why constructor injection'],
-    ['application-context', 'Application Context', 'BeanFactory vs ApplicationContext, bean definitions, startup sequence'],
-    ['stereotypes-scanning', 'Stereotypes Scanning', '@Component/@Service/@Repository/@Controller, component scanning'],
-    ['java-config', 'Java Config', '@Configuration, @Bean, full vs lite mode, @Import'],
-    ['autowiring-qualifiers', 'Autowiring Qualifiers', '@Autowired, @Qualifier, @Primary, collections of beans, Optional deps'],
+    ['ioc-di', 'IoC & Dependency Injection', 'Inversion of control, DI types, why constructor injection'],
+    ['application-context', 'The ApplicationContext', 'BeanFactory vs ApplicationContext, bean definitions, startup sequence'],
+    ['stereotypes-scanning', 'Stereotypes & Component Scanning', '@Component/@Service/@Repository/@Controller, component scanning'],
+    ['java-config', 'Java Configuration', '@Configuration, @Bean, full vs lite mode, @Import'],
+    ['autowiring-qualifiers', 'Autowiring & Qualifiers', '@Autowired, @Qualifier, @Primary, collections of beans, Optional deps'],
     ['bean-scopes', 'Bean Scopes', 'Singleton (default) vs prototype, request/session, scoped proxies, prototype-in-singleton problem'],
     ['bean-lifecycle', 'Bean Lifecycle', 'Instantiation → population → Aware → BPP → init → destroy; @PostConstruct/@PreDestroy'],
-    ['post-processors-events', 'Post Processors Events', 'BeanPostProcessor, BeanFactoryPostProcessor, ApplicationEvents'],
-    ['environment-profiles', 'Environment Profiles', 'Environment, @Value, property sources, profiles, SpEL'],
-    ['circular-deps-debugging', 'Circular Deps Debugging', 'Circular dependencies, conditions report, reading startup failures'] ] },
+    ['post-processors-events', 'Post-processors & Events', 'BeanPostProcessor, BeanFactoryPostProcessor, ApplicationEvents'],
+    ['environment-profiles', 'Environment, Profiles & SpEL', 'Environment, @Value, property sources, profiles, SpEL'],
+    ['circular-deps-debugging', 'Circular Dependencies & Debugging', 'Circular dependencies, conditions report, reading startup failures'] ] },
   { g: 'Spring', id: 'm41', t: 'Spring Boot', c: '#facc15', lv: 'Spring', d: 'Boot Basics, Auto Configuration, Externalized Config and more.', ls: [
     ['boot-basics', 'Boot Basics', 'Initializr, starters, @SpringBootApplication decomposed'],
     ['auto-configuration', 'Auto Configuration', 'How auto-config works (convention over configuration), @Conditional*, AutoConfiguration.imports, writing your own starter'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

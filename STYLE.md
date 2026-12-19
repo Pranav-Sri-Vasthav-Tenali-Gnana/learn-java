@@ -46,6 +46,9 @@
   `preview: true` compiles with `--enable-preview --release <installed JDK>`.
 - `local: 'reason'` when the code runs on Java ≤ 21 but the browser JVM (CheerpJ) misbehaves: deep recursion / StackOverflowError,
   exception messages (CheerpJ omits some, e.g. “/ by zero”), stack-trace line numbers, real parallelism or timing, files, sockets.
+- `lib: 'Spring Framework 7.1'` (block key, or in the options item of an `o`/`c` question): the code needs the jars in tools/.libs
+  (`node tools/libs.mjs` downloads the pinned versions). Verified like any other block, shown as “Needs …”, never run in the browser.
+  Full programs with their own imports; keep `c` tasks plain Java where possible so they run in the browser.
 - Non-Java blocks: `title: 'XML' | 'YAML' | 'PROPERTIES' | 'SHELL' | 'SQL'` (not run). `norun: true` for Java that is
   illustrative only (Spring apps, fragments needing libraries); it still needs to compile in spirit, but is not verified.
 - Full program = any top-level type; otherwise a **snippet**: statements wrapped in `public class Main { main }` with

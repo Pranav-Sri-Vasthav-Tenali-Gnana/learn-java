@@ -13,7 +13,8 @@ import { prepare, testsFile, PASS, norm } from '../js/jwrap.js';
 import { execFile, spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync, readdirSync, existsSync, openSync, closeSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, delimiter } from 'node:path';
+import { DIR as LIBS } from './libs.mjs';
 
 const args = process.argv.slice(2), PRINT = args.includes('--print'), want = args.filter(a => !a.startsWith('--'));
 const ADOPT = 'C:/Program Files/Eclipse Adoptium';
@@ -21,21 +22,26 @@ const jdks = {};
 if (existsSync(ADOPT)) for (const d of readdirSync(ADOPT)) { const m = /^jdk-(\d+)/.exec(d); if (m) jdks[+m[1]] = join(ADOPT, d, 'bin'); }
 const jdkFor = v => { const vs = Object.keys(jdks).map(Number).filter(x => x >= v).sort((a, b) => a - b); return vs.length ? { bin: jdks[vs[0]], feature: vs[0] } : null; };
 const root = mkdtempSync(join(tmpdir(), 'bcverify-'));
+// `lib: '…'` blocks and questions see every jar in tools/.libs (node tools/libs.mjs), are compiled with -parameters (as
+// Spring Boot's build plugins do) and run with java.util.logging switched off, so only the program's own output is compared.
+const jars = existsSync(LIBS) ? readdirSync(LIBS).filter(f => f.endsWith('.jar')).map(f => join(LIBS, f)) : [];
+const quiet = join(root, 'logging.properties'); writeFileSync(quiet, '.level = OFF\n');
 let n = 0;
 const sh = (cmd, a, opt) => new Promise(res => execFile(cmd, a, { timeout: 60000, ...opt }, (e, so, se) => res({ code: e ? (e.code ?? 1) : 0, out: so + se })));
 
 // Compile + run one program; returns { ok, out, compileErr } with stdout and stderr interleaved as a terminal shows them.
-async function exec(src, { jdk = 21, extra = [], main, stdin = '', preview = false, vm = [] } = {}) {
+async function exec(src, { jdk = 21, extra = [], main, stdin = '', preview = false, vm = [], lib } = {}) {
+  if (lib && !jars.length) return { skip: 'needs library jars: node tools/libs.mjs' };
   const J = jdkFor(jdk); if (!J) return { skip: `needs JDK ${jdk}` };
   const dir = join(root, String(n++)); mkdirSync(dir);
   const prep = prepare(src, extra);
   for (const f of prep.files) writeFileSync(join(dir, f.name), f.src);
   const rel = preview ? ['--enable-preview', '--release', String(J.feature)] : ['--release', String(jdk)];
-  const c = await sh(join(J.bin, 'javac'), ['-encoding', 'UTF-8', '-nowarn', '-Xlint:-options', ...rel, '-d', join(dir, 'out'), ...prep.files.map(f => join(dir, f.name))]);
+  const c = await sh(join(J.bin, 'javac'), ['-encoding', 'UTF-8', '-nowarn', '-Xlint:-options', ...(lib ? ['-parameters', '-proc:none', '-cp', jars.join(delimiter)] : []), ...rel, '-d', join(dir, 'out'), ...prep.files.map(f => join(dir, f.name))]);
   if (c.code) return { ok: false, compileErr: c.out };
   const of = join(dir, 'stdout.txt'), fd = openSync(of, 'w');
   const code = await new Promise(res => {
-    const p = spawn(join(J.bin, 'java'), [...(preview ? ['--enable-preview'] : []), ...vm, '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', join(dir, 'out'), main || prep.main], { stdio: ['pipe', fd, fd] });
+    const p = spawn(join(J.bin, 'java'), [...(preview ? ['--enable-preview'] : []), ...vm, ...(lib ? [`-Djava.util.logging.config.file=${quiet}`] : []), '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', [join(dir, 'out'), ...(lib ? jars : [])].join(delimiter), main || prep.main], { stdio: ['pipe', fd, fd] });
     const t = setTimeout(() => p.kill(), 20000);
     p.stdin.end(stdin); p.on('close', k => { clearTimeout(t); res(k); });
   });
@@ -66,7 +72,7 @@ for (const m of MODULES) {
       if (/^(JAVA)?$/i.test(c.title || 'JAVA') === false && !c.jdk) return; // XML, YAML, shell…: not runnable
       if (c.norun) return;
       tasks.push(async () => {
-        const r = await exec(c.src, { jdk: c.jdk || 21, stdin: c.stdin, preview: c.preview, vm: c.vm });
+        const r = await exec(c.src, { jdk: c.jdk || 21, stdin: c.stdin, preview: c.preview, vm: c.vm, lib: c.lib });
         const where = `${id} code${codes.length > 1 ? '#' + (k + 1) : ''}`;
         if (r.skip) { skipped++; return console.log(where, 'skipped:', r.skip); }
         checked++;
@@ -79,7 +85,7 @@ for (const m of MODULES) {
     (T[id] || []).forEach((q, i) => {
       const where = `${id} Q${i + 1}`;
       if (q[0] === 'o') tasks.push(async () => {
-        const r = await exec(q[1], { jdk: q[5]?.jdk || 21, preview: q[5]?.preview, vm: q[5]?.vm });
+        const r = await exec(q[1], { jdk: q[5]?.jdk || 21, preview: q[5]?.preview, vm: q[5]?.vm, lib: q[5]?.lib });
         if (r.skip) { skipped++; return; }
         checked++;
         if (r.compileErr) return fail(where, 'COMPILE ERROR\n' + r.compileErr.trim().split('\n').slice(0, 4).join('\n'));
@@ -89,12 +95,12 @@ for (const m of MODULES) {
       if (q[0] === 'c') tasks.push(async () => {
         const t = testsFile(q[4]);
         const cj = q[6]?.jdk || 21;
-        const good = await exec(q[5], { extra: [t], main: 'BcTests', jdk: cj, preview: q[6]?.preview, vm: q[6]?.vm });
+        const good = await exec(q[5], { extra: [t], main: 'BcTests', jdk: cj, preview: q[6]?.preview, vm: q[6]?.vm, lib: q[6]?.lib });
         if (good.skip) { skipped++; return; }
         checked++;
         if (good.compileErr) return fail(where, 'solution COMPILE ERROR\n' + good.compileErr.trim().split('\n').slice(0, 4).join('\n'));
         if (!PASS.test(good.out)) return fail(where, 'solution FAILS its tests:', good.out.trim().split('\n').slice(0, 4).join(' | '));
-        const st = await exec(q[3], { extra: [t], main: 'BcTests', jdk: cj, preview: q[6]?.preview, vm: q[6]?.vm });
+        const st = await exec(q[3], { extra: [t], main: 'BcTests', jdk: cj, preview: q[6]?.preview, vm: q[6]?.vm, lib: q[6]?.lib });
         if (!st.compileErr && PASS.test(st.out)) fail(where, 'starter already passes the tests');
       });
     });

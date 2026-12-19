@@ -77,7 +77,7 @@ for (const m of MODULES) {
     const codes = [...(les.code ? [les.code] : []), ...(les.codes || [])];
     for (const [k, c] of codes.entries()) {
       const file = `${id}.${k}.json`;
-      if (!/^(JAVA)?$/i.test(c.title || 'JAVA') || c.norun || c.local || c.preview || c.noviz || (c.jdk || 21) > 25) { rmSync(join(OUT, file), { force: true }); continue; }
+      if (!/^(JAVA)?$/i.test(c.title || 'JAVA') || c.norun || c.local || c.lib || c.preview || c.noviz || (c.jdk || 21) > 25) { rmSync(join(OUT, file), { force: true }); continue; }
       const res = await traceOne(c.src, { jdk: c.jdk || 21, stdin: c.stdin });
       const where = `${id} code${codes.length > 1 ? '#' + (k + 1) : ''}`;
       if (res.err) { fail(where, res.err); continue; }
