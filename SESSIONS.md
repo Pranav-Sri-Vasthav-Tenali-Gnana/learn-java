@@ -31,7 +31,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S12** · O · M22–M24 Java Memory Model, java.util.concurrent, executors & CompletableFuture (17) · done 2026-12-19
 - [x] **S13** · O · M25–M27 Virtual threads & structured concurrency, class loading & bytecode, memory & GC (17) · done 2026-12-19
 - [x] **S14** · O · M28–M29 JIT/profiling/troubleshooting, reflection/annotations/proxies/modules (13) · done 2026-12-19
-- [ ] **S15** · O · M39–M40 Servlets & Jakarta EE, Spring Core & IoC (15)
+- [x] **S15** · O · M39–M40 Servlets & Jakarta EE, Spring Core & IoC (15) · done 2026-12-19
 - [ ] **S16** · O · M41 + M42 lessons 1–7 Spring Boot, Spring MVC part 1 (14)
 - [ ] **S17** · O · M42 lessons 8–14 + M43 Spring MVC part 2, Spring Data & transactions (16)
 - [ ] **S18** · O · M44 Spring Security & identity (11)
