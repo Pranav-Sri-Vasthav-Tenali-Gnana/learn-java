@@ -191,7 +191,7 @@ export const MODULES = [
     ['class-loading', 'Class Loading', 'Loading, linking, initialization, lazy init, NoClassDefFoundError vs ClassNotFoundException'],
     ['classloader-hierarchy', 'Classloader Hierarchy', 'Bootstrap/platform/app, delegation, custom & isolating classloaders'],
     ['class-file-api-cds', 'Class-File API, CDS & AOT Cache', 'Class-File API (24), CDS, AOT cache (24–25)'] ] },
-  { g: 'JVM Internals & Performance', id: 'm27', t: 'Memory & Garbage Collection', c: '#f472b6', lv: 'Advanced', d: 'Runtime Areas, Object Layout, Allocation and more.', ls: [
+  { g: 'JVM Internals & Performance', id: 'm27', t: 'Memory & Garbage Collection', c: '#f472b6', lv: 'Advanced', d: 'Where your objects live, what they cost, how they are released, and how to choose, read and tune a garbage collector.', ls: [
     ['runtime-areas', 'Runtime Areas', 'Heap, stacks, metaspace, PC register, native stacks, code cache'],
     ['object-layout', 'Object Layout', 'Headers, compressed oops, compact object headers (25, default 27), JOL'],
     ['allocation', 'Allocation', 'TLABs, escape analysis, scalar replacement'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
