@@ -199,21 +199,21 @@ export const MODULES = [
     ['gc-fundamentals', 'GC Fundamentals', 'Mark/sweep/compact, generations, stop-the-world, safepoints'],
     ['gc-collectors', 'GC Collectors', 'Serial, Parallel, G1, ZGC (generational), Shenandoah, Epsilon; choosing one'],
     ['gc-tuning-logs', 'GC Tuning & Logs', '-Xlog:gc, heap sizing, container-aware flags, pause vs throughput'] ] },
-  { g: 'JVM Internals & Performance', id: 'm28', t: 'JIT, Profiling & Troubleshooting', c: '#60a5fa', lv: 'Advanced', d: 'JIT Tiered, JMH Benchmarking, JFR Jmc Profiling and more.', ls: [
-    ['jit-tiered', 'JIT Tiered', 'Interpreter, C1/C2, tiered compilation, inlining, deoptimization'],
-    ['jmh-benchmarking', 'JMH Benchmarking', 'JMH, benchmark pitfalls'],
-    ['jfr-jmc-profiling', 'JFR Jmc Profiling', 'JFR, JMC, async-profiler, VisualVM, JConsole, jcmd'],
-    ['memory-leaks', 'Memory Leaks', 'Leak patterns, heap dumps, MAT, OOM investigation'],
-    ['thread-dumps-cpu', 'Thread Dumps CPU', 'Thread dumps, high CPU, lock contention diagnosis'],
-    ['graalvm-native', 'Graalvm Native', 'GraalVM native image, CRaC, startup/footprint trade-offs'] ] },
-  { g: 'JVM Internals & Performance', id: 'm29', t: 'Reflection, Annotations, Proxies & Modules', c: '#a78bfa', lv: 'Advanced', d: 'Reflection, Annotations, Annotation Processing and more.', ls: [
+  { g: 'JVM Internals & Performance', id: 'm28', t: 'JIT, Profiling & Troubleshooting', c: '#60a5fa', lv: 'Advanced', d: 'Why Java becomes fast, how to measure it honestly, and how to find out what a running JVM is doing when it is slow, leaking or stuck.', ls: [
+    ['jit-tiered', 'JIT & Tiered Compilation', 'Interpreter, C1/C2, tiered compilation, inlining, deoptimization'],
+    ['jmh-benchmarking', 'Benchmarking with JMH', 'JMH, benchmark pitfalls'],
+    ['jfr-jmc-profiling', 'Profiling: JFR, JMC & Flame Graphs', 'JFR, JMC, async-profiler, VisualVM, JConsole, jcmd'],
+    ['memory-leaks', 'Memory Leaks & Heap Dumps', 'Leak patterns, heap dumps, MAT, OOM investigation'],
+    ['thread-dumps-cpu', 'Thread Dumps & High CPU', 'Thread dumps, high CPU, lock contention diagnosis'],
+    ['graalvm-native', 'GraalVM Native Image & Fast Start-up', 'GraalVM native image, CRaC, startup/footprint trade-offs'] ] },
+  { g: 'JVM Internals & Performance', id: 'm29', t: 'Reflection, Annotations, Proxies & Modules', c: '#a78bfa', lv: 'Advanced', d: 'How Spring, Hibernate, Lombok and Mockito work inside: code that inspects, generates, wraps and isolates other code.', ls: [
     ['reflection', 'Reflection', 'Class, Field, Method, Constructor, setAccessible, performance'],
-    ['annotations', 'Annotations', 'Retention, targets, repeatable, custom annotations, meta-annotations'],
-    ['annotation-processing', 'Annotation Processing', 'Processors, code generation (how Lombok/MapStruct work)'],
+    ['annotations', 'Annotations in Depth', 'Retention, targets, repeatable, custom annotations, meta-annotations'],
+    ['annotation-processing', 'Annotation Processing & Code Generation', 'Processors, code generation (how Lombok/MapStruct work)'],
     ['dynamic-proxies', 'Dynamic Proxies', 'java.lang.reflect.Proxy, InvocationHandler, CGLIB/ByteBuddy, proxy limitations'],
-    ['method-handles', 'Method Handles', 'MethodHandles, VarHandles, ServiceLoader'],
-    ['jpms-modules', 'Jpms Modules', 'module-info, requires/exports/opens, --add-opens, jlink'],
-    ['agents-ffm', 'Agents FFM', 'Java agents & instrumentation, FFM API (22) vs JNI'] ] },
+    ['method-handles', 'MethodHandles, VarHandles & ServiceLoader', 'MethodHandles, VarHandles, ServiceLoader'],
+    ['jpms-modules', 'The Module System (JPMS)', 'module-info, requires/exports/opens, --add-opens, jlink'],
+    ['agents-ffm', 'Java Agents & the FFM API', 'Java agents & instrumentation, FFM API (22) vs JNI'] ] },
   { g: 'Engineering Practice', id: 'm30', t: 'Build Tools & Dependencies', c: '#34d399', lv: 'Practice', d: 'Maven Basics, Maven Dependencies, Maven Advanced and more.', ls: [
     ['maven-basics', 'Maven Basics', 'POM, coordinates, lifecycle, phases vs goals, mvn clean install'],
     ['maven-dependencies', 'Maven Dependencies', 'Scopes, transitive deps, exclusions, conflicts, BOMs, dependencyManagement'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
