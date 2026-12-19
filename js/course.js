@@ -165,19 +165,19 @@ export const MODULES = [
     ['safe-publication', 'Safe Publication', 'final-field semantics, immutability, double-checked locking done right'],
     ['atomics-cas', 'Atomics & CAS', 'AtomicInteger/Long/Reference, CAS loops, ABA, LongAdder'],
     ['varhandles-false-sharing', 'VarHandles & False Sharing', 'VarHandle access modes, false sharing, @Contended'] ] },
-  { g: 'Concurrency', id: 'm23', t: 'java.util.concurrent', c: '#c084fc', lv: 'Advanced', d: 'Locks, Read Write Stamped, Synchronizers and more.', ls: [
+  { g: 'Concurrency', id: 'm23', t: 'java.util.concurrent', c: '#c084fc', lv: 'Advanced', d: 'Explicit locks, synchronizers, ConcurrentHashMap and blocking queues.', ls: [
     ['locks', 'Locks', 'ReentrantLock, fairness, tryLock, Condition'],
-    ['read-write-stamped', 'Read Write Stamped', 'ReadWriteLock, StampedLock optimistic reads'],
+    ['read-write-stamped', 'Read-Write Locks & StampedLock', 'ReadWriteLock, StampedLock optimistic reads'],
     ['synchronizers', 'Synchronizers', 'Semaphore, CountDownLatch, CyclicBarrier, Phaser, Exchanger'],
-    ['concurrent-hashmap', 'Concurrent Hashmap', 'CHM internals (Java 7 segments vs 8 CAS + bins), compute atomics'],
+    ['concurrent-hashmap', 'ConcurrentHashMap', 'CHM internals (Java 7 segments vs 8 CAS + bins), compute atomics'],
     ['concurrent-collections', 'Concurrent Collections', 'CopyOnWrite*, ConcurrentSkipListMap, ConcurrentLinkedQueue'],
     ['blocking-queues', 'Blocking Queues', 'ArrayBlockingQueue, LinkedBlockingQueue, SynchronousQueue, DelayQueue, TransferQueue'] ] },
-  { g: 'Concurrency', id: 'm24', t: 'Executors & Asynchronous Java', c: '#4ade80', lv: 'Advanced', d: 'Executor Service, Thread Pool Executor, Scheduled Executors and more.', ls: [
-    ['executor-service', 'Executor Service', 'Executors, shutdown, invokeAll/Any, Future, Callable'],
-    ['thread-pool-executor', 'Thread Pool Executor', 'Core/max size, queues, rejection policies, sizing formulas'],
+  { g: 'Concurrency', id: 'm24', t: 'Executors & Asynchronous Java', c: '#4ade80', lv: 'Advanced', d: 'Thread pools, scheduling, fork/join, CompletableFuture and Amdahl’s law.', ls: [
+    ['executor-service', 'ExecutorService', 'Executors, shutdown, invokeAll/Any, Future, Callable'],
+    ['thread-pool-executor', 'ThreadPoolExecutor', 'Core/max size, queues, rejection policies, sizing formulas'],
     ['scheduled-executors', 'Scheduled Executors', 'Fixed rate vs fixed delay, timers'],
-    ['fork-join', 'Fork Join', 'Work stealing, RecursiveTask, common pool; ForkJoin vs ExecutorService vs CountDownLatch'],
-    ['completable-future', 'Completable Future', 'thenApply/Compose/Combine, allOf/anyOf, exception handling, timeouts, custom executors'],
+    ['fork-join', 'Fork/Join', 'Work stealing, RecursiveTask, common pool; ForkJoin vs ExecutorService vs CountDownLatch'],
+    ['completable-future', 'CompletableFuture', 'thenApply/Compose/Combine, allOf/anyOf, exception handling, timeouts, custom executors'],
     ['concurrency-vs-parallelism', 'Concurrency vs Parallelism', 'Concurrency vs parallelism, Amdahl’s law'] ] },
   { g: 'Concurrency', id: 'm25', t: 'Virtual Threads & Structured Concurrency', c: '#f59e0b', lv: 'Advanced', d: 'Virtual Threads, Pinning, Structured Concurrency and more.', ls: [
     ['virtual-threads', 'Virtual Threads', 'Loom, carriers, continuations, creating virtual threads (21)'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
