@@ -2,7 +2,7 @@
 
 Static site, no build step, same family/engine as Dunder (learn-python) and Fanout (learn-system-design).
 Syllabus: `SYLLABUS.md` (Parts A–O, 65 modules, ~450 lessons, 7 guided projects).
-Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08–M09 complete (14 lessons, READY) 2026-12-18 (S06). M10–M12 complete (17 lessons, READY) 2026-12-18 (S07). M13–M14 complete (12 lessons, READY) 2026-12-18 (S08). M15–M16 complete (14 lessons, READY) 2026-12-18 (S09). M17–M18 complete (12 lessons, READY) 2026-12-19 (S10). Work queue: `SESSIONS.md` (S01–S37, run in order).
+Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08–M09 complete (14 lessons, READY) 2026-12-18 (S06). M10–M12 complete (17 lessons, READY) 2026-12-18 (S07). M13–M14 complete (12 lessons, READY) 2026-12-18 (S08). M15–M16 complete (14 lessons, READY) 2026-12-18 (S09). M17–M18 complete (12 lessons, READY) 2026-12-19 (S10). M19–M20 complete (10 lessons, READY) 2026-12-19 (S11 partial; M21 open). Work queue: `SESSIONS.md` (S01–S37, run in order).
 
 ## Session routine (every session follows this; it is how tokens stay low)
 1. **Read only**: this file, `SESSIONS.md`, `STYLE.md` (once S01 has written it) and the `SYLLABUS.md` lines for your modules.
@@ -114,3 +114,9 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 - Probe claims about JVM flags and versions on the installed JDKs before writing them down.
 - A Bash command that carries whole banks is refused as too long on Windows: create lesson and bank fragments with the Write tool.
 - File-touching programs: print paths with `/` only, use temp directories and delete them; java.io, java.nio and java.util.zip need qualifying in snippets.
+- Serialization filters also see collection internals: ArrayList asks about Object[], HashMap about Map.Entry[]; allow them in allow-list examples.
+- Never close a Selector from another thread (ConcurrentModificationException): volatile flag + wakeup(), and let the loop close everything.
+- Network programs in banks: bind 127.0.0.1 port 0, give a backlog (200) when many clients connect at once, and leave wide margins in timeout questions (1 s against 4 s).
+- With try-with-resources the resource closes before the catch block runs: a client may print before a server message in that catch. Print before throwing to keep output stable.
+- Version facts probed in S11: HttpRequest timeout covers the body since 26; HttpServer contexts match whole path segments since 27 (25/26: text prefix); PEMEncoder is still preview in 27.
+- Long banks: write one fragment file per lesson (lesson, bank), join them with a small script into js/lessons and js/tests, and fill `out` from real output.
