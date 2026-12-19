@@ -2,7 +2,7 @@
 
 Static site, no build step, same family/engine as Dunder (learn-python) and Fanout (learn-system-design).
 Syllabus: `SYLLABUS.md` (Parts A–O, 65 modules, ~450 lessons, 7 guided projects).
-Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08–M09 complete (14 lessons, READY) 2026-12-18 (S06). M10–M12 complete (17 lessons, READY) 2026-12-18 (S07). M13–M14 complete (12 lessons, READY) 2026-12-18 (S08). M15–M16 complete (14 lessons, READY) 2026-12-18 (S09). Work queue: `SESSIONS.md` (S01–S37, run in order).
+Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 455 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08–M09 complete (14 lessons, READY) 2026-12-18 (S06). M10–M12 complete (17 lessons, READY) 2026-12-18 (S07). M13–M14 complete (12 lessons, READY) 2026-12-18 (S08). M15–M16 complete (14 lessons, READY) 2026-12-18 (S09). M17–M18 complete (12 lessons, READY) 2026-12-19 (S10). Work queue: `SESSIONS.md` (S01–S37, run in order).
 
 ## Session routine (every session follows this; it is how tokens stay low)
 1. **Read only**: this file, `SESSIONS.md`, `STYLE.md` (once S01 has written it) and the `SYLLABUS.md` lines for your modules.
@@ -80,7 +80,7 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 ## Gotchas inherited from the family (and found while building)
 - CheerpJ quirks: a stack overflow is not a catchable `StackOverflowError` (the program dies with an ArithmeticException);
   some exception messages are missing (`/ by zero`); stack traces say `Unknown Source`. Mark such code `local: '…'`.
-- verify-java compiles with `--release N` on Temurin 25 (and 26/27 once installed); JDK found under `C:/Program Files/Eclipse Adoptium`.
+- verify-java compiles with `--release N` on Temurin 25, 26 or 27 (all installed since S10; the lowest JDK ≥ `jdk` is used); JDK found under `C:/Program Files/Eclipse Adoptium`.
 - Sign-in: index.html loads js/gate.js → app.js. js/gate.json is committed (ciphertext). Re-lock only this site with
   `node tools/lock-sites.mjs learn-java` from ../interview-prep (no args re-locks every course).
 - Tracer: traces use JDK 25 regardless of `jdk`; blocks with `local`, `norun`, `preview`, `noviz` or jdk > 25 are skipped. Add `noviz: true` for
@@ -108,3 +108,9 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 - tools/balance.mjs only moves single-line m-answers; spread o-answers by hand while writing (aim for some at 2 and 3).
 - Snippets and tests now also import java.time.*, java.time.format.*, java.time.temporal.*, java.util.regex.*, java.text.* (S09, appended to the third import line of jwrap IMPORTS so line offsets and old traces stay valid; all 1628 older programs re-verified). java.nio.charset is not imported: qualify it.
 - DecimalFormat/NumberFormat cannot do Indian lakh grouping (en-IN prints 1,234,567); JDK 25 accepts unbounded lookbehind (?<=\d+). Lessons that print locale-dependent text get local: so the browser (CheerpJ, other CLDR) is not trusted for them.
+- trace.mjs is pinned to JDK 25 even though 26/27 are installed; keep it so old traces stay reproducible (S10).
+- verify-java merges stderr into the output: code that triggers JVM warnings cannot be verified; show the warning in text instead.
+- o-questions that declare a type or their own `main` must be full programs; `println(x.transform(...))` is ambiguous, assign to a variable first.
+- Probe claims about JVM flags and versions on the installed JDKs before writing them down.
+- A Bash command that carries whole banks is refused as too long on Windows: create lesson and bank fragments with the Write tool.
+- File-touching programs: print paths with `/` only, use temp directories and delete them; java.io, java.nio and java.util.zip need qualifying in snippets.
