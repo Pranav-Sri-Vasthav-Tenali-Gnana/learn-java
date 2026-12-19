@@ -21,7 +21,7 @@ const doPresets = !want.length || args.includes('--presets');
 const ADOPT = 'C:/Program Files/Eclipse Adoptium';
 const jdks = {};
 if (existsSync(ADOPT)) for (const d of readdirSync(ADOPT)) { const m = /^jdk-(\d+)/.exec(d); if (m) jdks[+m[1]] = join(ADOPT, d, 'bin'); }
-const top = Math.max(...Object.keys(jdks).map(Number));
+const top = jdks[25] ? 25 : Math.max(...Object.keys(jdks).map(Number));
 if (!isFinite(top) || top < 25) { console.log('trace: needs JDK 25+ under', ADOPT); process.exit(1); }
 const BIN = jdks[top];
 const tmp = mkdtempSync(join(tmpdir(), 'bctrace-'));

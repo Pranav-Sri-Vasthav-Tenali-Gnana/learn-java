@@ -126,20 +126,20 @@ export const MODULES = [
     ['formatting-parsing', 'Formatting & Parsing', 'DateTimeFormatter, NumberFormat, MessageFormat'],
     ['regex', 'Regular Expressions', 'Pattern/Matcher, groups, named groups, lookarounds, catastrophic backtracking'],
     ['i18n', 'Locales, Unicode & Charsets', 'Locale, ResourceBundle, collation, UTF-8 by default (18)'] ] },
-  { g: 'Functional & Modern Java', id: 'm17', t: 'Java Version by Version', c: '#a78bfa', lv: 'Core', d: 'Java 8, Java 9 11, Java 12 17 and more.', ls: [
+  { g: 'Functional & Modern Java', id: 'm17', t: 'Java Version by Version', c: '#a78bfa', lv: 'Core', d: 'What every release from 8 to 27 added, removed and previewed, and how to migrate between LTS versions.', ls: [
     ['java-8', 'Java 8', 'Lambdas, streams, Optional, java.time, default methods, CompletableFuture, Nashorn, PermGen → Metaspace'],
-    ['java-9-11', 'Java 9 11', 'JPMS, JShell, factories, private interface methods, var, HttpClient, String API, ZGC/Epsilon, removed Java EE modules'],
-    ['java-12-17', 'Java 12 17', 'Switch expressions, text blocks, records, sealed, pattern instanceof, helpful NPE, strong encapsulation'],
-    ['java-18-21', 'Java 18 21', 'UTF-8 default, simple web server, virtual threads, record & switch patterns, sequenced collections, generational ZGC'],
-    ['java-22-25', 'Java 22 25', 'Unnamed variables, FFM API, stream gatherers, class-file API, flexible constructor bodies, module imports, compact source files, scoped values, AOT cache, compact object headers, Shenandoah generational'],
-    ['java-26-27', 'Java 26 27', '26: HTTP/3 client, lazy constants (preview), applet API removal, G1 throughput … 27: G1 default everywhere (JEP 523), compact headers default (534), post-quantum TLS (527), JFR redaction (536), still-preview features'],
-    ['migration-guide', 'Migration Guide', '8 → 11 → 17 → 21 → 25 migration: javax → jakarta, removed APIs, jdeps, OpenRewrite, preview policy'] ] },
-  { g: 'I/O, Data Formats & Networking', id: 'm18', t: 'I/O & NIO', c: '#34d399', lv: 'Core', d: 'I/O Streams, Files Paths, NIO Channels Buffers and more.', ls: [
+    ['java-9-11', 'Java 9 → 11', 'JPMS, JShell, factories, private interface methods, var, HttpClient, String API, ZGC/Epsilon, removed Java EE modules'],
+    ['java-12-17', 'Java 12 → 17', 'Switch expressions, text blocks, records, sealed, pattern instanceof, helpful NPE, strong encapsulation'],
+    ['java-18-21', 'Java 18 → 21', 'UTF-8 default, simple web server, virtual threads, record & switch patterns, sequenced collections, generational ZGC'],
+    ['java-22-25', 'Java 22 → 25', 'Unnamed variables, FFM API, stream gatherers, class-file API, flexible constructor bodies, module imports, compact source files, scoped values, AOT cache, compact object headers, Shenandoah generational'],
+    ['java-26-27', 'Java 26 & 27', '26: HTTP/3 client, lazy constants (preview), applet API removal, G1 throughput … 27: G1 default everywhere (JEP 523), compact headers default (534), post-quantum TLS (527), JFR redaction (536), still-preview features'],
+    ['migration-guide', 'Migration Guide: 8 → 25', '8 → 11 → 17 → 21 → 25 migration: javax → jakarta, removed APIs, jdeps, OpenRewrite, preview policy'] ] },
+  { g: 'I/O, Data Formats & Networking', id: 'm18', t: 'I/O & NIO', c: '#34d399', lv: 'Core', d: 'Streams and readers, the Files API, buffers and channels, archives, and processing large files safely.', ls: [
     ['io-streams', 'I/O Streams', 'Byte vs character streams, decorators, buffering'],
-    ['files-paths', 'Files Paths', 'Path, Files (readString 11, lines, walk, find), attributes'],
-    ['nio-channels-buffers', 'NIO Channels Buffers', 'ByteBuffer, channels, direct buffers, memory-mapped files'],
-    ['watch-zip-temp', 'Watch Zip Temp', 'WatchService, zip/jar streams, temp files, resource cleanup'],
-    ['file-import-export', 'File Import Export', 'Large-file streaming, CSV import/export utility'] ] },
+    ['files-paths', 'Files & Paths', 'Path, Files (readString 11, lines, walk, find), attributes'],
+    ['nio-channels-buffers', 'NIO: Buffers, Channels & Mapped Files', 'ByteBuffer, channels, direct buffers, memory-mapped files'],
+    ['watch-zip-temp', 'Zip, Temp Files & WatchService', 'WatchService, zip/jar streams, temp files, resource cleanup'],
+    ['file-import-export', 'Large Files & CSV Import/Export', 'Large-file streaming, CSV import/export utility'] ] },
   { g: 'I/O, Data Formats & Networking', id: 'm19', t: 'Serialization & Data Formats', c: '#f87171', lv: 'Core', d: 'Java Serialization, Serialization Security, JSON Jackson and more.', ls: [
     ['java-serialization', 'Java Serialization', 'Serializable, serialVersionUID, transient, Externalizable, custom readObject'],
     ['serialization-security', 'Serialization Security', 'Deserialization attacks, filters (9/17), why records serialize safely'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
