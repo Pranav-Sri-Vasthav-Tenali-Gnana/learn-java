@@ -179,7 +179,7 @@ export const MODULES = [
     ['fork-join', 'Fork/Join', 'Work stealing, RecursiveTask, common pool; ForkJoin vs ExecutorService vs CountDownLatch'],
     ['completable-future', 'CompletableFuture', 'thenApply/Compose/Combine, allOf/anyOf, exception handling, timeouts, custom executors'],
     ['concurrency-vs-parallelism', 'Concurrency vs Parallelism', 'Concurrency vs parallelism, Amdahl’s law'] ] },
-  { g: 'Concurrency', id: 'm25', t: 'Virtual Threads & Structured Concurrency', c: '#f59e0b', lv: 'Advanced', d: 'Virtual Threads, Pinning, Structured Concurrency and more.', ls: [
+  { g: 'Concurrency', id: 'm25', t: 'Virtual Threads & Structured Concurrency', c: '#f59e0b', lv: 'Advanced', d: 'Virtual threads, pinning, structured concurrency, scoped values and testing concurrent code.', ls: [
     ['virtual-threads', 'Virtual Threads', 'Loom, carriers, continuations, creating virtual threads (21)'],
     ['pinning', 'Pinning', 'Pinning, synchronized fix in 24 (JEP 491), blocking I/O, thread-locals at scale'],
     ['structured-concurrency', 'Structured Concurrency', 'StructuredTaskScope (preview → 27), joiners, cancellation'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

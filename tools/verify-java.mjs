@@ -79,7 +79,7 @@ for (const m of MODULES) {
     (T[id] || []).forEach((q, i) => {
       const where = `${id} Q${i + 1}`;
       if (q[0] === 'o') tasks.push(async () => {
-        const r = await exec(q[1], { jdk: q[5]?.jdk || 21 });
+        const r = await exec(q[1], { jdk: q[5]?.jdk || 21, preview: q[5]?.preview });
         if (r.skip) { skipped++; return; }
         checked++;
         if (r.compileErr) return fail(where, 'COMPILE ERROR\n' + r.compileErr.trim().split('\n').slice(0, 4).join('\n'));
@@ -89,12 +89,12 @@ for (const m of MODULES) {
       if (q[0] === 'c') tasks.push(async () => {
         const t = testsFile(q[4]);
         const cj = q[6]?.jdk || 21;
-        const good = await exec(q[5], { extra: [t], main: 'BcTests', jdk: cj });
+        const good = await exec(q[5], { extra: [t], main: 'BcTests', jdk: cj, preview: q[6]?.preview });
         if (good.skip) { skipped++; return; }
         checked++;
         if (good.compileErr) return fail(where, 'solution COMPILE ERROR\n' + good.compileErr.trim().split('\n').slice(0, 4).join('\n'));
         if (!PASS.test(good.out)) return fail(where, 'solution FAILS its tests:', good.out.trim().split('\n').slice(0, 4).join(' | '));
-        const st = await exec(q[3], { extra: [t], main: 'BcTests', jdk: cj });
+        const st = await exec(q[3], { extra: [t], main: 'BcTests', jdk: cj, preview: q[6]?.preview });
         if (!st.compileErr && PASS.test(st.out)) fail(where, 'starter already passes the tests');
       });
     });
