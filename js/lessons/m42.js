@@ -1853,4 +1853,2002 @@ IllegalStateException -> Problem[status=500, title=unhandled]` },
   ],
   cheat: ['@RestControllerAdvice extends ResponseEntityExceptionHandler.', 'ProblemDetail: type, title, status, detail, instance + own fields.', 'Clients branch on type.', 'Catch-all: errorId outside, stack trace in the log.', 'Closest type within a class; @Order between advices; controller first.', 'Not seen: filters, security, @Async, committed responses.', 'Log once, level by status.', 'Cause always passed on.'],
 }),
+
+'pagination-sorting': lesson({
+  min: 23,
+  learn: ['Accept page, size and sort safely with `Pageable`', 'Choose between `Page`, `Slice` and `Window`', 'Explain why a deep OFFSET is slow and shows rows twice', 'Build keyset pagination with a tie-breaker and an opaque cursor', 'Return a stable JSON form instead of `PageImpl`', 'Avoid the sort, limit and fetch-join traps'],
+  met: ['Request', 'SQL', 'Cost'],
+  boxes: [['client', 'Client', 'globe', '?page=2&size=20&sort=…'], ['ctl', 'Controller', 'route', 'Pageable, limits, allow-list'], ['repo', 'Repository', 'layers', 'Page · Slice · Window'], ['db', 'Database', 'db', 'ORDER BY … LIMIT']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'ROWS', c: ['—'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: '`findAll()` works until the table has two million rows',
+      p: ['During development `GET /products` returns twelve products. In production it returns all of them: two million rows travel from the database into the heap, become two million entities, then two million DTOs, then 600 MB of JSON. The garbage collector runs hot, the client gives up after 30 seconds, and three impatient users are enough to bring the service down.',
+        'Every list that can grow needs an **upper limit from the first day**, because adding one later breaks all clients that rely on getting everything. Then three questions follow. How does the client ask for the next part? In what order are the rows? And what does the client need to know about the rest: a total, only “there is more”, or nothing?'],
+      c: ['key', 'No list endpoint without a limit that the server enforces.'], bad: ['db', 'ctl'], on: ['client'], f: [['client', 'ctl', 'good', 'GET /products'], ['db', 'ctl', 'bad', '2 000 000 rows']], o: { mem: { c: ['row 1', 'row 2', '…', 'row 2 000 000'], hl: [3] } }, note: 'List<Product> all() { return repo.findAll(); }   ✗', m: ['everything', 'SELECT *', '600 MB'], hub: [['rest', 'pagination']] },
+    { tag: 'CONCEPT', n: 'Pageable', h: 'Three parameters become one object',
+      p: ['Spring Data brings an argument resolver that turns `?page=1&size=20&sort=cents,desc&sort=id` into a `Pageable`. Pages count **from 0**. `sort` may occur several times, each with its own direction. `@PageableDefault(size = 20, sort = "id")` sets what applies if the client says nothing. Boot registers the resolver by itself as soon as Spring Data is on the class path.',
+        'A `Pageable` is only a description: page number, size, `Sort`. `getOffset()` multiplies number and size, so page 8 with size 5 means offset 40. `PageRequest.of(1, 20, Sort.by("id"))` creates one by hand, for example in tests. It is immutable: `next()`, `previousOrFirst()` and `withPage(0)` return new objects.'],
+      c: ['key', 'page=0 is the first page; offset = page × size.'], on: ['client', 'ctl'], f: [['client', 'ctl', 'good', 'page=1&size=2']], o: { mem: { c: ['page 1', 'size 2', 'sort cents DESC, id ASC', 'offset 2'], hl: [3] } }, note: 'PagedModel<ProductView> list(@PageableDefault(size = 3, sort = "id") Pageable page)', m: ['page=1&size=2', 'OFFSET 2 LIMIT 2', '2 rows'] },
+    { tag: 'PROBLEM', n: 'Trust nobody', h: 'size=1000000 and sort=supplierNote',
+      p: ['The output of the first program shows how good-natured the resolver is. A negative page becomes 0, `size=abc` becomes the default, and a size above the maximum is silently **cut**. This maximum is **2000** by default; that is far too much for wide rows, so set `spring.data.web.pageable.max-page-size=100`.',
+        '`sort` is the more dangerous one. Every property of the entity is permitted, even nested ones such as `customer.address.city`, which add a join. Sorting by a column without an index makes the database sort the whole table for each request. And with `sort=passwordHash` an attacker can draw conclusions from the order about values that are never in the response. An unknown property ends in an exception and, without a handler, in a 500. So: a fixed **allow-list** of sortable fields, everything else is a 400.'],
+      c: ['warn', 'Limit the size, allow-list the sort fields.'], bad: ['client'], on: ['ctl'], f: [['client', 'ctl', 'bad', 'sort=supplierNote']], o: { mem: { c: ['id ✓', 'cents ✓', 'supplierNote ✗ 400', 'size 1 000 000 → 5'], hl: [2, 3] } }, note: 'if (!SORTABLE.contains(order.getProperty())) throw new ResponseStatusException(BAD_REQUEST, …);', m: ['size=1000000', 'LIMIT 5', 'capped'] },
+    { tag: 'THEORY', n: 'A total order', h: 'Without a unique last key, rows jump between pages',
+      p: ['SQL promises an order only for what stands in `ORDER BY`. If 500 products cost 999 cents, then `ORDER BY cents` says nothing about the order among those 500. The database may return them differently for page 1 and page 2, depending on the plan, parallel workers or the page cache. One product appears twice, another never. This happens in production and almost never in a test with ten rows.',
+        'The cure costs one word: append a **unique** column as the last sort key, usually the id. The controller does this if the client has not already sorted by id: `page.getSort().and(Sort.by("id"))`. Now any two rows have a fixed order. No `ORDER BY` at all is the same mistake in its strongest form.'],
+      c: ['key', 'The last sort key must be unique: ORDER BY cents DESC, id.'], on: ['ctl', 'db'], o: { mem: { c: ['999 #4', '999 #9', '999 #12', '1200 #3'], hl: [0, 1, 2] } }, note: 'ORDER BY cents            → ties in any order ✗      ORDER BY cents, id  ✓', m: ['sort=cents', 'ORDER BY cents, id', 'stable'] },
+    { tag: 'CONCEPT', n: 'Page or Slice', h: 'What does the total cost?',
+      p: ['`Page<T>` knows the total, so the repository sends a **second query**: `SELECT count(*) …` with the same conditions. On a large table with filters this count is often much more expensive than the ten rows themselves, since it has to visit every match. `Slice<T>` avoids it with a trick: it asks for **size + 1** rows. If the extra row arrives, there is a next page; it is cut off before the answer.',
+        'The second program counts the queries. Three pages with `Page` needed two counts, not three: on the last, incomplete page Spring Data can calculate the total from offset and number of rows. Three slices needed none. Infinite scrolling and “load more” need a `Slice`; only page numbers and “45 results” justify a `Page`.'],
+      c: ['key', 'Page = rows + count. Slice = one row more, no count.'], on: ['repo', 'db'], f: [['repo', 'db', 'good', 'LIMIT 11']], o: { mem: { c: ['1', '2', '…', '10', '11 → hasNext'], hl: [4] } }, note: 'Page<Product> findByShop(…, Pageable p)     Slice<Product> findByShop(…, Pageable p)', m: ['page 1', 'SELECT + COUNT', '2 queries'],
+      table: [['Return type', 'Queries', 'Knows', 'For'], ['List<T>', '1', 'nothing', 'internal batches'], ['Slice<T>', '1 (size + 1)', 'hasNext', 'load more'], ['Page<T>', '2', 'total, pages', 'tables with numbers'], ['Window<T>', '1', 'hasNext + position', 'keyset scrolling']] },
+    { tag: 'CONCEPT', n: 'The response', h: 'PagedModel instead of PageImpl', v: 'Spring Data 3.3',
+      p: ['If a controller returns `Page<T>` directly, Jackson serialises the class `PageImpl` with all its getters: `pageable`, `sort`, `first`, `last`, `numberOfElements`, `empty`. This form is an accident of the implementation, not a contract, and Spring Data logs a warning that it is not supported. An update of the library can change your public API.',
+        '`new PagedModel<>(page)` gives exactly two fields: `content` and `page` with `size`, `number`, `totalElements`, `totalPages`. In a Boot application `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` does this for all controllers. `page.map(ProductView::of)` converts the entities into DTOs and keeps the numbers. An own record `PageResponse<T>(List<T> items, String next)` is equally good; what counts is that **you** decide on the form.'],
+      c: ['tip', 'page.map(…) to DTOs, then PagedModel. Never return PageImpl.'], on: ['ctl', 'client'], f: [['ctl', 'client', 'good', '{content, page}']], o: { mem: { c: ['content: […]', 'size 3', 'number 0', 'totalElements 45', 'totalPages 15'], hl: [0] } }, note: 'return new PagedModel<>(repo.findAll(page).map(p -> new ProductView(…)));', m: ['GET', '2 queries', '{content, page}'] },
+    { tag: 'THEORY', n: 'OFFSET is work', h: 'Page 5000 reads everything before it',
+      p: ['`OFFSET 90000 LIMIT 20` sounds like a jump. It is none: the database walks through the index, reads 90 020 entries, and throws 90 000 of them away. An index does not help to jump, because a B-tree does not know how many entries lie to the left of a position. The third program counts it: **90 020** rows read for 20 results. The deeper the page, the slower.',
+        'People rarely look at page 5000, but programs do: an export that fetches page after page reads 1 + 2 + 3 + … pages, so the effort grows with the square of the table. Crawlers do the same. Measures: a maximum depth, for example 400 from offset 10 000 on, and keyset for everything that reads to the end.'],
+      c: ['warn', 'OFFSET n reads n rows and discards them.'], bad: ['db'], o: { mem: { c: ['1 … 90 000 read and discarded', '20 returned'], hl: [0] } }, note: 'offset 90000: 90020 rows read      keyset there: 21 rows read', m: ['page=4500', 'OFFSET 90000', '90 020 rows'], hub: [['sql', 'btree-indexes'], ['sql', 'query-tuning']] },
+    { tag: 'PROBLEM', n: 'Moving rows', h: 'While you read, others write',
+      p: ['Asha reads page 1 of the newest posts: 9, 8, 7. In this moment somebody publishes post 10. Asha loads page 2 with `OFFSET 3`. The list has moved down by one, so she gets 7 **again**, then 6 and 5. If a post is **deleted** instead, the list moves up and she misses one without any sign.',
+        'In a feed, duplicates are ugly. In an export they are wrong data: an invoice booked twice, a customer missing in the migration. No transaction helps here, since each page is a separate HTTP request. The mistake lies in the question itself: “skip three” refers to a list that no longer exists. Better is: “what comes after post 7?”'],
+      c: ['warn', 'Insert during reading → duplicate. Delete during reading → gap.'], bad: ['db', 'client'], o: { mem: { c: ['10 new', '9', '8', '7', '6', '5', '4'], hl: [0, 3] } }, note: 'offset page 1: [9, 8, 7]   + post 10   offset page 2: [7, 6, 5]  ← 7 again', m: ['page=1', 'OFFSET 3', '7 twice'] },
+    { tag: 'SOLUTION', n: 'Keyset', h: '“After the last one I saw”',
+      p: ['Keyset pagination (also: seek method, cursor pagination) remembers the **sort values of the last row** and asks for the rows behind it: `WHERE (created, id) < (?, ?) ORDER BY created DESC, id DESC LIMIT 21`. With an index on exactly these columns, the database goes straight to the position and reads 21 entries, on page 1 as well as on page 5000. New posts at the top do not matter.',
+        'Both columns belong in the condition. Only `created < ?` loses all further posts of the same minute; with `<=` you get them twice. The long form, if a database does not know row comparisons or uses no index for them: `created < ? OR (created = ? AND id < ?)`. In the program, page 2 is `[6, 5, 4]`, although post 10 arrived in between.'],
+      c: ['key', 'Same columns in WHERE, ORDER BY and index, the last one unique.'], on: ['repo', 'db'], f: [['repo', 'db', 'good', '(created, id) < (4, 7)']], o: { mem: { c: ['10', '9', '8', '7 ← cursor', '6', '5', '4'], hl: [4, 5, 6] } }, note: 'WHERE (created, id) < (:created, :id) ORDER BY created DESC, id DESC LIMIT 21', m: ['after=NDo3', 'index seek', '21 rows'] },
+    { tag: 'CONCEPT', n: 'The cursor', h: 'Opaque for the client, checked by the server',
+      p: ['The client receives `"next":"NDo3"` and sends it back unchanged. Behind it is only Base64 for `4:7`. The point is not secrecy but freedom: no client builds cursors itself, so tomorrow you can add a third column. Say in the documentation that the text is **opaque** and may become invalid.',
+        'But Base64 is no protection. The server must treat a cursor like any other input: a broken one is a 400, not a 500, and its content only goes into the query as a **parameter**. The tenant or the user id must never come from the cursor, otherwise someone edits it. If filters and sorting belong to it, put them in or a hash of them, because a cursor for “newest first” makes no sense with “cheapest first”. Whoever wants to exclude changes signs it with an HMAC.'],
+      c: ['tip', 'Cursor = encoded position. Authorisation always comes from the login.'], on: ['client', 'ctl'], f: [['ctl', 'client', 'good', 'next=NDo3'], ['client', 'ctl', 'good', 'after=NDo3']], o: { mem: { c: ['4:7', '→ Base64url', '→ NDo3'], hl: [2] } }, note: 'GET /posts?limit=20&after=NDo3   →   {"items":[…],"next":"Mjo0"}', m: ['after=NDo3', 'decode, check', 'bind as ?'] },
+    { tag: 'CONCEPT', n: 'In Spring Data', h: 'ScrollPosition and Window', v: 'Spring Data 3.1',
+      p: ['Spring Data can generate the keyset condition itself. The method takes a `ScrollPosition` and returns a `Window<T>`: `Window<Post> findFirst20ByAuthor(String author, ScrollPosition position, Sort sort)`. Start with `ScrollPosition.keyset()`; the next position is `window.positionAt(window.size() - 1)`. For internal processing `WindowIterator` runs over all windows like an ordinary iterator.',
+        'A `KeysetScrollPosition` holds a map with the sort values, from which you make the cursor for outside. Limits: the sort columns must be **not null**, since a comparison with NULL is never true, and the projection must contain them. With JdbcClient or jOOQ you write the condition by hand; that is four lines and often clearer.'],
+      c: ['tip', 'Window is for keyset what Slice is for OFFSET.'], on: ['repo'], o: { mem: { c: ['ScrollPosition.keyset()', 'Window 1', 'positionAt(19)', 'Window 2'], hl: [2] } }, note: 'Window<Post> w = repo.findFirst20ByAuthor("asha", ScrollPosition.keyset(), Sort.by("created", "id").descending());', m: ['position', 'generated WHERE', '1 query'] },
+    { tag: 'CASE', n: 'Fetch join', h: '“firstResult specified with collection fetch; applying in memory”',
+      p: ['An order list needs the items, so someone writes `SELECT o FROM Order o JOIN FETCH o.items` with a `Pageable`. The join delivers one row per **item**. `LIMIT 20` would mean 20 items, not 20 orders, so Hibernate leaves the limit out, loads **all** orders and cuts in memory. It says so only in a warning. With test data nobody notices.',
+        'Three ways out. First load the **ids** of the page with a limit, then the orders for these ids with a fetch join; two fast queries. Or load the orders with a limit and let `@BatchSize` / `default_batch_fetch_size` fetch the items in one further query. Or use a projection with exactly the columns the list shows. Set `hibernate.query.fail_on_pagination_over_collection_fetch=true`: then the warning becomes an error during development.'],
+      c: ['warn', 'Never combine a collection fetch join with a limit.'], bad: ['repo', 'db'], o: { mem: { c: ['order 1 · item a', 'order 1 · item b', 'order 1 · item c', 'order 2 · item d'], hl: [0, 1, 2] } }, note: 'SELECT o.id … LIMIT 20   →   SELECT o FROM Order o JOIN FETCH o.items WHERE o.id IN (:ids)', m: ['size=20', 'no LIMIT', 'everything loaded'], hub: [['rest', 'n-plus-one']] },
+    { tag: 'TRADE-OFF', n: 'Which one?', h: 'Keyset is not always better',
+      p: ['Keyset has a price. There is **no jump** to page 17, no “page 3 of 15”, and going backwards needs the reversed comparison and order. Each permitted sort order needs its own index and its own condition. If the sort value of a row changes while someone is reading (`ORDER BY updated_at`), this row can still appear twice or be missed.',
+        'Rule of thumb: an administration table with a few thousand rows and page numbers: `Page` and OFFSET, completely sufficient. Feeds, chats, infinite lists, large tables, exports and **public** APIs: keyset. If both are needed, offer an approximate total (`reltuples` in PostgreSQL, or “1000+”) instead of an exact count. And start public APIs with a cursor: from `page` to `after` is a breaking change, the other way nobody wants to go.'],
+      c: ['key', 'Page numbers → OFFSET. Going on and on → keyset.'], on: ['ctl', 'repo'], o: { mem: { c: ['jump to page', 'total', 'stable', 'fast when deep'], hl: [2, 3] } }, note: 'admin table: Page   ·   feed: Slice or Window   ·   export: keyset', m: ['?', 'OFFSET / keyset', 'depends on use'],
+      table: [['Property', 'OFFSET', 'Keyset'], ['Jump to page 17', 'yes', 'no'], ['Cost on page 5000', 'grows', 'constant'], ['Inserts while reading', 'duplicates', 'stable'], ['Free sorting', 'simple', 'index per order'], ['Total', 'count(*)', 'separately, if at all']] },
+    { tag: 'INTERVIEW', n: 'In the interview', h: 'How do you paginate a large table?',
+      p: ['A good answer starts with a question: “Does the user jump to page numbers, or do they scroll?” Then: “With OFFSET the database reads everything before the page, and inserts shift the pages. For feeds and large tables I take keyset: `WHERE (created, id) < (?, ?)` with an index on both columns and a limit of size plus one. The cursor is opaque.”',
+        'Typical follow-ups: “Why the id?” Because of equal values; without it, rows are lost or doubled. “Page or Slice?” The count query. “What protects your endpoint?” Maximum size, allow-list for sorting, 400 for a broken cursor. “How do you test it?” With many equal sort values and an insert between two pages: exactly the case that the third program plays through.'],
+      c: ['key', 'OFFSET: reads and shifts. Keyset: seeks and stays.'], on: ['client', 'ctl', 'repo', 'db'], o: { mem: { c: ['limit', 'total order', 'keyset', 'opaque cursor'], hl: [2] } }, note: 'index (created DESC, id DESC)', m: ['interviewer', 'first ask', 'then decide'] },
+    { tag: 'RECAP', n: 'The rules', h: 'What to remember',
+      p: ['Every list has a limit, set by the server. Every order ends with a unique column. Sort fields come from an allow-list. `Page` only if somebody really looks at the total; otherwise `Slice`. The JSON form belongs to you and not to `PageImpl`.',
+        'For deep or moving lists, keyset: position instead of number, the same columns in condition, order and index, an opaque cursor outside. And no limit together with a fetch join on a collection.'],
+      c: ['key', 'Limit, unique order, allow-list, keyset for long lists.'], on: ['client', 'ctl', 'repo', 'db'], o: { mem: { c: ['limit', 'unique key', 'Slice', 'keyset'], hl: [0, 1, 3] } }, note: 'max-page-size=100   ·   ORDER BY x, id   ·   WHERE (x, id) > (?, ?)', m: ['page / after', 'LIMIT n + 1', 'constant'],
+      table: [['Situation', 'Use'], ['Table with page numbers', 'Pageable + Page → PagedModel'], ['“Load more”', 'Slice'], ['Feed, export, public API', 'keyset / Window'], ['Sort from the URL', 'allow-list + id'], ['size from the URL', 'max-page-size'], ['Parents with collections', 'ids first, then fetch']] },
+  ],
+  code: { title: 'JAVA', name: 'PageApi.java', lib: 'Spring MVC 7.1 with Spring Data Commons 4.2', src: `import java.util.*;
+import java.util.stream.*;
+import org.springframework.data.domain.*;
+import org.springframework.data.web.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+record Product(long id, String name, int cents, String supplierNote) { }
+record ProductView(long id, String name, int cents) { }
+
+class ProductRepository {                                        // stands in for a JpaRepository
+  private final List<Product> rows = IntStream.rangeClosed(1, 45)
+      .mapToObj(i -> new Product(i, "P" + i, (i * 37) % 100, "secret " + i)).toList();
+
+  Page<Product> findAll(Pageable page) {
+    Comparator<Product> order = page.getSort().stream().map(o -> {
+      Comparator<Product> c = o.getProperty().equals("cents") ? Comparator.comparing(Product::cents) : Comparator.comparing(Product::id);
+      return o.isAscending() ? c : c.reversed();
+    }).reduce(Comparator::thenComparing).orElse((a, b) -> 0);
+    var content = rows.stream().sorted(order).skip(page.getOffset()).limit(page.getPageSize()).toList();
+    return new PageImpl<>(content, page, rows.size());          // content + request + total (the count query)
+  }
+}
+
+@RestController
+class ProductController {
+  private static final Set<String> SORTABLE = Set.of("id", "cents");
+  private final ProductRepository repo = new ProductRepository();
+
+  @GetMapping("/products")
+  PagedModel<ProductView> list(@PageableDefault(size = 3, sort = "id") Pageable page) {
+    for (Sort.Order o : page.getSort())
+      if (!SORTABLE.contains(o.getProperty()))
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cannot sort by " + o.getProperty());
+    Sort sort = page.getSort().getOrderFor("id") == null ? page.getSort().and(Sort.by("id")) : page.getSort();   // a unique last key
+    var stable = PageRequest.of(page.getPageNumber(), page.getPageSize(), sort);
+    System.out.println("  offset " + stable.getOffset() + " limit " + stable.getPageSize() + " order by " + stable.getSort());
+    return new PagedModel<>(repo.findAll(stable).map(p -> new ProductView(p.id(), p.name(), p.cents())));
+  }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var pages = new PageableHandlerMethodArgumentResolver();
+    pages.setMaxPageSize(5);                                    // default 2000
+    var mvc = MockMvcBuilders.standaloneSetup(new ProductController()).setCustomArgumentResolvers(pages).build();
+    for (String url : List.of("/products", "/products?page=1&size=2&sort=cents,desc", "/products?page=8&size=1000000",
+        "/products?page=99", "/products?page=-1&size=abc", "/products?sort=supplierNote")) {
+      System.out.println("GET " + url);
+      var r = mvc.perform(get(url)).andReturn().getResponse();
+      System.out.println("  " + r.getStatus() + " " + (r.getStatus() == 200 ? r.getContentAsString() : r.getErrorMessage()));
+    }
+  }
+}`, out: `GET /products
+  offset 0 limit 3 order by id: ASC
+  200 {"content":[{"id":1,"name":"P1","cents":37},{"id":2,"name":"P2","cents":74},{"id":3,"name":"P3","cents":11}],"page":{"size":3,"number":0,"totalElements":45,"totalPages":15}}
+GET /products?page=1&size=2&sort=cents,desc
+  offset 2 limit 2 order by cents: DESC,id: ASC
+  200 {"content":[{"id":35,"name":"P35","cents":95},{"id":16,"name":"P16","cents":92}],"page":{"size":2,"number":1,"totalElements":45,"totalPages":23}}
+GET /products?page=8&size=1000000
+  offset 40 limit 5 order by id: ASC
+  200 {"content":[{"id":41,"name":"P41","cents":17},{"id":42,"name":"P42","cents":54},{"id":43,"name":"P43","cents":91},{"id":44,"name":"P44","cents":28},{"id":45,"name":"P45","cents":65}],"page":{"size":5,"number":8,"totalElements":45,"totalPages":9}}
+GET /products?page=99
+  offset 297 limit 3 order by id: ASC
+  200 {"content":[],"page":{"size":3,"number":99,"totalElements":45,"totalPages":15}}
+GET /products?page=-1&size=abc
+  offset 0 limit 3 order by id: ASC
+  200 {"content":[{"id":1,"name":"P1","cents":37},{"id":2,"name":"P2","cents":74},{"id":3,"name":"P3","cents":11}],"page":{"size":3,"number":0,"totalElements":45,"totalPages":15}}
+GET /products?sort=supplierNote
+  400 cannot sort by supplierNote` },
+  codes: [
+    { title: 'JAVA', name: 'PageOrSlice.java', lib: 'Spring Data Commons 4.2', note: 'How many queries do Page and Slice cause? A counting stand-in for the repository.', src: `import java.util.*;
+import java.util.stream.*;
+import org.springframework.data.domain.*;
+import org.springframework.data.support.PageableExecutionUtils;
+
+class Table {
+  static final int ROWS = 25;
+  int selects, counts;
+
+  List<Integer> select(long offset, int limit) {
+    selects++;
+    return IntStream.range((int) offset, (int) Math.min(ROWS, offset + limit)).boxed().toList();
+  }
+  long count() { counts++; return ROWS; }
+
+  Page<Integer> page(Pageable p) {                               // what a repository does for Page
+    return PageableExecutionUtils.getPage(select(p.getOffset(), p.getPageSize()), p, this::count);
+  }
+  Slice<Integer> slice(Pageable p) {                             // and for Slice: one row more than asked for
+    var rows = select(p.getOffset(), p.getPageSize() + 1);
+    boolean more = rows.size() > p.getPageSize();
+    return new SliceImpl<>(more ? rows.subList(0, p.getPageSize()) : rows, p, more);
+  }
+}
+
+public class Main {
+  public static void main(String[] args) {
+    var t = new Table();
+    for (int n = 0; n < 3; n++) {
+      var p = t.page(PageRequest.of(n, 10));
+      System.out.println("page " + n + ": " + p.getNumberOfElements() + " rows, total " + p.getTotalElements() + " in " + p.getTotalPages()
+          + " pages, next " + p.hasNext() + ", counts so far " + t.counts);
+    }
+    t = new Table();
+    Pageable next = PageRequest.ofSize(10);
+    while (next.isPaged()) {
+      var s = t.slice(next);
+      System.out.println("slice " + s.getNumber() + ": " + s.getNumberOfElements() + " rows, next " + s.hasNext());
+      next = s.nextPageable();                                   // Pageable.unpaged() after the last one
+    }
+    System.out.println("selects " + t.selects + ", counts " + t.counts);
+
+    Sort sort = Sort.by(Sort.Order.desc("price").nullsLast(), Sort.Order.asc("id"));
+    var r = PageRequest.of(3, 20, sort);
+    System.out.println(r + " | offset " + r.getOffset());
+    System.out.println(r.next().getPageNumber() + " " + r.previousOrFirst().getPageNumber() + " " + r.first().getPageNumber() + " " + r.withPage(0).getSort().isSorted());
+    for (int[] bad : new int[][] {{-1, 10}, {0, 0}})
+      try { PageRequest.of(bad[0], bad[1]); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+  }
+}`, out: `page 0: 10 rows, total 25 in 3 pages, next true, counts so far 1
+page 1: 10 rows, total 25 in 3 pages, next true, counts so far 2
+page 2: 5 rows, total 25 in 3 pages, next false, counts so far 2
+slice 0: 10 rows, next true
+slice 1: 10 rows, next true
+slice 2: 5 rows, next false
+selects 3, counts 0
+Page request [number: 3, size 20, sort: price: DESC, NULLS_LAST,id: ASC] | offset 60
+4 2 0 true
+Page index must not be less than zero
+Page size must not be less than one` },
+    { title: 'JAVA', name: 'Keyset.java', noviz: true, note: 'OFFSET against keyset in plain Java: an insert between two pages, and the number of rows read.', src: `import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+record Post(int minute, long id) { }
+record Chunk(List<Post> items, String next) { }
+
+class Feed {
+  private final TreeSet<Post> index = new TreeSet<>(                // the index (minute desc, id desc)
+      Comparator.comparingInt(Post::minute).thenComparingLong(Post::id).reversed());
+  int read;                                                          // rows touched
+
+  void add(int minute, long id) { index.add(new Post(minute, id)); }
+
+  List<Post> offset(int offset, int limit) {                         // ORDER BY … OFFSET ? LIMIT ?
+    var out = new ArrayList<Post>();
+    int i = 0;
+    for (Post p : index) {
+      if (out.size() == limit) break;
+      read++;
+      if (i++ >= offset) out.add(p);
+    }
+    return out;
+  }
+
+  Chunk after(String cursor, int limit) {                            // WHERE (minute, id) < (?, ?) ORDER BY … LIMIT ?+1
+    var from = cursor == null ? index : index.tailSet(decode(cursor), false);
+    var out = new ArrayList<Post>();
+    for (Post p : from) {
+      read++;
+      if (out.size() == limit) return new Chunk(out, encode(out.getLast()));
+      out.add(p);
+    }
+    return new Chunk(out, null);
+  }
+
+  static String encode(Post p) {
+    return Base64.getUrlEncoder().withoutPadding().encodeToString((p.minute() + ":" + p.id()).getBytes(StandardCharsets.UTF_8));
+  }
+  static Post decode(String cursor) {
+    String[] s = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split(":");
+    return new Post(Integer.parseInt(s[0]), Long.parseLong(s[1]));
+  }
+}
+
+public class Main {
+  static List<Long> ids(List<Post> posts) { return posts.stream().map(Post::id).toList(); }
+
+  public static void main(String[] args) {
+    var feed = new Feed();
+    for (long id = 1; id <= 9; id++) feed.add((int) (id + 1) / 2, id);   // always two posts in the same minute
+    System.out.println("offset page 1: " + ids(feed.offset(0, 3)));
+    Chunk first = feed.after(null, 3);
+    System.out.println("keyset page 1: " + ids(first.items()) + " next=" + first.next());
+
+    feed.add(9, 10);                                                  // somebody posts while we are reading
+    System.out.println("offset page 2: " + ids(feed.offset(3, 3)) + "  <- 7 again");
+    Chunk second = feed.after(first.next(), 3);
+    System.out.println("keyset page 2: " + ids(second.items()) + " next=" + Feed.decode(second.next()));
+
+    var big = new Feed();
+    for (long id = 1; id <= 100_000; id++) big.add((int) id / 10, id);
+    big.offset(90_000, 20);
+    System.out.println("offset 90000: " + big.read + " rows read");
+    big.read = 0;
+    Post at = big.offset(89_999, 1).getFirst();
+    big.read = 0;
+    big.after(Feed.encode(at), 20);
+    System.out.println("keyset there: " + big.read + " rows read");
+  }
+}`, out: `offset page 1: [9, 8, 7]
+keyset page 1: [9, 8, 7] next=NDo3
+offset page 2: [7, 6, 5]  <- 7 again
+keyset page 2: [6, 5, 4] next=Post[minute=2, id=4]
+offset 90000: 90020 rows read
+keyset there: 21 rows read` },
+  ],
+  quiz: [
+    ['Which query does `Slice` save compared with `Page`?', ['The SELECT', 'The count query', 'The ORDER BY', 'The join'], 1, 'Slice asks for size + 1 rows and so only knows whether more follow.'],
+    ['Page 1 was read with OFFSET, then a row is inserted at the top. What does page 2 show?', ['An error', 'A gap', 'The last row of page 1 again', 'The new row'], 2, 'Everything moves down by one.'],
+    ['Why does the id belong in the keyset condition?', ['For security', 'Because JSON needs it', 'So that the index is smaller', 'Because several rows can have the same sort value'], 3, 'Without a unique key, rows with equal values are lost or come twice.'],
+  ],
+  cheat: ['Pageable: page from 0, size, sort (several times).', 'spring.data.web.pageable.max-page-size: default 2000, set it lower.', 'Allow-list for sort; last key unique.', 'Page = 2 queries, Slice = size + 1, Window = keyset.', 'PagedModel instead of PageImpl.', 'OFFSET n reads n rows; keyset seeks.', 'WHERE (a, id) < (?, ?) ORDER BY a DESC, id DESC LIMIT n + 1.', 'No limit with a collection fetch join.'],
+}),
+
+'api-versioning': lesson({
+  min: 21, v: 'Spring 7',
+  learn: ['Decide whether a change needs a new version at all', 'Use `version = "1.1+"` in the mapping annotations', 'Configure where the version comes from and what happens without one', 'Mark old versions with Deprecation and Sunset', 'Send versions from RestClient and HTTP interfaces', 'Keep several versions alive without copying the application'],
+  met: ['Requested', 'Handler', 'Answer'],
+  boxes: [['client', 'Client', 'globe', 'API-Version: 1.1'], ['strat', 'ApiVersionStrategy', 'filter', 'resolve, parse, check'], ['map', 'HandlerMapping', 'route', 'best matching version'], ['h', 'Handler method', 'code', 'version = "1.1+"']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'VERSIONS', c: ['—'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: '`name` becomes `firstName` and `lastName`',
+      p: ['The mobile app in the shops of Google and Apple reads `{"name":"Asha Rao"}`. The new web front end needs first and last name separately. If you change the field, the app crashes on every phone that has not been updated, and some users update after a year or never. If you do not change it, the model remains wrong for ever.',
+        'An API with clients that you do not control needs a way to offer **two forms at the same time**. Until Spring 6 everybody built that themselves: `/v1/` in the path, `params = "v=1"`, own media types, own `RequestCondition` classes. Since Spring Framework 7 it is part of the mapping annotations, and Boot 4 has properties for it.'],
+      c: ['key', 'Versions are for clients that you cannot update at the same moment.'], on: ['client'], bad: ['h'], f: [['client', 'strat', 'good', '1.0'], ['map', 'h', 'bad', 'name is gone']], o: { mem: { c: ['1.0: name', '1.1: firstName, lastName'], hl: [0, 1] } }, note: '{"name":"Asha Rao"}   →   {"firstName":"Asha","lastName":"Rao"}', m: ['old app', 'new form', 'crash'], hub: [['rest', 'versioning']] },
+    { tag: 'THEORY', n: 'Avoid it first', h: 'The best version is the one you do not need',
+      p: ['Every version costs: code, tests, documentation, support, for years. So first ask whether the change breaks anything. **Not** breaking: a new field in the response, a new optional parameter, a new endpoint. **Breaking**: removing or renaming a field, another type, a new required field, a stricter check, another meaning of the same value, another default order.',
+        'Often an addition is sufficient: deliver `firstName` and `lastName` **in addition** to `name` and mark `name` as deprecated. This works because clients ignore unknown fields (Jackson 3 does so by default). Only when old and new contradict each other, or when the old form has become too expensive, is a version worthwhile.'],
+      c: ['key', 'Add, do not change. A version is the last resort.'], on: ['client', 'h'], o: { mem: { c: ['+ field ✓', '+ optional parameter ✓', '− field ✗', 'other type ✗', 'new required field ✗'], hl: [2, 3, 4] } }, note: '{"name":"Asha Rao","firstName":"Asha","lastName":"Rao"}   // both, no version', m: ['any', 'one', 'compatible'], hub: [['rest', 'backward-compat']] },
+    { tag: 'CONCEPT', n: 'In the mapping', h: 'version belongs to the mapping', v: 'Spring 7',
+      p: ['All mapping annotations have the attribute `version`. `@GetMapping(version = "1.0")` matches exactly 1.0. Two methods may now have the same path, the version distinguishes them, just as `consumes` or `params` do. A method **without** a version serves all versions; that is the normal case, since most endpoints never change.',
+        'In the first program `/customers/{id}` exists twice and `/customers/{id}/orders` once. The request with the header `API-Version: 1.2` gets the orders from the method without a version. So you version individual operations, not the whole application, and there is no `V2OrderController` that is a copy of the first one.'],
+      c: ['key', 'No version on the method = valid for all versions.'], on: ['map', 'h'], f: [['map', 'h', 'good', '1.0 → v1()']], o: { mem: { c: ['v1(): 1.0', 'v11(): 1.1+', 'orders(): all'], hl: [2] } }, note: '@GetMapping(version = "1.0") String v1()     @GetMapping(version = "1.1+") String v11()', m: ['1.0', 'v1()', '200'] },
+    { tag: 'CONCEPT', n: 'The plus', h: 'Baseline: 1.1 and everything after it',
+      p: ['`version = "1.1+"` means: from 1.1 on, until something newer exists. A request for 1.2 finds no method with exactly 1.2 and takes the **highest one that is not too new**: `v11()`. If 1.3 later brings a new form of this endpoint, you write one method with `version = "1.3+"`; requests for 1.1 and 1.2 still go to the old one.',
+        'Without the plus, every endpoint would have to be extended with each new version. With the plus, a version is a **state of the whole API** (“1.2”), although only a few methods change in each step. Use fixed versions without a plus for dead ends, such as a 1.0 that is to be removed soon.'],
+      c: ['key', '“1.1+” = from 1.1 up to the next higher method.'], on: ['map', 'h'], f: [['strat', 'map', 'good', '1.2'], ['map', 'h', 'good', '1.1+']], o: { mem: { c: ['1.0', '1.1+', '← 1.2', '(1.3+)'], hl: [1, 2] } }, note: 'API-Version: 1.2   →   v11()   because 1.1+ is the highest one ≤ 1.2', m: ['1.2', 'v11()', '200'] },
+    { tag: 'CODE', n: 'Configuration', h: 'Where does the version come from?',
+      p: ['`WebMvcConfigurer.configureApiVersioning` determines the rest. `useRequestHeader("API-Version")`, `useQueryParam("v")`, `useMediaTypeParameter(…)` or `usePathSegment(0)` say where the version is. `setDefaultVersion("1.0")` is used for requests without one. `addSupportedVersions("1.2")` adds versions that stand in no annotation; all versions from annotations are known automatically.',
+        'In Boot properties are sufficient: `spring.mvc.apiversion.use.header=API-Version`, `spring.mvc.apiversion.default=1.0`, `spring.mvc.apiversion.supported=1.2`. If nothing is configured, a `version` in an annotation even prevents the start: “no ApiVersionStrategy configured”. Custom parts are beans: an `ApiVersionParser` for dates such as `2026-12-01`, an `ApiVersionResolver` for a version that depends on the account.'],
+      c: ['tip', 'In Boot: spring.mvc.apiversion.use.header, .default, .supported.'], on: ['strat'], f: [['client', 'strat', 'good', 'API-Version: 1.1']], o: { mem: { c: ['header', 'query', 'media type', 'path segment'], hl: [0] } }, note: 'c.useRequestHeader("API-Version").setDefaultVersion("1.0").addSupportedVersions("1.2")', m: ['header', 'resolver → parser', '1.1.0'] },
+    { tag: 'THEORY', n: 'Comparing', h: 'Semantic, not alphabetical',
+      p: ['The standard parser `SemanticApiVersionParser` reads `1`, `1.2`, `v1.2` and `1.2.3` as three numbers; missing parts are 0. That is why `1` in the output finds the method for `1.0`. And 1.10 is newer than 1.9, whereas a comparison of strings would claim the opposite. The letter v in front is ignored, so `/v1/` works.',
+        'Publicly, **major** is usually enough: `1`, `2`. Minor versions that only add something need no selection by the client. Some providers take a **date** instead: each account is pinned to the date of its first call, and the client raises it deliberately. This is good for an API with many small changes; in Spring you write a parser for it.'],
+      c: ['key', '"1" = 1.0.0, and 1.10 > 1.9.'], on: ['strat'], o: { mem: { c: ['1 → 1.0.0', 'v1.2 → 1.2.0', '1.9 < 1.10'], hl: [2] } }, note: '"1.10".compareTo("1.9") < 0   ✗      new Version(1, 10) > new Version(1, 9)   ✓', m: ['1', '1.0.0', 'v1()'] },
+    { tag: 'PROBLEM', n: 'Unknown versions', h: '1.3, 2.0, abc: always 400',
+      p: ['If the version is not supported, Spring answers **400** with an `InvalidApiVersionException` (or its subclass), not 404. That is correct: the resource exists, the request is wrong. It also applies to 1.3, although `1.1+` would match it, because 1.3 is **not published**. Otherwise a client could ask for 1.3 today, get the behaviour of 1.1, and break on the day when the real 1.3 arrives.',
+        'If the version is missing and no default is set, this is also a 400 (`MissingApiVersionException`). Look at the last line of the second program: with `setVersionRequired(false)` a request without a version gets the **newest** method. That is convenient for a browser and dangerous for programs, since each new version silently breaks them.'],
+      c: ['warn', 'Without a version, never give “the newest” to foreign clients. Give the oldest supported one or a 400.'], bad: ['client'], on: ['strat'], f: [['client', 'strat', 'bad', '1.3']], o: { mem: { c: ['1.0', '1.1', '1.2', '1.3 ✗', 'abc ✗'], hl: [3, 4] } }, note: '1.3 -> 400      (none) with a default -> 1.0      (none), not required -> newest', m: ['1.3', '—', '400'] },
+    { tag: 'CONCEPT', n: 'Four places', h: 'Path, header, query or media type',
+      p: ['The second program serves the same controller in four ways. **Path** `/v1/price`: visible, can be tried in the browser, easy to route and cache; but the URL of a resource changes although the resource is the same, and links get old. **Header** `API-Version`: clean URLs, but invisible in links, and caches need `Vary: API-Version`.',
+        '**Query** `?v=2`: simple to try, gets lost when building URLs. **Media type** `Accept: application/json;version=2`: closest to HTTP, hardest to explain. In practice the path is the most frequent for public APIs and the header for internal ones. More important than the choice: the same place everywhere, documented, from the first day.'],
+      c: ['key', 'One place for the whole API. Path = visible, header = clean URLs + Vary.'], on: ['client', 'strat'], o: { mem: { c: ['/v2/price', 'API-Version: 2', '?v=2', 'Accept: …;version=2'], hl: [0, 1] } }, note: 'GET /v2/price   ·   GET /price + API-Version: 2   ·   GET /price?v=2', m: ['2', 'two()', '200'],
+      table: [['Place', 'Plus', 'Minus'], ['Path', 'visible, easy to route', 'URL changes'], ['Header', 'stable URLs', 'Vary, invisible'], ['Query', 'simple to try', 'easily lost'], ['Media type', 'HTTP idea', 'cumbersome']] },
+    { tag: 'PROBLEM', n: 'Path segment', h: 'usePathSegment has side effects',
+      p: ['With `usePathSegment(0)` Spring takes the first segment of **every** URL as the version. The mapping must have a variable there: `@GetMapping(path = "/{v}/price", version = "1")`, or a common prefix `/{version}` by `PathMatchConfigurer.addPathPrefix`. The variable does not have to be a method parameter.',
+        'But what about `/actuator/health`, `/v3/api-docs` or static files? “actuator” is no version. Actuator and resources do not go through the version check of your controllers, but controllers without a version segment in the path do. So either all controllers lie under `/{version}`, or you take a header. And pay attention to the index: with `/api/v1/…` it is `1`, not `0`; the context path does not count.'],
+      c: ['warn', 'Path version: then all controllers need the segment, at the same index.'], bad: ['strat'], on: ['map'], f: [['client', 'strat', 'bad', '/orders/7']], o: { mem: { c: ['/v1/price → v1', '/v3/price → 400', '/orders → “orders”?'], hl: [2] } }, note: 'c.usePathSegment(0)   ·   @GetMapping(path = "/{v}/price", version = "1")', m: ['/v3/price', '—', '400'] },
+    { tag: 'CONCEPT', n: 'Deprecation', h: 'Say it in the response', 
+      p: ['Nobody reads e-mails about old versions. So put it where the client looks, in the headers. `StandardApiVersionDeprecationHandler` sets three: **Deprecation** (RFC 9745) with the time since when the version is considered outdated, **Sunset** (RFC 8594) with the time of switch-off, and **Link** to the migration guide. In the program, 1.0 gets all three, 1.1 none.',
+        'That is only one half. The other is measuring: a counter with the tags version and client shows who still uses 1.0. Then you write to those three customers instead of to everyone. A short planned outage (“brownout”: for ten minutes 410 instead of an answer) wakes the last ones before the final switch-off. Afterwards the version is removed from the code, and requests get 400.'],
+      c: ['tip', 'Deprecation + Sunset + Link, and a metric by version and client.'], on: ['h', 'client'], f: [['h', 'client', 'good', 'Sunset: Mon, 01 Mar 2027']], o: { mem: { c: ['Deprecation: @1788220800', 'Sunset: 01 Mar 2027', 'Link: …/migrate'], hl: [1] } }, note: 'Deprecation: @1788220800   (Unix seconds)      Sunset: Mon, 01 Mar 2027 00:00:00 GMT', m: ['1.0', 'v1()', '200 + 3 headers'], hub: [['rest', 'deprecation']] },
+    { tag: 'CODE', n: 'On the client', h: 'RestClient and HTTP interfaces send it too',
+      p: ['On the other side the client says once **how** the version travels: `RestClient.builder().apiVersionInserter(ApiVersionInserter.useHeader("API-Version")).defaultApiVersion("1.0")`. Then each call can deviate: `client.get().uri("/customers/7").apiVersion("1.2").retrieve()`. `WebClient` has the same methods.',
+        'In an HTTP interface it is an attribute: `@GetExchange(url = "/customers/{id}", version = "1.2")`. In tests `MockMvc` and `RestTestClient` accept `.apiVersion("1.2")` if an inserter is configured. Set the version in your clients **explicitly**, even if the server has a default: a default belongs to the server, and it can change.'],
+      c: ['key', 'A client always names its version.'], on: ['client', 'strat'], f: [['client', 'strat', 'good', 'apiVersion("1.2")']], o: { mem: { c: ['inserter: header', 'default 1.0', 'this call 1.2'], hl: [2] } }, note: 'client.get().uri("/customers/{id}", 7).apiVersion("1.2").retrieve().body(Customer.class)', m: ['1.2', 'v11()', '200'] },
+    { tag: 'CASE', n: 'Inside', h: 'One domain, several shapes at the edge',
+      p: ['The worst implementation copies controller, service, entity and table for each version. Then every bug has to be corrected twice. Versions concern the **form**, not the business logic: one service, one entity `Customer(firstName, lastName)`, and per version a DTO with a mapper. `CustomerV1.of(customer)` joins the names to `name`.',
+        'For write access the old form must be translated into the new one: where does `"Asha Rao"` get cut? If that is not possible without guessing, the old version can only read. It becomes hard when behaviour changes and not only form, for example prices with and without tax. Then a separate resource is often more honest than a version. And the database migration is independent of all this: expand, migrate, contract.'],
+      c: ['key', 'One service, one model; per version only DTO and mapper.'], on: ['h'], o: { mem: { c: ['Customer (domain)', '→ CustomerV1 {name}', '→ CustomerV11 {firstName, lastName}'], hl: [0] } }, note: 'record CustomerV1(String name) { static CustomerV1 of(Customer c) { … } }', m: ['1.0 / 1.1', '2 methods', '1 service'] },
+    { tag: 'INTERVIEW', n: 'In the interview', h: 'How do you version a REST API?',
+      p: ['Start with the point most candidates forget: “First I try not to. Adding fields and optional parameters breaks nobody. Only for a breaking change do I publish a new version.” Then: “Path for public APIs, header for internal ones, one place for everything. In Spring 7 the mapping annotations have `version`, with `1.1+` as a baseline; unknown versions are 400.”',
+        'Then the life cycle: “The old version gets Deprecation and Sunset headers, a metric shows who uses it, and then it is removed.” “How many versions at the same time?” Two, as a rule. “What about events and messages?” There, only compatible changes, as old messages remain in the topic; that is the business of schemas. “How did you do it before Spring 7?” Path prefix or `params`/`headers` in the mapping.'],
+      c: ['key', 'Avoid → one place → baseline → deprecate → measure → remove.'], on: ['client', 'strat', 'map', 'h'], o: { mem: { c: ['avoid', 'publish', 'deprecate', 'measure', 'remove'], hl: [0] } }, note: 'before Spring 7: @GetMapping(path = "/price", headers = "API-Version=1")', m: ['interviewer', 'life cycle', 'not only syntax'] },
+    { tag: 'RECAP', n: 'The rules', h: 'What to remember',
+      p: ['Additions need no version. If one is necessary: `version = "1.1+"` on the few methods that change, no version on the others. The strategy says where the version is, which default applies and what is supported; everything else is 400.',
+        'A missing version must not mean “the newest”. Old versions say in their headers when they end, and a metric says who is still there. Internally there is only one model; the versions live at the edge as DTOs.'],
+      c: ['key', 'Version the operation that changes, not the application.'], on: ['client', 'strat', 'map', 'h'], o: { mem: { c: ['1.0', '1.1+', '1.2 → 1.1+', '1.3 → 400'], hl: [1] } }, note: 'spring.mvc.apiversion.use.header=API-Version   ·   .default=1.0   ·   .supported=1.2', m: ['1.2', 'highest ≤ 1.2', '200'],
+      table: [['Request', 'Result'], ['1.0, method 1.0', 'exact match'], ['1.2, method 1.1+', 'baseline'], ['1.3, not published', '400'], ['none, default set', 'default version'], ['none, no default', '400'], ['none, not required', 'newest']] },
+  ],
+  code: { title: 'JAVA', name: 'Versions.java', lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)', src: `import java.net.URI;
+import java.time.*;
+import java.util.*;
+import org.springframework.context.annotation.*;
+import org.springframework.mock.web.MockServletContext;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.accept.StandardApiVersionDeprecationHandler;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.servlet.config.annotation.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+@RestController
+@RequestMapping("/customers/{id}")
+class CustomerController {
+  @GetMapping(version = "1.0")
+  String v1() { return "1.0: {name: 'Asha Rao'}"; }
+
+  @GetMapping(version = "1.1+")                                     // baseline: 1.1 and everything later
+  String v11() { return "1.1+: {firstName: 'Asha', lastName: 'Rao'}"; }
+
+  @GetMapping(path = "/orders")                                     // no version: serves all of them
+  String orders() { return "orders, any version"; }
+}
+
+@Configuration
+@EnableWebMvc
+class WebConfig implements WebMvcConfigurer {
+  @Override
+  public void configureApiVersioning(ApiVersionConfigurer c) {
+    var old = new StandardApiVersionDeprecationHandler();
+    old.configureVersion("1.0")
+        .setDeprecationDate(ZonedDateTime.of(2026, 9, 1, 0, 0, 0, 0, ZoneOffset.UTC))
+        .setSunsetDate(ZonedDateTime.of(2027, 3, 1, 0, 0, 0, 0, ZoneOffset.UTC))
+        .setDeprecationLink(URI.create("https://api.shop.example/migrate"));
+    c.useRequestHeader("API-Version").setDefaultVersion("1.0").addSupportedVersions("1.2").setDeprecationHandler(old);
+  }
+  @Bean CustomerController customers() { return new CustomerController(); }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var ctx = new AnnotationConfigWebApplicationContext();
+    ctx.setServletContext(new MockServletContext());
+    ctx.register(WebConfig.class);
+    ctx.refresh();
+    var mvc = MockMvcBuilders.webAppContextSetup(ctx).build();
+    for (String v : new String[] {null, "1.0", "1", "1.1", "1.2", "1.3", "2.0", "abc"}) {
+      var req = get("/customers/7");
+      if (v != null) req.header("API-Version", v);
+      var res = mvc.perform(req).andReturn().getResponse();
+      System.out.println(v + " -> " + res.getStatus() + " " + res.getContentAsString());
+      for (String h : List.of("Deprecation", "Sunset", "Link"))
+        if ("1.0".equals(v)) System.out.println("    " + h + ": " + res.getHeader(h));
+    }
+    System.out.println(mvc.perform(get("/customers/7/orders").header("API-Version", "1.2")).andReturn().getResponse().getContentAsString());
+  }
+}`, out: `null -> 200 1.0: {name: 'Asha Rao'}
+1.0 -> 200 1.0: {name: 'Asha Rao'}
+    Deprecation: @1788220800
+    Sunset: Mon, 01 Mar 2027 00:00:00 GMT
+    Link: <https://api.shop.example/migrate>; rel="deprecation"; type="text/html"
+1 -> 200 1.0: {name: 'Asha Rao'}
+1.1 -> 200 1.1+: {firstName: 'Asha', lastName: 'Rao'}
+1.2 -> 200 1.1+: {firstName: 'Asha', lastName: 'Rao'}
+1.3 -> 400 
+2.0 -> 400 
+abc -> 400 
+orders, any version` },
+  codes: [
+    { title: 'JAVA', name: 'WhereVersion.java', lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)', note: 'The same controller, with the version in four different places.', src: `import java.util.function.Consumer;
+import org.springframework.context.annotation.*;
+import org.springframework.mock.web.MockServletContext;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.servlet.config.annotation.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+@RestController
+class PriceController {
+  @GetMapping(path = {"/price", "/{v}/price"}, version = "1") String one() { return "100"; }
+  @GetMapping(path = {"/price", "/{v}/price"}, version = "2") String two() { return "{amount: 100, currency: INR}"; }
+}
+
+@Configuration
+@EnableWebMvc
+class WebConfig implements WebMvcConfigurer {
+  static Consumer<ApiVersionConfigurer> how;
+  @Override public void configureApiVersioning(ApiVersionConfigurer c) { how.accept(c); }
+  @Bean PriceController prices() { return new PriceController(); }
+}
+
+public class Main {
+  static void call(String name, Consumer<ApiVersionConfigurer> how, MockHttpServletRequestBuilder... requests) throws Exception {
+    WebConfig.how = how;
+    var ctx = new AnnotationConfigWebApplicationContext();
+    ctx.setServletContext(new MockServletContext());
+    ctx.register(WebConfig.class);
+    ctx.refresh();
+    var mvc = MockMvcBuilders.webAppContextSetup(ctx).build();
+    System.out.print(name + ":");
+    for (var r : requests) {
+      var res = mvc.perform(r).andReturn().getResponse();
+      System.out.print("  " + res.getStatus() + " " + res.getContentAsString());
+    }
+    System.out.println();
+    ctx.close();
+  }
+
+  public static void main(String[] args) throws Exception {
+    call("header", c -> c.useRequestHeader("API-Version"), get("/price").header("API-Version", "2"), get("/price"));
+    call("query", c -> c.useQueryParam("v"), get("/price?v=1"), get("/price?v=2"));
+    call("media type", c -> c.useMediaTypeParameter(MediaType.APPLICATION_JSON, "version"),
+        get("/price").accept("application/json;version=2"));
+    call("path", c -> c.usePathSegment(0), get("/v1/price"), get("/v2/price"), get("/v3/price"));
+    call("not required", c -> c.useRequestHeader("API-Version").setVersionRequired(false), get("/price"), get("/price").header("API-Version", "1"));
+  }
+}`, out: `header:  200 {amount: 100, currency: INR}  400 
+query:  200 100  200 {amount: 100, currency: INR}
+media type:  200 {amount: 100, currency: INR}
+path:  200 100  200 {amount: 100, currency: INR}  400 
+not required:  200 {amount: 100, currency: INR}  200 100` },
+    { title: 'JAVA', name: 'VersionPicker.java', noviz: true, note: 'The selection in plain Java: exact, baseline, unsupported.', src: `import java.util.*;
+
+record Version(int major, int minor) implements Comparable<Version> {
+  static Version parse(String s) {                                   // "1", "v1.2" and "1.2.0" are accepted
+    String[] p = s.replaceFirst("^[vV]", "").split("\\\\.");
+    return new Version(Integer.parseInt(p[0]), p.length > 1 ? Integer.parseInt(p[1]) : 0);
+  }
+  public int compareTo(Version o) {
+    return Comparator.comparingInt(Version::major).thenComparingInt(Version::minor).compare(this, o);
+  }
+  @Override public String toString() { return major + "." + minor; }
+}
+
+class Router {
+  private record Route(Version v, boolean baseline, String handler) { }
+  private final List<Route> routes = new ArrayList<>();
+  private final TreeSet<Version> supported = new TreeSet<>();
+
+  Router add(String version, String handler) {
+    boolean baseline = version.endsWith("+");
+    Version v = Version.parse(baseline ? version.substring(0, version.length() - 1) : version);
+    routes.add(new Route(v, baseline, handler));
+    supported.add(v);
+    return this;
+  }
+  Router supports(String version) { supported.add(Version.parse(version)); return this; }
+
+  String route(String requested) {
+    Version want = Version.parse(requested);
+    if (!supported.contains(want)) return "400 unsupported, known: " + supported;
+    return routes.stream()
+        .filter(r -> r.v.equals(want) || r.baseline && r.v.compareTo(want) <= 0)
+        .max(Comparator.comparing(Route::v))                         // the highest one that is not too new
+        .map(Route::handler).orElse("404 no handler for " + want);
+  }
+}
+
+public class Main {
+  public static void main(String[] args) {
+    var router = new Router().add("1.0", "one name").add("1.1+", "first and last name").add("2.0+", "name object").supports("1.2");
+    for (String v : List.of("1", "v1.1", "1.2", "2.0", "1.3", "3"))
+      System.out.println(v + " -> " + router.route(v));
+  }
+}`, out: `1 -> one name
+v1.1 -> first and last name
+1.2 -> first and last name
+2.0 -> name object
+1.3 -> 400 unsupported, known: [1.0, 1.1, 1.2, 2.0]
+3 -> 400 unsupported, known: [1.0, 1.1, 1.2, 2.0]` },
+  ],
+  quiz: [
+    ['Methods exist for `1.0` and `1.1+`; supported are 1.0, 1.1, 1.2. Who answers a request for 1.2?', ['Nobody, 400', 'The method with 1.1+', 'The method with 1.0', 'Both'], 1, 'The highest baseline that is not newer than the requested version.'],
+    ['Which change is compatible?', ['A new optional field in the response', 'Renaming a field', 'A new required field in the request', 'A number becomes a string'], 0, 'Clients ignore fields they do not know.'],
+    ['What does Spring answer for a version that is not supported?', ['404', '406', '200 with the newest version', '400'], 3, 'InvalidApiVersionException: the request is wrong, the resource exists.'],
+  ],
+  cheat: ['Only breaking changes need a version.', '@GetMapping(version = "1.1+"): baseline; without version: all.', 'configureApiVersioning or spring.mvc.apiversion.*.', 'Missing version: default, or 400. Not “the newest”.', 'Unknown version: 400.', 'Deprecation, Sunset, Link headers + metric by client.', 'Client: apiVersionInserter(…), .apiVersion("1.2").', 'One domain model, a DTO per version.'],
+}),
+
+'filters-interceptors': lesson({
+  min: 22,
+  learn: ['Name the five places for cross-cutting code and their order', 'Write a filter that is called exactly once', 'Use `preHandle` and `afterCompletion`, and know why `postHandle` disappoints', 'Supply own controller parameters with an argument resolver', 'Say when AOP is the right tool instead', 'Find the mistakes: wrong order, double calls, lost responses'],
+  met: ['Place', 'Knows', 'Can'],
+  boxes: [['filter', 'Filter chain', 'filter', 'Servlet: request + response'], ['inter', 'Interceptor', 'shield', 'MVC: knows the handler'], ['res', 'Argument resolver', 'key', 'one parameter'], ['h', 'Controller', 'code', '(AOP around the bean)']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'SEQUENCE', c: ['—'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'Where does the code go that everybody needs?',
+      p: ['Each of 60 controller methods is to be measured, logged, given a request id, and checked for a valid token. And many need the current user. If you write that into each method, you have 60 copies, and the 61st method forgets the check. That is not only ugly, it is a security hole.',
+        'Spring offers **five** places: servlet filters, handler interceptors, argument resolvers, controller advice and AOP aspects. All of them “do something before and after”. The difference is what each one **knows** and what it **can still change**. Those who choose by feeling end up with a filter that searches for the controller method by the URL, or an interceptor that wants to rewrite the body and cannot.'],
+      c: ['key', 'Choose by two questions: what does the code need to know, what does it need to change?'], on: ['filter', 'inter', 'res', 'h'], f: [['filter', 'inter', 'good', 'request'], ['inter', 'res', 'good', 'handler'], ['res', 'h', 'good', 'argument']], o: { mem: { c: ['time', 'log', 'request id', 'token', 'current user'], hl: [3] } }, note: '60 methods × 5 concerns = 300 places ✗', m: ['5 places', '?', '?'] },
+    { tag: 'CONCEPT', n: 'The order', h: 'Like an onion, with a list inside',
+      p: ['The first program logs everything. On the way in: filter, `A.preHandle`, `B.preHandle`, (arguments are resolved), controller. On the way out: the body advice and the converter, `B.postHandle`, `A.postHandle`, `B.afterCompletion`, `A.afterCompletion`, filter. Inwards in the order of registration, outwards in reverse.',
+        'Filters are **nested calls**: each one calls `chain.doFilter(req, res)` and waits until everything inside has finished. Interceptors are a **list**, whose callbacks the `DispatcherServlet` calls one after the other. This explains most differences: a filter can put a `try/finally` around everything and replace request or response; an interceptor can only look and say “no”.'],
+      c: ['key', 'Filter: nested. Interceptor: callbacks of the DispatcherServlet.'], on: ['filter', 'inter', 'h'], f: [['filter', 'inter', 'good', 'doFilter'], ['inter', 'h', 'good', 'preHandle = true']], o: { mem: { c: ['filter in', 'A.pre', 'B.pre', 'controller', 'B.post', 'A.post', 'B.after', 'A.after', 'filter out'], hl: [3] } }, note: 'filter( A.pre → B.pre → controller → B.post → A.post → B.after → A.after )', m: ['all', 'sequence', 'in and out'] },
+    { tag: 'CONCEPT', n: 'Filter', h: 'The outermost layer: sees every request',
+      p: ['A filter belongs to the **servlet container**, not to Spring MVC. It sees everything: controllers, static files, Actuator, requests that end as 404, and Spring Security itself is a filter. But it knows only `HttpServletRequest` and `HttpServletResponse`; which method will answer is not yet decided.',
+        'Extend `OncePerRequestFilter`. A request can pass the chain **several times**: for a forward, for the error page `/error`, after an asynchronous start. The class marks the request with an attribute and calls `doFilterInternal` only once; `shouldNotFilter` excludes paths. In Boot a bean is enough to register it for all URLs; `FilterRegistrationBean` sets the URL pattern and the order.'],
+      c: ['tip', 'Request id, timing, compression, body logging, security: filter.'], on: ['filter'], f: [['filter', 'inter', 'good', 'chain.doFilter']], o: { mem: { c: ['request ✓', 'response ✓', 'handler ?'], hl: [2] } }, note: 'try { chain.doFilter(req, res); } finally { log(res.getStatus()); }', m: ['filter', 'request, response', 'wrap, replace, stop'] },
+    { tag: 'CONCEPT', n: 'Interceptor', h: 'Knows which method will run',
+      p: ['A `HandlerInterceptor` runs inside the `DispatcherServlet`, after the mapping. The parameter `handler` is normally a `HandlerMethod`, from which you read the method and its **annotations**: in the second program `@Needs("ADMIN")` stands on the controller method, and the interceptor checks it. A filter would have to know the URL pattern for that.',
+        '`preHandle` returns `true` to go on. With `false` it is finished: **you** must have set status and body, otherwise an empty 200 goes out. `afterCompletion` runs at the end even after an exception and is the place for cleaning up. Register it with `registry.addInterceptor(new X()).addPathPatterns("/api/**").excludePathPatterns("/api/health")`. It is not called for requests without a handler.'],
+      c: ['key', 'return false = you have already answered yourself.'], on: ['inter'], f: [['inter', 'h', 'bad', '403']], o: { mem: { c: ['handler = delete()', '@Needs("ADMIN")', 'user: ravi', '→ 403'], hl: [1, 3] } }, note: 'if (handler instanceof HandlerMethod m && m.getMethodAnnotation(Needs.class) instanceof Needs n) …', m: ['interceptor', 'handler, annotations', 'stop, look'] },
+    { tag: 'PROBLEM', n: 'postHandle', h: 'A header in postHandle: sometimes it arrives',
+      p: ['Many tutorials set a response header in `postHandle`. With `@ResponseBody` the body has **already been written** by then, since the converter runs inside the handler adapter. If the response is committed, the header is dropped without any error. Measured with Boot 4.2 and Tomcat: after a `String` result the response was committed and the header was missing; after a small JSON object it was not yet committed and the header **arrived**; after a large body it was missing again.',
+        'So it depends on the type and the size of the answer: the worst kind of error, as it works in the test. `postHandle` comes from the time of server-side pages, where you add model data before the view is rendered. For REST: headers in `preHandle`, changes to the body in a `ResponseBodyAdvice`, anything at the very end in a filter with a wrapped response.'],
+      c: ['warn', 'Never set headers in postHandle for REST responses.'], bad: ['inter'], o: { mem: { c: ['String → committed ✗', 'small JSON → not yet ✓', '20 kB → committed ✗'], hl: [0, 2] } }, note: 'res.setHeader("X-Time", …) in postHandle   →   depends on type and size', m: ['postHandle', 'response committed?', 'nothing reliable'] },
+    { tag: 'THEORY', n: 'If B says no', h: 'afterCompletion only for those who said yes',
+      p: ['In the second case of the program, B returns `false`. The controller does not run, no `postHandle` is called. `A.afterCompletion` is called, `B.afterCompletion` is **not**. The rule: cleaning up runs for every interceptor whose `preHandle` returned `true`, in reverse order. So an interceptor that opens something and then returns `false` must close it before returning.',
+        'In the third case the controller throws. The `@ExceptionHandler` creates an answer, and `A.afterCompletion` receives `error=null`: the exception counts as **handled**. Only unhandled exceptions arrive there as a parameter. A metric “errors in afterCompletion” therefore remains at zero for ever as soon as there is a catch-all in the advice. Take the status instead.'],
+      c: ['warn', 'ex in afterCompletion is null if an @ExceptionHandler has answered.'], on: ['inter'], bad: ['h'], o: { mem: { c: ['A.pre ✓', 'B.pre ✗', 'A.after ✓', 'B.after —'], hl: [1, 3] } }, note: 'handled exception: afterCompletion(…, null), status says the truth', m: ['interceptor', 'status', 'clean up'] },
+    { tag: 'CONCEPT', n: 'Argument resolver', h: 'The current user as a parameter',
+      p: ['With a `HandlerMethodArgumentResolver` you teach Spring a new kind of parameter. `supportsParameter` says which ones: those with `@CurrentUser` and the type `User`. `resolveArgument` supplies the value. In the second program the method simply reads `me(@CurrentUser User user)`; no `HttpServletRequest`, no attribute name, and in a unit test you call `me(new User("ravi", Set.of()))`.',
+        '`Pageable`, `@PathVariable`, `@RequestBody`, `Principal` and `Locale` work in exactly the same way: each is a resolver. Register your own in `WebMvcConfigurer.addArgumentResolvers`. Built-in annotations come **first**, so you cannot replace `@RequestParam` with it. Suitable: user, tenant, device, parsed filter objects. Not suitable: loading entities from the database in the resolver, since then nobody sees where the query comes from.'],
+      c: ['key', 'A resolver makes the dependency visible in the signature.'], on: ['res', 'h'], f: [['res', 'h', 'good', 'User[ravi]']], o: { mem: { c: ['X-Token: t2', '→ User[ravi]', '→ me(user)'], hl: [1] } }, note: 'String me(@CurrentUser User user) { return "hello " + user.name(); }', m: ['resolver', 'the parameter', 'supply a value'] },
+    { tag: 'CONCEPT', n: 'Body advice', h: 'RequestBodyAdvice and ResponseBodyAdvice',
+      p: ['Between the controller and the converter sits a fourth place. A `ResponseBodyAdvice` in a `@RestControllerAdvice` receives the **object** before it becomes JSON, plus the method it comes from. So you can add a header for everything annotated with `@Audited`, or sign a body. `RequestBodyAdvice` does the same for incoming bodies, for example to decrypt them.',
+        'A popular misuse: to wrap all answers into `{"success":true,"data":…}`. This duplicates what the status already says, breaks `String` results (the string converter has already been chosen and gets a map: `ClassCastException`), and makes the OpenAPI document wrong. Leave the body as the controller delivers it, and use headers for metadata.'],
+      c: ['warn', 'No global envelope through ResponseBodyAdvice. HTTP already has a status.'], on: ['h'], o: { mem: { c: ['return value', '→ beforeBodyWrite', '→ converter', '→ bytes'], hl: [1] } }, note: 'Object beforeBodyWrite(Object body, MethodParameter type, MediaType mt, …)', m: ['body advice', 'object + method', 'change before JSON'] },
+    { tag: 'CONCEPT', n: 'AOP', h: 'Around the bean, without HTTP',
+      p: ['An aspect encloses **method calls on beans**, no matter where they come from: controller, scheduler, message listener. It knows the arguments and the return value as Java objects and knows nothing of HTTP. `@Transactional`, `@Cacheable`, `@PreAuthorize` and `@Retryable` work like this.',
+        'So the dividing line is clear. Is it about the request (header, status, URL)? Then a filter or an interceptor. Is it about a business operation (“every call of `pay` is recorded”)? Then an aspect on the **service**, as otherwise a call from a batch job would go unrecorded. An aspect on controllers is rarely right; and it only works for calls through the proxy, not for `this.method()`.'],
+      c: ['key', 'HTTP → filter/interceptor. Business method → aspect.'], on: ['h'], o: { mem: { c: ['controller → proxy → service', 'scheduler → proxy → service', 'listener → proxy → service'], hl: [0, 1, 2] } }, note: '@Around("@annotation(audited)") Object record(ProceedingJoinPoint pjp, Audited audited) { … }', m: ['aspect', 'arguments, result', 'change, retry, stop'],
+      table: [['Place', 'Knows', 'Typical'], ['Filter', 'request, response', 'request id, time, CORS, security'], ['Interceptor', '+ handler method', 'annotation check, locale, rate limit per method'], ['Argument resolver', 'one parameter', 'current user, tenant, Pageable'], ['Body advice', 'return object', 'signature, header per type'], ['Aspect', 'Java call', 'transaction, cache, audit']] },
+    { tag: 'PROBLEM', n: 'Errors outside', h: 'An exception in a filter does not reach the advice',
+      p: ['`@ExceptionHandler` is a part of the `DispatcherServlet`. A filter lies outside: if it throws, nobody in MVC notices. The container makes a 500 of it and Boot forwards to `/error`, which gives another JSON format than your `ProblemDetail`. An exception in `preHandle`, on the other hand, **does** reach the advice, since interceptors run inside.',
+        'Solutions for filters: write the answer directly (`res.setStatus(401)` and a small JSON), or inject the `HandlerExceptionResolver` with the qualifier `handlerExceptionResolver` and call `resolveException(req, res, null, e)`. Then your advice also answers for filters. And do not forget: after writing **no** `chain.doFilter`, so `return`.'],
+      c: ['warn', 'Filter exception → /error. Interceptor exception → @ExceptionHandler.'], bad: ['filter'], on: ['inter'], o: { mem: { c: ['filter throws → /error', 'preHandle throws → advice ✓', 'controller throws → advice ✓'], hl: [0] } }, note: 'resolver.resolveException(req, res, null, e); return;   // in the filter', m: ['filter', 'no advice', 'answer yourself'] },
+    { tag: 'CASE', n: 'The body is gone', h: 'Logging the request body in a filter',
+      p: ['Someone reads `req.getInputStream()` in a filter to log the body. After that every `@RequestBody` fails with “Required request body is missing”, because a stream can be read only **once**. The solution is called `ContentCachingRequestWrapper`: it copies what others read. So log **after** `chain.doFilter`, when the controller has read the body.',
+        'For the response it is `ContentCachingResponseWrapper`, and the classic mistake is to forget `copyBodyToResponse()` at the end: the client receives an empty answer. Both keep the whole body in memory, so limit the size and leave out downloads and event streams. And think of the content: passwords, tokens, card numbers do not belong in the log. Better log fields than bodies.'],
+      c: ['warn', 'A request body can be read only once. Wrap it, log afterwards, copy the response back.'], bad: ['filter', 'h'], o: { mem: { c: ['body (1×)', 'filter reads', 'controller: empty'], hl: [2] } }, note: 'var r = new ContentCachingRequestWrapper(req, 10_000); chain.doFilter(r, res); log(r.getContentAsString());', m: ['filter', 'body', 'only with a wrapper'] },
+    { tag: 'PROBLEM', n: 'Order and double', h: 'Three configuration errors',
+      p: ['**Double registration.** In Boot every `Filter` bean is registered by itself. If you also add it to the security chain with `addFilterBefore`, it runs in two chains; a `OncePerRequestFilter` hides this, but it then runs at the wrong position. Remedy: a `FilterRegistrationBean` with `setEnabled(false)`, or no bean at all. **Order.** A filter without `@Order` comes late, after security; a request id then is missing in the log entries of refused requests.',
+        '**Interceptor on the error page.** With `addPathPatterns("/**")` the interceptor also runs for the internal dispatch to `/error`. A check that calls `sendError(401)` there runs again for the error page, and the actual message can get lost. Exclude `/error`. And: an interceptor is no substitute for security. Paths with a slash at the end or other mappings can slip past the pattern; access rules belong in Spring Security.'],
+      c: ['warn', 'Filter bean = registered automatically. Exclude /error from interceptors.'], bad: ['filter', 'inter'], o: { mem: { c: ['bean → container chain', 'addFilterBefore → security chain', '2 chains'], hl: [2] } }, note: 'var reg = new FilterRegistrationBean<>(myFilter); reg.setEnabled(false);   // only in the security chain', m: ['filter', '@Order', 'check the position'] },
+    { tag: 'INTERVIEW', n: 'In the interview', h: 'Filter, interceptor or aspect?',
+      p: ['The short answer: “A filter belongs to the servlet container, sees every request and can replace request and response, but does not know the controller. An interceptor runs in the DispatcherServlet and knows the handler method with its annotations. An aspect encloses bean methods and knows nothing of HTTP.” Then one example each: request id, annotation check, transaction.',
+        'Follow-ups: “Which order?” Filter, `preHandle`, argument resolver, aspect around the controller, controller, and back. “Where does Spring Security sit?” In the filter chain, before the DispatcherServlet; method security is AOP. “What happens with `return false`?” You have to write the answer, `afterCompletion` runs only for the earlier ones. “How do you measure the duration of a request?” Not at all by hand: Boot has `http.server.requests`.'],
+      c: ['key', 'Container → MVC → bean: three layers, three tools.'], on: ['filter', 'inter', 'res', 'h'], o: { mem: { c: ['container: filter', 'MVC: interceptor, resolver, advice', 'bean: aspect'], hl: [1] } }, note: 'security chain = filter   ·   @PreAuthorize = aspect', m: ['3 layers', 'one example each', 'done'] },
+    { tag: 'RECAP', n: 'The rules', h: 'What to remember',
+      p: ['Take the innermost place that can do it: a resolver for one parameter, an interceptor if the method matters, a filter only if really **every** request is concerned or the bytes have to be wrapped, an aspect if it is not about HTTP at all.',
+        'The mini version in the third program fits on one page: filters as nested lambdas, interceptors as a list with a counter for those who said yes. If you can write that, you will never again look up the order.'],
+      c: ['key', 'Knows what? Can do what? Then the place follows by itself.'], on: ['filter', 'inter', 'res', 'h'], o: { mem: { c: ['filter', 'interceptor', 'resolver', 'advice', 'aspect'], hl: [1, 2] } }, note: 'passed++ after every true   →   afterCompletion for passed−1 … 0', m: ['5 places', 'innermost', 'that suffices'],
+      table: [['Need', 'Place'], ['Request id in every log line', 'filter, very early'], ['Check an annotation of the method', 'interceptor'], ['User as a parameter', 'argument resolver'], ['Error format', '@ExceptionHandler'], ['Header per return type', 'ResponseBodyAdvice'], ['Audit of business operations', 'aspect on the service'], ['Access rules', 'Spring Security']] },
+  ],
+  code: { title: 'JAVA', name: 'WholeChain.java', lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)', src: `import java.io.IOException;
+import java.util.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.server.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.*;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+class Log { static void it(String s) { System.out.println("  " + s); } }
+
+class TimingFilter extends OncePerRequestFilter {
+  @Override
+  protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
+    Log.it("filter in: " + req.getRequestURI());
+    try { chain.doFilter(req, res); }
+    finally { Log.it("filter out: " + res.getStatus()); }
+  }
+}
+
+class Guard implements HandlerInterceptor {
+  final String name; final boolean open;
+  Guard(String name, boolean open) { this.name = name; this.open = open; }
+
+  @Override public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
+    Log.it(name + ".preHandle " + (handler instanceof HandlerMethod m ? m.getMethod().getName() + "()" : "other"));
+    if (!open) res.setStatus(403);
+    return open;
+  }
+  @Override public void postHandle(HttpServletRequest req, HttpServletResponse res, Object handler, ModelAndView mv) { Log.it(name + ".postHandle committed=" + res.isCommitted()); }
+  @Override public void afterCompletion(HttpServletRequest req, HttpServletResponse res, Object handler, Exception e) { Log.it(name + ".afterCompletion error=" + e); }
+}
+
+@RestControllerAdvice
+class Wrap implements ResponseBodyAdvice<Object> {
+  @Override public boolean supports(MethodParameter type, Class<? extends HttpMessageConverter<?>> converter) { return true; }
+  @Override public Object beforeBodyWrite(Object body, MethodParameter type, MediaType mt, Class<? extends HttpMessageConverter<?>> converter,
+                                          ServerHttpRequest req, ServerHttpResponse res) { Log.it("body advice: " + body); return body; }
+  @ExceptionHandler String failed(IllegalStateException e) { Log.it("@ExceptionHandler " + e.getMessage()); return "sorry"; }
+}
+
+@RestController
+class HelloController {
+  @GetMapping("/hello") String hello() { Log.it("controller"); return "hi"; }
+  @GetMapping("/fail") String fail() { Log.it("controller throws"); throw new IllegalStateException("boom"); }
+}
+
+public class Main {
+  static void call(String title, String url, HandlerInterceptor... guards) throws Exception {
+    var mvc = MockMvcBuilders.standaloneSetup(new HelloController()).setControllerAdvice(new Wrap())
+        .addFilters(new TimingFilter()).addInterceptors(guards).build();
+    System.out.println(title);
+    mvc.perform(get(url));
+  }
+
+  public static void main(String[] args) throws Exception {
+    call("good case", "/hello", new Guard("A", true), new Guard("B", true));
+    call("B says no", "/hello", new Guard("A", true), new Guard("B", false));
+    call("the controller throws", "/fail", new Guard("A", true));
+  }
+}`, out: `good case
+  filter in: /hello
+  A.preHandle hello()
+  B.preHandle hello()
+  controller
+  body advice: hi
+  B.postHandle committed=false
+  A.postHandle committed=false
+  B.afterCompletion error=null
+  A.afterCompletion error=null
+  filter out: 200
+B says no
+  filter in: /hello
+  A.preHandle hello()
+  B.preHandle hello()
+  A.afterCompletion error=null
+  filter out: 403
+the controller throws
+  filter in: /fail
+  A.preHandle fail()
+  controller throws
+  @ExceptionHandler boom
+  body advice: sorry
+  A.afterCompletion error=null
+  filter out: 200` },
+  codes: [
+    { title: 'JAVA', name: 'CurrentUser.java', lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)', note: 'An interceptor that reads annotations, and a resolver for @CurrentUser.', src: `import java.lang.annotation.*;
+import java.util.*;
+import jakarta.servlet.http.*;
+import org.springframework.core.MethodParameter;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.support.WebDataBinderFactory;
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.method.support.*;
+import org.springframework.web.servlet.HandlerInterceptor;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+@Target(ElementType.PARAMETER)
+@Retention(RetentionPolicy.RUNTIME)
+@interface CurrentUser { }
+
+@Target(ElementType.METHOD)
+@Retention(RetentionPolicy.RUNTIME)
+@interface Needs { String value(); }
+
+record User(String name, Set<String> roles) { }
+
+class UserInterceptor implements HandlerInterceptor {                 // knows the handler and its annotations
+  private static final Map<String, User> TOKENS = Map.of("t1", new User("asha", Set.of("ADMIN")), "t2", new User("ravi", Set.of()));
+
+  @Override public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) throws Exception {
+    User user = TOKENS.get(Objects.requireNonNullElse(req.getHeader("X-Token"), ""));
+    if (user == null) { res.sendError(401, "who are you?"); return false; }
+    if (handler instanceof HandlerMethod m && m.getMethodAnnotation(Needs.class) instanceof Needs n && !user.roles().contains(n.value())) {
+      res.sendError(403, "needs " + n.value());
+      return false;
+    }
+    req.setAttribute("user", user);
+    return true;
+  }
+}
+
+class UserResolver implements HandlerMethodArgumentResolver {         // supplies the parameter
+  @Override public boolean supportsParameter(MethodParameter p) {
+    return p.hasParameterAnnotation(CurrentUser.class) && p.getParameterType() == User.class;
+  }
+  @Override public Object resolveArgument(MethodParameter p, ModelAndViewContainer mav, NativeWebRequest req, WebDataBinderFactory f) {
+    return req.getAttribute("user", NativeWebRequest.SCOPE_REQUEST);
+  }
+}
+
+@RestController
+class AccountController {
+  @GetMapping("/me") String me(@CurrentUser User user) { return "hello " + user.name(); }
+  @Needs("ADMIN")
+  @DeleteMapping("/accounts/{id}") String delete(@PathVariable long id, @CurrentUser User user) { return user.name() + " deleted " + id; }
+  @GetMapping("/health") String health() { return "up"; }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var mvc = MockMvcBuilders.standaloneSetup(new AccountController())
+        .addMappedInterceptors(new String[] {"/me", "/accounts/**"}, new UserInterceptor())
+        .setCustomArgumentResolvers(new UserResolver()).build();
+    for (var r : List.of(get("/me").header("X-Token", "t2"), get("/me"), delete("/accounts/5").header("X-Token", "t2"),
+        delete("/accounts/5").header("X-Token", "t1"), get("/health"))) {
+      var x = mvc.perform(r).andReturn();
+      System.out.println(x.getRequest().getMethod() + " " + x.getRequest().getRequestURI() + " -> " + x.getResponse().getStatus()
+          + " " + (x.getResponse().getErrorMessage() != null ? x.getResponse().getErrorMessage() : x.getResponse().getContentAsString()));
+    }
+  }
+}`, out: `GET /me -> 200 hello ravi
+GET /me -> 401 who are you?
+DELETE /accounts/5 -> 403 needs ADMIN
+DELETE /accounts/5 -> 200 asha deleted 5
+GET /health -> 200 up` },
+    { title: 'JAVA', name: 'MiniChain.java', note: 'The same two mechanisms in plain Java: nested filters, a list of interceptors.', src: `import java.util.*;
+import java.util.function.*;
+
+record Request(String path, Map<String, String> headers) { }
+class Response { int status = 200; String body = ""; }
+
+interface Chain { void next(Request req, Response res); }
+interface Filter { void filter(Request req, Response res, Chain chain); }
+
+interface Interceptor {
+  default boolean before(Request req, Response res) { return true; }
+  default void done(Request req, Response res, RuntimeException e) { }
+}
+
+class Server {
+  private final List<Filter> filters = new ArrayList<>();
+  private final List<Interceptor> interceptors = new ArrayList<>();
+  private final Function<Request, String> controller;
+  Server(Function<Request, String> controller) { this.controller = controller; }
+  Server filter(Filter f) { filters.add(f); return this; }
+  Server interceptor(Interceptor i) { interceptors.add(i); return this; }
+
+  Response handle(Request req) {
+    var res = new Response();
+    Chain chain = this::dispatch;                                   // the innermost link
+    for (Filter f : filters.reversed()) {                           // filters wrap each other: nested calls
+      Chain inner = chain;
+      chain = (q, s) -> f.filter(q, s, inner);
+    }
+    chain.next(req, res);
+    return res;
+  }
+
+  private void dispatch(Request req, Response res) {                // interceptors are a list with call-backs
+    int passed = 0;
+    RuntimeException error = null;
+    try {
+      for (Interceptor i : interceptors) {
+        if (!i.before(req, res)) return;                            // finally still runs for those that passed
+        passed++;
+      }
+      res.body = controller.apply(req);
+    } catch (RuntimeException e) {
+      error = e;
+      res.status = 500;
+    } finally {
+      while (passed-- > 0) interceptors.get(passed).done(req, res, error);
+    }
+  }
+}
+
+public class Main {
+  static Interceptor named(String name) {
+    return new Interceptor() {
+      public boolean before(Request q, Response s) {
+        System.out.println("    " + name + " before");
+        if (q.headers().containsKey("stop-" + name)) { s.status = 403; return false; }
+        return true;
+      }
+      public void done(Request q, Response s, RuntimeException e) { System.out.println("    " + name + " done " + s.status); }
+    };
+  }
+
+  public static void main(String[] args) {
+    var server = new Server(q -> { if (q.path().equals("/bug")) throw new IllegalStateException(); return "hi"; })
+        .filter((q, s, c) -> { System.out.println("  outer in"); c.next(q, s); System.out.println("  outer out " + s.status); })
+        .filter((q, s, c) -> { if (q.path().startsWith("/admin")) { s.status = 401; return; } c.next(q, s); })
+        .interceptor(named("A")).interceptor(named("B"));
+    for (var r : List.of(new Request("/", Map.of()), new Request("/admin", Map.of()), new Request("/", Map.of("stop-B", "")), new Request("/bug", Map.of()))) {
+      System.out.println(r.path() + " " + r.headers().keySet());
+      server.handle(r);
+    }
+  }
+}`, out: `/ []
+  outer in
+    A before
+    B before
+    B done 200
+    A done 200
+  outer out 200
+/admin []
+  outer in
+  outer out 401
+/ [stop-B]
+  outer in
+    A before
+    B before
+    A done 403
+  outer out 403
+/bug []
+  outer in
+    A before
+    B before
+    B done 500
+    A done 500
+  outer out 500` },
+  ],
+  quiz: [
+    ['Which place knows the annotations of the controller method?', ['The filter', 'The interceptor', 'The servlet container', 'None'], 1, 'The handler parameter is a HandlerMethod.'],
+    ['A returns true in preHandle, B returns false. Whose afterCompletion is called?', ['Both', 'Only B’s', 'None', 'Only A’s'], 3, 'Only those that returned true are cleaned up.'],
+    ['A filter throws `TokenExpired`. Who answers?', ['The /error page', 'The @RestControllerAdvice', 'The controller', 'The interceptor'], 0, 'The advice works only within the DispatcherServlet.'],
+  ],
+  cheat: ['Order: filter → preHandle → resolver → controller → body advice → postHandle → afterCompletion → filter.', 'OncePerRequestFilter, then chain.doFilter in try/finally.', 'preHandle false: write the response yourself.', 'No headers in postHandle for REST.', 'afterCompletion: ex is null if it was handled.', 'Resolver: supportsParameter + resolveArgument.', 'Filter bean is registered by itself; FilterRegistrationBean for order and URL.', 'Body: ContentCaching…Wrapper, copyBodyToResponse().'],
+}),
+
+'cors-multipart-async': lesson({
+  min: 24,
+  learn: ['Explain what CORS protects and what it does not', 'Configure CORS once, centrally and tightly', 'Accept uploads without filling heap or disk', 'Deliver downloads, ranges and large exports', 'Choose between Callable, DeferredResult, virtual threads and SSE', 'Run SseEmitter with timeout, heartbeat and resuming'],
+  met: ['Request', 'Server', 'Result'],
+  boxes: [['page', 'Browser page', 'globe', 'https://shop.example'], ['cors', 'CorsFilter', 'shield', 'before everything'], ['ctl', 'Controller', 'route', 'files, async, events'], ['work', 'Work', 'gear', 'disk, other threads']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'ON THE WIRE', c: ['—'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'Three things JSON endpoints do not need',
+      p: ['The first endpoints are finished, then come three requests. The front end runs on `shop.example`, the API on `api.shop.example`, and the browser says “blocked by CORS policy”. Customers are to upload photos of 8 MB and download invoices. And the order page should show “shipped” immediately, without asking every second.',
+        'All three leave the simple pattern “JSON in, JSON out, done”. CORS is a conversation between browser and server **before** your controller. Files do not fit into memory. And open connections no longer fit the model “one request occupies one thread for 20 ms”. Spring has a small tool for each of the three; the difficulty lies in the limits.'],
+      c: ['key', 'CORS: who may read. Files: how much. Async: how long.'], on: ['page', 'ctl'], bad: ['cors'], f: [['page', 'cors', 'bad', 'other origin']], o: { mem: { c: ['CORS', 'upload 8 MB', 'download', 'live events'], hl: [0] } }, note: 'Access to fetch at \'https://api.shop.example\' … has been blocked by CORS policy', m: ['JSON', 'one thread, 20 ms', 'no longer enough'] },
+    { tag: 'THEORY', n: 'What CORS is', h: 'A relaxation, not a protection of the server',
+      p: ['By default a script may not **read** responses from another origin (scheme + host + port). That protects the user: otherwise any page could read your online banking with your cookies. CORS lets a server allow exceptions: “scripts from `https://shop.example` may read my answers”. The **browser** enforces this. curl, Postman, a mobile app and an attacker’s server do not care about CORS.',
+        'Case 6 of the third program is the one most people do not know: a simple `POST` with `text/plain` from `evil.example` **is sent and executed**; only the response stays hidden from the script. CORS therefore does not protect against unwanted writing. For that there are CSRF tokens, `SameSite` cookies and the check of the `Content-Type`.'],
+      c: ['warn', 'CORS restricts reading in the browser. It replaces neither login nor CSRF protection.'], on: ['page', 'cors'], bad: ['work'], o: { mem: { c: ['GET evil → sent, hidden', 'POST text/plain evil → EXECUTED, hidden'], hl: [1] } }, note: 'origin = scheme + host + port      http://shop.example ≠ https://shop.example', m: ['other origin', 'executed', 'not readable'], hub: [['rest', 'cors']] },
+    { tag: 'CONCEPT', n: 'Preflight', h: 'OPTIONS asks first',
+      p: ['Everything that a simple HTML form could not send needs a **preflight**: `PUT`, `PATCH`, `DELETE`, the content type `application/json`, own headers such as `Authorization`. The browser first sends `OPTIONS` with `Access-Control-Request-Method` and `…-Headers`. Only if the answer permits origin, method and headers does the real request follow.',
+        'Spring answers preflights itself, they never reach your controller. In the first program, the allowed origin gets 200 with `Access-Control-Allow-Origin`, the foreign origin and the method `DELETE` get 403. `setMaxAge(3600)` lets the browser remember the answer, which saves one round trip per call; Chrome caps it at two hours.'],
+      c: ['key', 'JSON or Authorization → always a preflight.'], on: ['page', 'cors'], f: [['page', 'cors', 'good', 'OPTIONS'], ['cors', 'page', 'good', '200 + Allow-*']], o: { mem: { c: ['Origin: shop.example', 'Request-Method: POST', '→ Allow-Origin', '→ Max-Age: 3600'], hl: [2] } }, note: 'OPTIONS /files/f1   Origin: https://shop.example   Access-Control-Request-Method: POST', m: ['OPTIONS', 'CorsFilter', '200 / 403'] },
+    { tag: 'CODE', n: 'Configure', h: 'One place, exact origins',
+      p: ['There are three ways: `@CrossOrigin` on a controller, `WebMvcConfigurer.addCorsMappings`, or a bean `CorsConfigurationSource`. The last one is the best, because **Spring Security** uses it too (`http.cors(withDefaults())`) and then answers preflights before the login check. Without that, the preflight, which never carries a token, gets 401, and the browser reports a CORS error although the cause is security.',
+        'List exact origins per environment in the configuration. `@CrossOrigin` without parameters allows **all**. `*` together with `allowCredentials(true)` is refused by Spring with an exception, as the standard forbids it; `allowedOriginPatterns("*")` gets around this and opens your API with cookies to every page in the world. Headers a script is to read, such as `Location`, belong in `exposedHeaders`.'],
+      c: ['warn', 'Never allowedOriginPatterns("*") with credentials.'], on: ['cors'], o: { mem: { c: ['origins: exact', 'methods: GET, POST', 'headers: content-type', 'credentials: true'], hl: [0] } }, note: '@Bean CorsConfigurationSource cors() { … source.registerCorsConfiguration("/api/**", c); }', m: ['1 bean', 'MVC + Security', 'same rules'] },
+    { tag: 'CONCEPT', n: 'Upload', h: 'MultipartFile is a reference to a temporary file',
+      p: ['`multipart/form-data` consists of parts with a name, headers and content. `@RequestPart("file") MultipartFile file` gives you one, `@RequestPart("meta") Meta meta` converts a JSON part into an object. Tomcat writes the parts to a temporary directory and deletes them after the request; with `file-size-threshold` (default 0) small ones stay in memory.',
+        'The defaults of Boot are small: **1 MB** per file, **10 MB** per request. Above them there is a `MaxUploadSizeExceededException`, with the status 413. So raise `spring.servlet.multipart.max-file-size` deliberately, and also the limit of the reverse proxy (nginx: 1 MB). Use `transferTo(path)` or copy the stream. `getBytes()` with 200 MB × 20 users is an `OutOfMemoryError`.'],
+      c: ['key', 'Limits on three levels: proxy, Boot, your own check.'], on: ['ctl', 'work'], f: [['page', 'ctl', 'good', 'multipart'], ['ctl', 'work', 'good', 'temp file']], o: { mem: { c: ['--boundary', 'name="file"; filename="a.png"', '89 50 4E 47 …', '--boundary--'], hl: [1] } }, note: 'spring.servlet.multipart.max-file-size=10MB   ·   max-request-size=12MB', m: ['8 MB', 'temp file', '201'] },
+    { tag: 'PROBLEM', n: 'Trust no file', h: '../../a.png with the type image/png, content <script>',
+      p: ['The name comes from the client. `Path.of(dir, file.getOriginalFilename())` with `../../etc/cron.d/x` writes wherever the attacker wants (**path traversal**). So use your own name, as in the program: an id; store the original name only as text. The content type comes from the client too. The program checks the first bytes and refuses the second upload with 415, although it claims `image/png`.',
+        'Further rules: store files outside the web root or in an object store, deliver them from another domain or with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so that HTML or SVG does not run as a script in your origin. Unpack archives only with a limit (zip bomb). Virus scan before other people can download. For large files: a pre-signed URL, so that the browser uploads directly to S3.'],
+      c: ['warn', 'Name, type and size from the client are claims.'], bad: ['page'], on: ['ctl'], f: [['page', 'ctl', 'bad', '<script>']], o: { mem: { c: ['name ../../a.png', 'type image/png', 'bytes 3C 73 63 …'], hl: [0, 2] } }, note: 'upload -> 415 not a PNG, although it says image/png', m: ['"image/png"', 'magic bytes', '415'], hub: [['rest', 'file-upload-api']] },
+    { tag: 'CONCEPT', n: 'Download', h: 'Return a Resource, get ranges as a gift',
+      p: ['If a controller returns `ResponseEntity<Resource>`, Spring copies in small blocks and sets the length. If the client asks for `Range: bytes=0-3`, it answers **206** with exactly this part; you see it in the last line of the output. This makes video seeking and resumed downloads work without a line of code. Use `FileSystemResource` or an `InputStreamResource` for a foreign stream (then without ranges).',
+        'Build the file name with `ContentDisposition`, never by string concatenation. It writes two forms, the second in UTF-8 for names such as `invoice € 7.png`, and escapes quotation marks and line breaks. Long delivery occupies a thread and, with an open transaction, also a **database connection**: load the data first, then deliver outside of the transaction.'],
+      c: ['tip', 'Resource + ContentDisposition: length, ranges and names are right.'], on: ['ctl', 'page'], f: [['ctl', 'page', 'good', '206 bytes 0-3/8']], o: { mem: { c: ['89 50 4E 47', '0D 0A 1A 0A'], hl: [0] } }, note: "attachment; filename=\"invoice _ 7.png\"; filename*=UTF-8''invoice%20%E2%82%AC%207.png", m: ['Range: 0-3', 'ResourceRegion', '206'] },
+    { tag: 'THEORY', n: 'Why async', h: 'A waiting request should not occupy a platform thread',
+      p: ['Tomcat has 200 threads by default. If a request waits ten seconds for an event, 200 waiting users are enough, and the server stands still although the CPU does nothing. With **asynchronous requests** the controller returns immediately, the thread goes back to the pool, the connection stays open. Later any thread supplies the result, and Tomcat completes the response.',
+        'With **virtual threads** (`spring.threads.virtual.enabled=true`, Java 21) the argument changes: a blocked virtual thread costs some kilobytes, so for slow calls you simply write blocking code. Asynchronous types remain necessary where the result comes from **outside**: another request, a message, or many events on one connection.'],
+      c: ['key', 'Slow calls: virtual threads. Results from outside: DeferredResult, SSE.'], on: ['ctl', 'work'], o: { mem: { c: ['200 threads', '200 × waiting', 'request 201 ✗'], hl: [2] } }, note: 'spring.threads.virtual.enabled=true', m: ['201 requests', '200 threads', 'queue'], hub: [['sys', 'realtime-push']] },
+    { tag: 'CONCEPT', n: 'Callable, Deferred', h: 'Two ways to answer later',
+      p: ['A `Callable<T>` says: “compute that in another thread”. Spring runs it on an executor; the first line in the output proves it. It is the simplest form and, with virtual threads, almost superfluous. A `DeferredResult<T>` says: “I do not know yet who will deliver.” The controller puts it into a queue and returns; `POST /publish` fetches it and calls `setResult`, and the **other** request gets its answer.',
+        'This is how long polling works: the client asks, the server answers as soon as there is something, or after the timeout with “nothing new”. The program sets the timeout value in the constructor. Without one, a timeout becomes a **503**. Remove the waiting object in `onCompletion`, otherwise the map grows with every closed browser. And with several instances the message must reach all of them, through Redis or Kafka.'],
+      c: ['tip', 'Always: timeout value and clean-up in onCompletion.'], on: ['ctl', 'work'], f: [['page', 'ctl', 'good', 'GET /wait'], ['work', 'ctl', 'good', 'setResult']], o: { mem: { c: ['waiting: [result]', 'POST /publish', '→ “order 7 shipped”'], hl: [2] } }, note: 'new DeferredResult<String>(ms, "timeout, ask again")', m: ['GET /wait', 'no thread', 'later 200'] },
+    { tag: 'CONCEPT', n: 'SSE', h: 'One connection, many events',
+      p: ['Server-Sent Events are a normal HTTP response that does not end: `text/event-stream` with blocks of `id:`, `event:` and `data:`, separated by an empty line. In the browser `new EventSource("/prices")` is sufficient, and it **reconnects by itself**. It sends the last id in `Last-Event-ID`; the program reads it and continues with event 2 after id 1, so nothing is lost.',
+        'In Spring you return an `SseEmitter` and call `send` from another thread. SSE goes in one direction only, as text. That covers notifications, progress, dashboards and the **token stream of language models**. If the client has to send continuously as well, such as in a game or a common editor, take WebSocket.'],
+      c: ['key', 'Server → client, text, automatic reconnect: SSE.'], on: ['ctl', 'page'], f: [['ctl', 'page', 'good', 'id:2 … id:3']], o: { mem: { c: ['Last-Event-ID: 1', 'id:2 price 200', 'id:3 price 300'], hl: [1, 2] } }, note: 'id:2\\nevent:price\\ndata:{"cents":200}\\n\\n', m: ['EventSource', 'SseEmitter', 'event stream'], hub: [['rest', 'websockets-sse']] },
+    { tag: 'PROBLEM', n: 'SSE in operation', h: 'Works locally, silent behind the proxy',
+      p: ['Four typical errors. **Buffering**: nginx collects the response; `X-Accel-Buffering: no` or `proxy_buffering off` helps. **Idle**: proxies close quiet connections after about 60 seconds; send a comment `:ping` as a heartbeat every 15 to 30 seconds. **Timeout**: an emitter without a value uses that of the server (Tomcat: 30 s); set it deliberately.',
+        '**Dead clients**: you notice that the browser is gone only when the next `send` throws an `IOException`. So: a thread-safe collection of emitters, remove in `onCompletion`, `onTimeout` and `onError`, and one slow client must not hold up the others. Also note: with HTTP/1.1 a browser opens at most six connections per host, so several tabs block each other; HTTP/2 solves that.'],
+      c: ['warn', 'Heartbeat, timeout, remove dead emitters, switch off proxy buffering.'], bad: ['cors'], on: ['ctl'], o: { mem: { c: ['emitter A', 'emitter B ✗ IOException', 'emitter C', ':ping'], hl: [1] } }, note: 'emitter.onCompletion(() -> emitters.remove(emitter)); emitter.send(SseEmitter.event().comment("ping"));', m: ['proxy', '60 s quiet', 'cut'] },
+    { tag: 'CASE', n: 'Large export', h: '2 GB of CSV with 20 MB of heap',
+      p: ['“Export all orders” with a `List<Order>` and a `StringBuilder` needs several gigabytes. `StreamingResponseBody` gives you the `OutputStream` of the response: read row by row from the database, write row by row. Memory remains constant, and the first bytes arrive at once. Spring runs it on its own executor, not on the Tomcat thread.',
+        'Two catches. The status 200 is sent **before** the first row; if row 900 000 fails, you can only break off the connection. The client must recognise this, for example by a final line with the number of rows. And the database must really stream: with JPA `Stream<Order>` in a read-only transaction plus `setFetchSize`, with MySQL special settings. For exports lasting minutes, a job with 202, a status URL and a file in object storage is better.'],
+      c: ['warn', 'After the first byte there is no more status 500.'], on: ['ctl', 'work'], f: [['work', 'ctl', 'good', 'row by row'], ['ctl', 'page', 'good', 'chunks']], o: { mem: { c: ['1;row', '2;row', '3;row', '…'], hl: [0] } }, note: 'return out -> rows.forEach(r -> write(out, r));', m: ['GET /export', 'constant heap', 'chunked'],
+      table: [['Type', 'Who delivers', 'For'], ['T', 'this thread', 'normal case'], ['Callable<T>', 'executor', 'slow call without virtual threads'], ['DeferredResult<T>', 'anyone, later', 'long polling, messages'], ['SseEmitter', 'anyone, repeatedly', 'events, tokens'], ['StreamingResponseBody', 'you, bytes', 'large export'], ['Resource', 'Spring', 'files, ranges']] },
+    { tag: 'INTERVIEW', n: 'In the interview', h: 'Four questions that always come',
+      p: ['“What does CORS protect?” The user from foreign scripts reading answers; not the server. “Why does it work in Postman but not in the browser?” Because only the browser enforces CORS. “Polling, long polling, SSE or WebSocket?” Rare changes: polling. Server to client: SSE. Both directions: WebSocket. Justify with operation: SSE is ordinary HTTP and goes through proxies and authentication.',
+        '“How do you accept 5 GB files?” Not through the application: a pre-signed URL for object storage with multipart upload; the application only checks permission and registers the file. “What happens to async requests on shutdown?” With graceful shutdown the server waits up to `spring.lifecycle.timeout-per-shutdown-phase`; close long streams yourself, `EventSource` reconnects to another instance.'],
+      c: ['key', 'CORS: browser. Large files: past the application. Events: SSE.'], on: ['page', 'cors', 'ctl', 'work'], o: { mem: { c: ['CORS', 'pre-signed URL', 'SSE', 'graceful shutdown'], hl: [1, 2] } }, note: 'curl ignores CORS. The browser does not.', m: ['interviewer', '4 questions', 'short answers'] },
+    { tag: 'RECAP', n: 'The rules', h: 'What to remember',
+      p: ['CORS: one bean, exact origins, also known to Spring Security; it allows reading and is no access protection. Uploads: limits on every level, own names, check the content, nothing completely into memory. Downloads: `Resource` and `ContentDisposition`.',
+        'Waiting: virtual threads for slow calls, `DeferredResult` for a result from outside, `SseEmitter` for many events, `StreamingResponseBody` for large outputs. Everything that stays open needs a timeout, a heartbeat and someone who cleans up.'],
+      c: ['key', 'Everything open needs an end: limit, timeout, clean-up.'], on: ['page', 'cors', 'ctl', 'work'], o: { mem: { c: ['exact origins', 'limits', 'timeout', 'heartbeat'], hl: [0, 2] } }, note: 'CorsConfigurationSource · max-file-size · SseEmitter(timeout) · :ping', m: ['open', 'limited', 'cleaned up'],
+      table: [['Symptom', 'Cause'], ['CORS error with 401 on OPTIONS', 'Security without http.cors()'], ['413', 'max-file-size or proxy'], ['Events arrive in blocks', 'proxy buffers'], ['Stream ends after 30/60 s', 'timeout, no heartbeat'], ['OutOfMemoryError on upload', 'getBytes()'], ['503 after waiting', 'DeferredResult without a timeout value']] },
+  ],
+  code: { title: 'JAVA', name: 'CorsAndFiles.java', lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)', src: `import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.springframework.core.io.*;
+import org.springframework.http.*;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
+import org.springframework.web.multipart.MultipartFile;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+@RestController
+class FileController {
+  private final Map<String, byte[]> store = new TreeMap<>();
+
+  @PostMapping(path = "/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  ResponseEntity<String> upload(@RequestPart("file") MultipartFile file, @RequestParam(defaultValue = "") String note) throws Exception {
+    byte[] b = file.getBytes();                                        // small file: otherwise copy the stream
+    boolean png = b.length > 4 && b[0] == (byte) 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
+    if (!png) return ResponseEntity.status(415).body("not a PNG, although it says " + file.getContentType());
+    String id = "f" + (store.size() + 1);                              // own name, never the one from the client
+    store.put(id, b);
+    return ResponseEntity.status(201).body(id + " from '" + file.getOriginalFilename() + "', " + b.length + " bytes, note=" + note);
+  }
+
+  @GetMapping("/files/{id}")
+  ResponseEntity<Resource> download(@PathVariable String id) {
+    return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
+        .header("Content-Disposition", ContentDisposition.attachment().filename("invoice € 7.png", StandardCharsets.UTF_8).build().toString())
+        .body(new ByteArrayResource(store.get(id)));
+  }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var cors = new CorsConfiguration();
+    cors.setAllowedOrigins(List.of("https://shop.example"));
+    cors.setAllowedMethods(List.of("GET", "POST"));
+    cors.setAllowedHeaders(List.of("content-type"));
+    cors.setAllowCredentials(true);
+    cors.setMaxAge(3600L);
+    var source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/files/**", cors);
+    var mvc = MockMvcBuilders.standaloneSetup(new FileController()).addFilters(new CorsFilter(source)).build();
+
+    for (String[] q : new String[][] {{"https://shop.example", "POST"}, {"https://evil.example", "POST"}, {"https://shop.example", "DELETE"}}) {
+      var r = mvc.perform(options("/files/f1").header("Origin", q[0]).header("Access-Control-Request-Method", q[1])).andReturn().getResponse();
+      System.out.println("preflight " + q[0] + " " + q[1] + " -> " + r.getStatus() + " allow-origin=" + r.getHeader("Access-Control-Allow-Origin")
+          + " methods=" + r.getHeader("Access-Control-Allow-Methods"));
+    }
+
+    byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+    for (byte[] content : List.of(png, "<script>".getBytes())) {
+      var r = mvc.perform(multipart("/files").file(new MockMultipartFile("file", "../../a.png", "image/png", content)).param("note", "May")).andReturn().getResponse();
+      System.out.println("upload -> " + r.getStatus() + " " + r.getContentAsString());
+    }
+    var all = mvc.perform(get("/files/f1").header("Origin", "https://shop.example")).andReturn().getResponse();
+    System.out.println("download -> " + all.getStatus() + " " + all.getContentAsByteArray().length + " bytes, allow-origin=" + all.getHeader("Access-Control-Allow-Origin"));
+    System.out.println("  " + all.getHeader("Content-Disposition"));
+    var part = mvc.perform(get("/files/f1").header("Range", "bytes=0-3")).andReturn().getResponse();
+    System.out.println("range -> " + part.getStatus() + " " + part.getHeader("Content-Range"));
+  }
+}`, out: `preflight https://shop.example POST -> 200 allow-origin=https://shop.example methods=GET,POST
+preflight https://evil.example POST -> 403 allow-origin=null methods=null
+preflight https://shop.example DELETE -> 403 allow-origin=null methods=null
+upload -> 201 f1 from '../../a.png', 8 bytes, note=May
+upload -> 415 not a PNG, although it says image/png
+download -> 200 8 bytes, allow-origin=https://shop.example
+  attachment; filename="invoice _ 7.png"; filename*=UTF-8''invoice%20%E2%82%AC%207.png
+range -> 206 bytes 0-3/8` },
+  codes: [
+    { title: 'JAVA', name: 'AsyncAndSse.java', lib: 'Spring Boot 4.2 (spring-boot-starter-webmvc)', note: 'A real Tomcat: Callable, long polling with DeferredResult, SSE with Last-Event-ID, a streamed export.', src: `package shop;
+
+import java.net.URI;
+import java.net.http.*;
+import java.time.Duration;
+import java.util.concurrent.*;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.async.DeferredResult;
+import org.springframework.web.servlet.mvc.method.annotation.*;
+
+@RestController
+class LiveController {
+  private final BlockingQueue<DeferredResult<String>> waiting = new LinkedBlockingQueue<>();
+
+  @GetMapping("/callable") Callable<String> callable() {                // another thread computes, Tomcat's is free again
+    String first = Thread.currentThread().getName();
+    return () -> "other thread: " + !Thread.currentThread().getName().equals(first);
+  }
+
+  @GetMapping("/wait") DeferredResult<String> await(@RequestParam long ms) {      // long polling
+    var result = new DeferredResult<String>(ms, "timeout, ask again");
+    waiting.add(result);
+    return result;
+  }
+  @PostMapping("/publish") boolean publish(@RequestBody String message) throws InterruptedException {
+    return waiting.take().setResult(message);                           // answers the waiting request
+  }
+
+  @GetMapping(path = "/prices", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  SseEmitter prices(@RequestHeader(name = "Last-Event-ID", defaultValue = "0") int last) {
+    var emitter = new SseEmitter(5000L);
+    Thread.ofVirtual().start(() -> {
+      try {
+        for (int id = last + 1; id <= 3; id++)
+          emitter.send(SseEmitter.event().id("" + id).name("price").data("{\\"cents\\":" + id * 100 + "}"));
+        emitter.complete();
+      } catch (Exception e) { emitter.completeWithError(e); }           // the client has gone
+    });
+    return emitter;
+  }
+
+  @GetMapping("/export") StreamingResponseBody export() {               // large download without a large buffer
+    return out -> { for (int i = 1; i <= 3; i++) out.write((i + ";row\\n").getBytes()); };
+  }
+}
+
+@SpringBootApplication
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var ctx = (WebServerApplicationContext) SpringApplication.run(Main.class, "--server.port=0", "--server.address=127.0.0.1");
+    String base = "http://127.0.0.1:" + ctx.getWebServer().getPort();
+    var http = HttpClient.newHttpClient();
+    HttpResponse.BodyHandler<String> text = HttpResponse.BodyHandlers.ofString();
+
+    System.out.println(http.send(HttpRequest.newBuilder(URI.create(base + "/callable")).build(), text).body());
+
+    var poll = http.sendAsync(HttpRequest.newBuilder(URI.create(base + "/wait?ms=10000")).build(), text);
+    http.send(HttpRequest.newBuilder(URI.create(base + "/publish")).POST(HttpRequest.BodyPublishers.ofString("order 7 shipped")).build(), text);
+    System.out.println("long poll: " + poll.get(10, TimeUnit.SECONDS).body());
+    System.out.println("nobody publishes: " + http.send(HttpRequest.newBuilder(URI.create(base + "/wait?ms=50")).build(), text).body());
+
+    var sse = http.send(HttpRequest.newBuilder(URI.create(base + "/prices")).header("Last-Event-ID", "1").timeout(Duration.ofSeconds(10)).build(), text);
+    System.out.println(sse.headers().firstValue("content-type").orElse("") + "\\n" + sse.body().strip());
+    System.out.print(http.send(HttpRequest.newBuilder(URI.create(base + "/export")).build(), text).body());
+    ((org.springframework.context.ConfigurableApplicationContext) ctx).close();
+  }
+}`, out: `other thread: true
+long poll: order 7 shipped
+nobody publishes: timeout, ask again
+text/event-stream
+id:2
+event:price
+data: {"cents":200}
+
+id:3
+event:price
+data: {"cents":300}
+1;row
+2;row
+3;row` },
+    { title: 'JAVA', name: 'CorsDecision.java', note: 'What the browser decides, in plain Java. Pay attention to case 6.', src: `import java.util.*;
+
+record Policy(Set<String> origins, Set<String> methods, Set<String> headers, boolean credentials) {
+  Policy {
+    if (credentials && origins.contains("*")) throw new IllegalArgumentException("credentials need exact origins, not *");
+  }
+}
+
+class Browser {
+  private static final Set<String> SIMPLE_METHODS = Set.of("GET", "HEAD", "POST");
+  private static final Set<String> SIMPLE_TYPES = Set.of("text/plain", "multipart/form-data", "application/x-www-form-urlencoded");
+
+  static boolean needsPreflight(String method, Map<String, String> headers) {
+    return !SIMPLE_METHODS.contains(method) || headers.entrySet().stream().anyMatch(h ->
+        h.getKey().equals("content-type") ? !SIMPLE_TYPES.contains(h.getValue()) : !h.getKey().equals("accept"));
+  }
+
+  static String call(String page, String api, Policy policy, String method, Map<String, String> headers) {
+    if (page.equals(api)) return "same origin, no CORS";
+    boolean origin = policy.origins().contains("*") || policy.origins().contains(page);
+    if (needsPreflight(method, headers)) {
+      if (!origin) return "OPTIONS refused, the request is never sent";
+      if (!SIMPLE_METHODS.contains(method) && !policy.methods().contains(method)) return "OPTIONS refused: " + method;
+      for (String h : headers.keySet()) if (!policy.headers().contains(h)) return "OPTIONS refused: header " + h;
+      return "OPTIONS ok, then " + method;
+    }
+    return origin ? method + " sent, response readable" : method + " sent and EXECUTED, response hidden from the script";
+  }
+}
+
+public class Main {
+  public static void main(String[] args) {
+    var policy = new Policy(Set.of("https://shop.example"), Set.of("PUT"), Set.of("content-type"), true);
+    String api = "https://api.shop.example", shop = "https://shop.example", evil = "https://evil.example";
+    var json = new TreeMap<>(Map.of("content-type", "application/json"));
+    System.out.println("1 " + Browser.call(api, api, policy, "DELETE", Map.of()));
+    System.out.println("2 " + Browser.call(shop, api, policy, "GET", Map.of()));
+    System.out.println("3 " + Browser.call(shop, api, policy, "POST", json));
+    System.out.println("4 " + Browser.call(shop, api, policy, "DELETE", Map.of()));
+    System.out.println("5 " + Browser.call(evil, api, policy, "POST", json));
+    System.out.println("6 " + Browser.call(evil, api, policy, "POST", Map.of("content-type", "text/plain")));
+    System.out.println("7 " + Browser.call("http://shop.example", api, policy, "PUT", Map.of()));
+    try { new Policy(Set.of("*"), Set.of(), Set.of(), true); } catch (IllegalArgumentException e) { System.out.println("8 " + e.getMessage()); }
+  }
+}`, out: `1 same origin, no CORS
+2 GET sent, response readable
+3 OPTIONS ok, then POST
+4 OPTIONS refused: DELETE
+5 OPTIONS refused, the request is never sent
+6 POST sent and EXECUTED, response hidden from the script
+7 OPTIONS refused, the request is never sent
+8 credentials need exact origins, not *` },
+  ],
+  quiz: [
+    ['A page on evil.example sends a `POST` with `text/plain` to your API, which does not allow this origin. What happens?', ['The request is not sent', 'The request is executed, the script cannot read the response', 'The browser asks the user', 'The server never receives it because of CORS'], 1, 'It is a simple request without preflight. Against this, CSRF protection helps.'],
+    ['Which type suits “the answer comes as soon as another request publishes something”?', ['Callable', 'Resource', 'DeferredResult', 'StreamingResponseBody'], 2, 'Any thread can call setResult later.'],
+    ['Why may `getOriginalFilename()` not be used as a path?', ['It can contain ../', 'It is always null', 'It is too short', 'It is in UTF-16'], 0, 'Path traversal: use your own name.'],
+  ],
+  cheat: ['CORS restricts reading in the browser, not access.', 'Bean CorsConfigurationSource + http.cors(withDefaults()).', 'No * with credentials.', 'Boot: 1 MB per file, 10 MB per request.', 'Own file names, check magic bytes, transferTo instead of getBytes.', 'Resource: ranges and length by itself.', 'DeferredResult(timeout, value), onCompletion cleans up.', 'SseEmitter: timeout, heartbeat, Last-Event-ID, remove dead ones.'],
+}),
+
+'http-clients': lesson({
+  min: 24,
+  learn: ['Choose between RestClient, WebClient, HTTP interfaces and RestTemplate', 'Build a RestClient with timeouts, headers and interceptors', 'Encode URLs safely with templates', 'Turn error responses into domain exceptions', 'Repeat only what may be repeated', 'Test clients without a network'],
+  met: ['Call', 'On the wire', 'Result'],
+  boxes: [['svc', 'Service', 'gear', 'knows only an interface'], ['client', 'RestClient', 'globe', 'URL, body, errors'], ['pool', 'HTTP library', 'chip', 'connections, timeouts'], ['api', 'Foreign API', 'server', 'slow, broken, changed']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'CALL', c: ['—'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'One slow partner brings your shop down',
+      p: ['Your service calls the payment provider. Normally that takes 80 ms. One evening the provider stops answering: it accepts the connection and says nothing. Your client has **no timeout**, so each call waits for ever. After a minute all 200 Tomcat threads wait for the payment, and the product page, which has nothing to do with payments, does not answer either.',
+        'Calling an HTTP API is one line. Calling it so that you survive the failures of others is the actual subject: timeouts, error mapping, repeating, limits. In Spring there are four clients to choose from, and the code in your service should know none of them.'],
+      c: ['key', 'A call without a timeout is a bug, even if it works today.'], on: ['svc'], bad: ['api'], f: [['svc', 'client', 'good', 'pay()'], ['client', 'api', 'bad', '… no answer']], o: { mem: { c: ['thread 1 waits', 'thread 2 waits', '…', 'thread 200 waits'], hl: [3] } }, note: 'RestClient.create().get().uri(url).retrieve()   // no timeout at all with the JDK client ✗', m: ['pay()', 'silence', '200 threads blocked'] },
+    { tag: 'CONCEPT', n: 'Four clients', h: 'RestClient is the normal case', v: 'RestClient: Spring 6.1',
+      p: ['**RestClient** is blocking with a fluent API; together with virtual threads it is the right choice for almost everything. **WebClient** is reactive and comes with WebFlux; you need it for streams of events and for reactive applications. **HTTP interfaces** are not a separate client but a layer above: you describe the API as a Java interface, Spring builds the rest.',
+        '**RestTemplate** is the old one with its dozens of overloaded methods. Since Spring 7.1 it is marked `@Deprecated(forRemoval = true)`; new code should not use it. Migration can be gradual: `RestClient.create(restTemplate)` takes over its converters, interceptors and request factory. OpenFeign is in maintenance mode, and HTTP interfaces replace it.'],
+      c: ['key', 'New: RestClient or an HTTP interface. RestTemplate: deprecated since 7.1.'], on: ['client'], o: { mem: { c: ['RestClient', 'WebClient', 'HTTP interface', 'RestTemplate †'], hl: [0, 2] } }, note: 'RestClient.create(oldRestTemplate)   // migrate step by step', m: ['which one?', 'same HTTP', 'RestClient'],
+      table: [['Client', 'Style', 'For'], ['RestClient', 'blocking, fluent', 'normal case'], ['HTTP interface', 'declarative', 'several endpoints of one API'], ['WebClient', 'reactive', 'streams, WebFlux'], ['RestTemplate', 'blocking, old', 'only existing code'], ['java.net.http.HttpClient', 'JDK', 'without Spring']] },
+    { tag: 'CODE', n: 'The fluent API', h: 'Method, URI, body, retrieve, body',
+      p: ['`client.get().uri("/quotes/{s}", "INFY").retrieve().body(Quote.class)` reads from left to right. For generic types use `new ParameterizedTypeReference<List<Quote>>() { }`, since `List.class` would give a list of maps (type erasure). `toEntity(Quote.class)` also provides status and headers, `toBodilessEntity()` is for calls without a result.',
+        'A trap: `retrieve()` sends **nothing yet**. Only `body`, `toEntity` or `toBodilessEntity` start the request. `client.delete().uri("/orders/7").retrieve();` compiles, does nothing and reports no error. And `body(…)` returns `null` for an empty answer such as 204; `requiredBody(…)` (Spring 7) throws an exception instead.'],
+      c: ['warn', 'retrieve() alone sends nothing. End with body, toEntity or toBodilessEntity.'], on: ['client', 'api'], f: [['client', 'api', 'good', 'GET /quotes/INFY'], ['api', 'client', 'good', '200 JSON']], o: { mem: { c: ['get()', 'uri()', 'retrieve()', 'body() ← sends'], hl: [3] } }, note: 'List<Quote> all = client.get().uri("/quotes").retrieve().body(new ParameterizedTypeReference<>() { });', m: ['body(Quote.class)', 'GET', 'Quote'] },
+    { tag: 'CONCEPT', n: 'Build once', h: 'One RestClient per foreign API',
+      p: ['A `RestClient` is immutable and thread-safe. Build **one per partner** as a bean: base URL, timeouts, default headers, interceptors. In Boot let `RestClient.Builder` be injected instead of writing `RestClient.builder()`: the injected one already has the JSON converters, the metrics, the tracing headers and the SSL settings. It is a prototype bean, so each injection gets its own copy.',
+        'An interceptor surrounds every request of this client: logging, a correlation id, a fresh token. The program logs the status in one. Do not read the response body in an interceptor without buffering, otherwise it is gone for the converter. For tokens with OAuth2, Spring Security supplies a finished `OAuth2ClientHttpRequestInterceptor`.'],
+      c: ['tip', 'Inject RestClient.Builder: then metrics and tracing are included.'], on: ['client', 'pool'], o: { mem: { c: ['baseUrl', 'timeouts', 'Authorization', 'interceptor'], hl: [1] } }, note: '@Bean RestClient payments(RestClient.Builder b) { return b.baseUrl("https://pay.example").build(); }', m: ['1 bean', 'shared', 'thread-safe'] },
+    { tag: 'THEORY', n: 'Timeouts', h: 'Connect, read, and the whole thing',
+      p: ['**Connect timeout**: how long until the connection stands; 1 to 2 seconds, since in a data centre it takes milliseconds. **Read timeout**: how long to wait for the answer; derive it from the p99 of the partner plus a reserve, not “30 seconds to be on the safe side”. With a connection pool there is a third one: how long to wait for a **free connection**. If it is missing, a full pool blocks just like a silent server.',
+        'In Boot: `spring.http.clients.connect-timeout=2s` and `spring.http.clients.read-timeout=3s` for all injected builders. The program sets 2 seconds and calls a path that sleeps for 6: `ResourceAccessException` with the cause `HttpTimeoutException`. And your own timeouts must be **shorter** than that of your callers; otherwise you work on something nobody waits for any more.'],
+      c: ['key', 'Connect short, read by measurement, pool limited, total below that of the caller.'], on: ['pool'], bad: ['api'], f: [['client', 'api', 'bad', '2 s … cut']], o: { mem: { c: ['pool: 0.5 s', 'connect: 2 s', 'read: 2 s'], hl: [2] } }, note: 'spring.http.clients.connect-timeout=2s   ·   spring.http.clients.read-timeout=3s', m: ['/quotes/SLOW', '2 s', 'ResourceAccessException'], hub: [['rest', 'timeouts-retries']] },
+    { tag: 'PROBLEM', n: 'Build URLs', h: '“a&b c” becomes three parameters',
+      p: ['`"/search?q=" + input` breaks as soon as the input contains `&`, `#`, `+` or a space. In the worst case it is an attack: with the id `../admin/delete` a path is formed that you never wanted to call. So use **templates**: `.uri("/quotes/{s}", input)` encodes each value completely, including `/`.',
+        'For query parameters it must also go through a placeholder: `queryParam("q", "{q}").build("a&b c")` gives `q=a%26b%20c`, as the program shows. If you insert the value directly with `queryParam("q", "a+b")`, the plus sign stays as it is, and many servers read it as a space. And never hand over a string that is already encoded: `%20` becomes `%2520`. For finished URLs take `URI.create(…)`.'],
+      c: ['warn', 'Values always through {placeholders}, never by concatenation.'], bad: ['svc'], on: ['client'], o: { mem: { c: ['a&b c', '→ a%26b%20c', 'a/b → a%2Fb'], hl: [1, 2] } }, note: 'uri(b -> b.path("/quotes").queryParam("q", "{q}").build("a&b c"))', m: ['q = a&b c', '?q=a%26b%20c', '1 parameter'] },
+    { tag: 'CONCEPT', n: 'Error responses', h: '4xx and 5xx become exceptions',
+      p: ['By default `retrieve()` throws for every status from 400: `HttpClientErrorException` with subclasses such as `NotFound` and `TooManyRequests`, `HttpServerErrorException` for 5xx. No answer at all (timeout, refused connection, DNS) is a `ResourceAccessException`. If the content type does not match, for example an HTML page of a proxy with status 200, an `UnknownContentTypeException` comes. All extend `RestClientException`.',
+        'With `onStatus(predicate, handler)` you translate a status into your own exception, as the program does for 404. `exchange((req, res) -> …)` gives you full control, then **nothing** is thrown automatically. The error body can be read: `e.getResponseBodyAs(ProblemDetail.class)`. An `onStatus` handler that throws nothing means “treat it as a success”.'],
+      c: ['key', 'Three groups: 4xx (my mistake), 5xx (theirs), no answer (unknown).'], on: ['client'], bad: ['api'], f: [['api', 'client', 'bad', '404'], ['client', 'svc', 'good', 'UnknownSymbol']], o: { mem: { c: ['404 → NotFound', '503 → HttpServerError…', 'timeout → ResourceAccess…'], hl: [2] } }, note: '.onStatus(s -> s.value() == 404, (req, res) -> { throw new UnknownSymbol(symbol); })', m: ['/quotes/NONE', '404', 'UnknownSymbol'] },
+    { tag: 'CONCEPT', n: 'HTTP interface', h: 'Describe the API, Spring writes the client', v: 'Spring 6, groups: Spring 7',
+      p: ['The second program contains an interface with `@HttpExchange`, `@GetExchange`, `@PostExchange` and the known parameter annotations. `HttpServiceProxyFactory` creates the implementation: a JDK proxy that builds the request from method and arguments. An optional parameter that is `null` is omitted. The return type decides: object, list, `ResponseEntity`, `void`.',
+        'With Spring 7 the factory code disappears: `@ImportHttpServices(group = "pay", types = PaymentApi.class)` registers the bean, and Boot takes base URL and timeouts from `spring.http.serviceclient.pay.base-url`. The same interface may be implemented by a controller; that is tempting, but it couples client and server to one jar. For foreign APIs: one interface with exactly the five methods you need.'],
+      c: ['key', 'Interface = documentation, client and seam for tests in one.'], on: ['svc', 'client'], f: [['svc', 'client', 'good', 'api.find("p1")'], ['client', 'api', 'good', 'GET /payments/p1']], o: { mem: { c: ['@GetExchange("/{id}")', 'Payment find(String id)', '→ proxy'], hl: [1] } }, note: '@PostExchange ResponseEntity<Payment> create(@RequestHeader("Idempotency-Key") String key, @RequestBody NewPayment p);', m: ['find("p1")', 'GET /payments/p1', 'Payment'] },
+    { tag: 'THEORY', n: 'Retry?', h: 'Only what is temporary and repeatable',
+      p: ['Two questions decide. **Is the error temporary?** Timeout, 429, 502, 503, 504: yes. 400, 401, 404, 409: no, the answer will be the same. **May the request be executed twice?** `GET`, `PUT`, `DELETE` yes, they are idempotent. `POST` after a timeout: no, because the first one may have gone through, and you charge the customer twice. Only with an **idempotency key** may it be repeated; the third program shows exactly this difference.',
+        'Wait between attempts: 100, 200, 400 ms, plus random **jitter**, so that 1000 clients do not come back at the same instant. Respect `Retry-After`. At most three attempts and a total budget. In Spring 7 `@Retryable` and `RetryTemplate` are in the core. And repeat at **one** level only: three levels with three attempts each make 27 calls out of one.'],
+      c: ['warn', 'Never repeat a POST without an idempotency key.'], on: ['client'], bad: ['api'], f: [['client', 'api', 'bad', '503'], ['client', 'api', 'good', '2nd attempt']], o: { mem: { c: ['GET 503 → repeat', 'GET 404 → no', 'POST timeout → no', 'POST + key → repeat'], hl: [2, 3] } }, note: 'wait = base · 2ⁿ + jitter   ·   at most 3 attempts   ·   total budget', m: ['3 attempts', '100 + 200 ms', 'ok'], hub: [['sys', 'timeouts-retries']] },
+    { tag: 'PROBLEM', n: 'Protect yourself', h: 'Circuit breaker and bulkhead',
+      p: ['If the partner is down for half an hour, retries make it worse: each of your requests waits for the full timeout several times. A **circuit breaker** counts errors; if more than half of the last calls fail, it opens and refuses immediately for some time, then lets a few test calls through. You save threads, the partner can recover. Resilience4j supplies it.',
+        'A **bulkhead** limits how many calls run to one partner at the same time, for example 20. Then at most 20 threads hang, and the product page lives. With virtual threads this is more important than before, as no thread pool limits them any longer. And think about the **answer without the partner**: an old price from the cache, “payment will be confirmed later”, or an honest 503.'],
+      c: ['key', 'Timeout + limit + circuit breaker + fallback.'], on: ['client', 'svc'], bad: ['api'], o: { mem: { c: ['closed: all through', 'open: refused at once', 'half-open: test'], hl: [1] } }, note: 'timeout → retry (few) → circuit breaker → bulkhead → fallback', m: ['partner down', '0 ms instead of 3 s', 'fallback'], hub: [['sys', 'circuit-breakers']] },
+    { tag: 'CASE', n: 'Connections', h: '“Connection reset” every morning at 7',
+      p: ['Creating a connection with TLS costs two to three round trips, so clients keep connections open and reuse them. The firewall or the load balancer silently discards quiet ones after some minutes. At 7 o’clock the first request takes such a dead connection from the pool and fails with “Connection reset” or hangs. Set the keep-alive time **below** that of the other side.',
+        'Which library does the work? Boot takes Apache HttpClient, Jetty, Reactor Netty or the **JDK client**, depending on what is on the class path; `spring.http.clients.imperative.factory` fixes it. With Apache the pool has only **5 connections per host** by default, which under load looks like a slow partner. The JDK client speaks HTTP/2 and multiplexes. And always read or close the response with `exchange`, otherwise connections leak.'],
+      c: ['tip', 'Slow calls although the partner is fast? Look at the waiting time for a connection.'], on: ['pool'], bad: ['api'], o: { mem: { c: ['conn 1 dead', 'conn 2', 'conn 3', 'conn 4', 'conn 5', 'request 6 waits'], hl: [0, 5] } }, note: 'Apache HttpClient: maxPerRoute = 5, maxTotal = 25 by default', m: ['request 6', 'waits for the pool', 'looks slow'] },
+    { tag: 'CODE', n: 'Testing', h: 'MockRestServiceServer, WireMock, contract',
+      p: ['`MockRestServiceServer.bindTo(builder)` replaces the network layer: the second program checks URL, method, header and body and returns prepared answers. Fast, without a port, but timeouts and connections are not tested. In Boot `@RestClientTest(PaymentClient.class)` sets this up. For **real** HTTP there is WireMock, or the JDK server of the first program: delays, broken connections, 503 twice and then 200.',
+        'Test above all what does not occur in the happy case: timeout, 500 with HTML, an empty body, an unknown enum value, additional fields. For the question whether the **partner** still answers as your mock claims, a contract test or a nightly test against the sandbox helps. In the service test you replace only your own interface `PaymentGateway`.'],
+      c: ['tip', 'Unit: your own interface. Client: mock server. Error cases: WireMock.'], on: ['svc', 'client'], o: { mem: { c: ['expect(requestTo …)', 'andExpect(header …)', 'andRespond(withSuccess …)', 'verify()'], hl: [3] } }, note: 'var server = MockRestServiceServer.bindTo(builder).build();   …   server.verify();', m: ['api.find("p9")', 'no network', 'NotFound 404'] },
+    { tag: 'TRADE-OFF', n: 'An adapter', h: 'Foreign names do not belong in your domain',
+      p: ['If `StripePaymentIntentResponse` appears in your `OrderService`, every change of the provider wanders through your whole application. Put an **interface of your own** in between: `interface PaymentGateway { Receipt charge(Order o); }`. The adapter knows the foreign records, the URL, the status codes and the errors, and translates: foreign JSON into your types, `TooManyRequests` into `PaymentUnavailable`.',
+        'This costs two small classes per partner and pays back quickly: the provider can be replaced, the test needs no HTTP, and the decision on retries has one place. For an internal service with three calls an HTTP interface alone is enough. One more rule: never call a foreign API within an open **database transaction**. It holds the connection for as long as the partner takes.'],
+      c: ['key', 'Own interface inside, foreign details in the adapter, no HTTP in the transaction.'], on: ['svc', 'client'], f: [['svc', 'client', 'good', 'charge(order)']], o: { mem: { c: ['OrderService', 'PaymentGateway', 'StripeAdapter', 'RestClient'], hl: [1] } }, note: 'class StripeAdapter implements PaymentGateway { private final StripeApi api; … }', m: ['charge(order)', 'adapter', 'Receipt'] },
+    { tag: 'INTERVIEW', n: 'In the interview', h: 'What do you pay attention to when calling another service?',
+      p: ['A list in the right order: “Timeouts for connect and read, shorter than my caller’s. A limit on simultaneous calls. Retries only for temporary errors and idempotent requests, with backoff and jitter. A circuit breaker for longer failures, with a fallback. Errors translated into my own exceptions. Metrics per partner: rate, errors, duration.”',
+        'Then the Spring part: “RestClient with an injected builder, or an HTTP interface; RestTemplate is deprecated since 7.1.” “When WebClient?” For streams and reactive applications. “What if you need five calls?” In parallel, with virtual threads and structured concurrency or `CompletableFuture`, with a common deadline. “The POST timed out, what now?” Unknown state: repeat with the same key or query the status.'],
+      c: ['key', 'A timeout does not mean “it failed”. It means “I do not know”.'], on: ['svc', 'client', 'pool', 'api'], o: { mem: { c: ['timeout', 'limit', 'retry', 'breaker', 'fallback', 'metrics'], hl: [0] } }, note: 'http.client.requests{uri="/quotes/{s}",status="503"}', m: ['interviewer', '6 points', 'in order'] },
+    { tag: 'RECAP', n: 'The rules', h: 'What to remember',
+      p: ['One `RestClient` per partner, built from the injected builder, with timeouts. Values through placeholders. Exceptions translated at the edge. An HTTP interface if the API has several endpoints. `retrieve()` needs an ending.',
+        'Repeat only temporary errors of repeatable requests, few times, with growing pauses and at one level. Limit simultaneous calls, and know what your application does without the partner.'],
+      c: ['key', 'Expect every call to hang, fail, or answer nonsense.'], on: ['svc', 'client', 'pool', 'api'], o: { mem: { c: ['timeouts', '{placeholders}', 'own exceptions', 'idempotent retries'], hl: [0, 3] } }, note: 'RestClient.Builder injected · spring.http.clients.read-timeout · onStatus · RetryTemplate', m: ['every call', 'can fail', 'prepared'],
+      table: [['Event', 'Reaction'], ['400, 404, 409', 'domain exception, no retry'], ['401', 'renew the token once'], ['429, 503', 'wait (Retry-After), retry'], ['502, 504, timeout', 'retry only if idempotent'], ['down for longer', 'circuit breaker, fallback'], ['200 with nonsense', 'treat as a failure of the partner']] },
+  ],
+  code: { title: 'JAVA', name: 'RestClientTour.java', lib: 'Spring Boot 4.2 (spring-web, Jackson 3)', src: `import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.*;
+import com.sun.net.httpserver.*;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.*;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.*;
+
+record Quote(String symbol, int cents) { }
+class UnknownSymbol extends RuntimeException { UnknownSymbol(String s) { super("no quote for " + s); } }
+
+class FakeApi {                                                       // a small server of the JDK, so everything is real HTTP
+  final HttpServer http = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 50);
+  FakeApi() throws IOException {
+    http.createContext("/", ex -> {
+      String path = ex.getRequestURI().toString(), body = new String(ex.getRequestBody().readAllBytes());
+      System.out.println("  > " + ex.getRequestMethod() + " " + path + " auth=" + ex.getRequestHeaders().getFirst("Authorization") + (body.isEmpty() ? "" : " " + body));
+      if (path.endsWith("/SLOW")) try { Thread.sleep(6000); } catch (InterruptedException e) { return; }
+      int status = path.endsWith("/NONE") ? 404 : path.endsWith("/DOWN") ? 503 : 200;
+      String json = status != 200 ? "{\\"detail\\":\\"status " + status + "\\"}"
+          : path.startsWith("/quotes?") ? "[{\\"symbol\\":\\"INFY\\",\\"cents\\":100},{\\"symbol\\":\\"TCS\\",\\"cents\\":200}]" : "{\\"symbol\\":\\"INFY\\",\\"cents\\":100,\\"extra\\":true}";
+      ex.getResponseHeaders().set("Content-Type", "application/json");
+      ex.sendResponseHeaders(status, json.length());
+      ex.getResponseBody().write(json.getBytes());
+      ex.close();
+    });
+    http.setExecutor(Runnable::run);
+    http.start();
+  }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var api = new FakeApi();
+    var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
+    factory.setReadTimeout(Duration.ofSeconds(2));
+    RestClient client = RestClient.builder()
+        .baseUrl("http://127.0.0.1:" + api.http.getAddress().getPort())
+        .requestFactory(factory)
+        .defaultHeader("Authorization", "Bearer t1")
+        .requestInterceptor((req, body, next) -> { var res = next.execute(req, body); System.out.println("  < " + res.getStatusCode().value()); return res; })
+        .build();
+
+    System.out.println(client.get().uri("/quotes/{s}", "INFY").retrieve().body(Quote.class));
+    List<Quote> all = client.get().uri(b -> b.path("/quotes").queryParam("q", "{q}").build("a&b c"))
+        .retrieve().body(new ParameterizedTypeReference<>() { });
+    System.out.println(all.getLast());
+    var created = client.post().uri("/quotes").contentType(MediaType.APPLICATION_JSON).body(new Quote("WIT", 5)).retrieve().toBodilessEntity();
+    System.out.println(created.getStatusCode());
+
+    try { client.get().uri("/quotes/NONE").retrieve().body(Quote.class); }
+    catch (HttpClientErrorException.NotFound e) { System.out.println(e.getMessage() + " | " + e.getResponseBodyAs(Map.class)); }
+    try {
+      client.get().uri("/quotes/NONE").retrieve()
+          .onStatus(s -> s.value() == 404, (req, res) -> { throw new UnknownSymbol("NONE"); }).body(Quote.class);
+    } catch (UnknownSymbol e) { System.out.println(e.getMessage()); }
+    try { client.get().uri("/quotes/DOWN").retrieve().body(Quote.class); }
+    catch (HttpServerErrorException e) { System.out.println(e.getStatusCode() + " -> a retry may help"); }
+    try { client.get().uri("/quotes/SLOW").retrieve().body(Quote.class); }
+    catch (ResourceAccessException e) { System.out.println("no answer: " + e.getCause().getClass().getSimpleName()); }
+    api.http.stop(0);
+    System.exit(0);
+  }
+}`, out: `  > GET /quotes/INFY auth=Bearer t1
+  < 200
+Quote[symbol=INFY, cents=100]
+  > GET /quotes?q=a%26b%20c auth=Bearer t1
+  < 200
+Quote[symbol=TCS, cents=200]
+  > POST /quotes auth=Bearer t1 {"symbol":"WIT","cents":5}
+  < 200
+200 OK
+  > GET /quotes/NONE auth=Bearer t1
+  < 404
+404 Not Found: "{"detail":"status 404"}" | {detail=status 404}
+  > GET /quotes/NONE auth=Bearer t1
+  < 404
+no quote for NONE
+  > GET /quotes/DOWN auth=Bearer t1
+  < 503
+503 SERVICE_UNAVAILABLE -> a retry may help
+  > GET /quotes/SLOW auth=Bearer t1
+no answer: HttpTimeoutException` },
+  codes: [
+    { title: 'JAVA', name: 'HttpInterface.java', lib: 'Spring Boot 4.2 (spring-web, spring-test, Jackson 3)', note: 'An interface becomes a client; MockRestServiceServer checks what would go over the network.', src: `import java.util.*;
+import org.springframework.http.*;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.*;
+import org.springframework.web.client.support.RestClientAdapter;
+import org.springframework.web.service.annotation.*;
+import org.springframework.web.service.invoker.HttpServiceProxyFactory;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+record Payment(String id, int cents, String state) { }
+record NewPayment(int cents) { }
+
+@HttpExchange(url = "/payments", accept = "application/json")
+interface PaymentApi {                                                // no implementation: Spring builds a proxy
+  @GetExchange("/{id}")
+  Payment find(@PathVariable String id);
+
+  @GetExchange
+  List<Payment> search(@RequestParam String state, @RequestParam(required = false) Integer min);
+
+  @PostExchange
+  ResponseEntity<Payment> create(@RequestHeader("Idempotency-Key") String key, @RequestBody NewPayment payment);
+}
+
+public class Main {
+  public static void main(String[] args) {
+    RestClient.Builder builder = RestClient.builder().baseUrl("https://pay.example");
+    var server = MockRestServiceServer.bindTo(builder).build();       // replaces the network, checks the requests
+    PaymentApi api = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(builder.build())).build().createClient(PaymentApi.class);
+
+    server.expect(requestTo("https://pay.example/payments/p1")).andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess("{\\"id\\":\\"p1\\",\\"cents\\":500,\\"state\\":\\"PAID\\"}", MediaType.APPLICATION_JSON));
+    server.expect(requestTo("https://pay.example/payments?state=OPEN"))
+        .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+    server.expect(requestTo("https://pay.example/payments")).andExpect(header("Idempotency-Key", "k-1")).andExpect(content().string("{\\"cents\\":700}"))
+        .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body("{\\"id\\":\\"p2\\",\\"cents\\":700,\\"state\\":\\"OPEN\\"}"));
+    server.expect(requestTo("https://pay.example/payments/p9")).andRespond(withResourceNotFound());
+
+    System.out.println(api.find("p1"));
+    System.out.println(api.search("OPEN", null));
+    var created = api.create("k-1", new NewPayment(700));
+    System.out.println(created.getStatusCode() + " " + created.getBody());
+    try { api.find("p9"); } catch (RestClientResponseException e) { System.out.println(e.getClass().getSimpleName() + " " + e.getStatusCode().value()); }
+    server.verify();                                                  // all expected requests were sent
+    System.out.println("proxy: " + java.lang.reflect.Proxy.isProxyClass(api.getClass()));
+  }
+}`, out: `Payment[id=p1, cents=500, state=PAID]
+[]
+201 CREATED Payment[id=p2, cents=700, state=OPEN]
+NotFound 404
+proxy: true` },
+    { title: 'JAVA', name: 'RetryPolicyDemo.java', note: 'Who may be repeated? The decision in plain Java, with waiting times added up instead of slept.', src: `import java.util.*;
+import java.util.function.*;
+
+class HttpFailure extends RuntimeException {
+  final int status;                                                  // 0 = no answer (timeout, connection lost)
+  HttpFailure(int status) { super("status " + status); this.status = status; }
+}
+
+record Call(String method, boolean idempotencyKey) {
+  boolean repeatable() { return !method.equals("POST") && !method.equals("PATCH") || idempotencyKey; }
+}
+
+class Retry {
+  private final int attempts; private final long base, budgetMs;
+  long waited;                                                       // instead of sleeping the demo adds up
+  Retry(int attempts, long baseMs, long budgetMs) { this.attempts = attempts; this.base = baseMs; this.budgetMs = budgetMs; }
+
+  <T> T run(Call call, Supplier<T> action) {
+    for (int n = 1; ; n++) {
+      try { return action.get(); }
+      catch (HttpFailure e) {
+        boolean transientError = e.status == 0 || e.status == 429 || e.status == 502 || e.status == 503 || e.status == 504;
+        boolean safe = call.repeatable() || e.status == 429 || e.status == 503;      // these were not processed
+        long pause = base << (n - 1);                                // 100, 200, 400 … plus jitter in reality
+        if (!transientError || !safe || n == attempts || waited + pause > budgetMs) throw e;
+        waited += pause;
+        System.out.println("    attempt " + n + " failed (" + e.status + "), wait " + pause + " ms");
+      }
+    }
+  }
+}
+
+public class Main {
+  static Supplier<String> script(Integer... statuses) {              // answers one after the other, 200 = good
+    var queue = new ArrayDeque<>(List.of(statuses));
+    return () -> { int s = queue.remove(); if (s != 200) throw new HttpFailure(s); return "ok"; };
+  }
+
+  static void show(String title, Call call, Supplier<String> action) {
+    System.out.println(title);
+    var retry = new Retry(4, 100, 500);
+    try { System.out.println("  " + retry.run(call, action) + " after " + retry.waited + " ms of waiting"); }
+    catch (HttpFailure e) { System.out.println("  gave up: " + e.getMessage()); }
+  }
+
+  public static void main(String[] args) {
+    show("GET, twice unavailable", new Call("GET", false), script(503, 0, 200));
+    show("GET, not found", new Call("GET", false), script(404));
+    show("POST, timeout", new Call("POST", false), script(0, 200));
+    show("POST with a key, timeout", new Call("POST", true), script(0, 200));
+    show("GET, down for longer", new Call("GET", false), script(503, 503, 503, 503));
+  }
+}`, out: `GET, twice unavailable
+    attempt 1 failed (503), wait 100 ms
+    attempt 2 failed (0), wait 200 ms
+  ok after 300 ms of waiting
+GET, not found
+  gave up: status 404
+POST, timeout
+  gave up: status 0
+POST with a key, timeout
+    attempt 1 failed (0), wait 100 ms
+  ok after 100 ms of waiting
+GET, down for longer
+    attempt 1 failed (503), wait 100 ms
+    attempt 2 failed (503), wait 200 ms
+  gave up: status 503` },
+  ],
+  quiz: [
+    ['`client.delete().uri("/orders/7").retrieve();` What happens?', ['The order is deleted', 'Nothing is sent', 'A compile error', 'An exception'], 1, 'Only body, toEntity or toBodilessEntity trigger the request.'],
+    ['A POST without an idempotency key runs into a read timeout. What is right?', ['Repeat immediately', 'Repeat with backoff', 'Do not repeat blindly: query the state', 'Treat it as a success'], 2, 'The server may have processed it.'],
+    ['Which client should new blocking Spring code use?', ['RestTemplate', 'HttpURLConnection', 'OpenFeign', 'RestClient or an HTTP interface'], 3, 'RestTemplate is deprecated for removal since Spring 7.1.'],
+  ],
+  cheat: ['RestClient: one bean per partner, builder injected.', 'spring.http.clients.connect-timeout / read-timeout.', 'retrieve() + body/toEntity/toBodilessEntity.', 'ParameterizedTypeReference for List<T>.', 'Values through {placeholders}.', '4xx/5xx → RestClientResponseException, no answer → ResourceAccessException.', '@HttpExchange + @ImportHttpServices(group, types).', 'Retry: temporary AND idempotent; backoff + jitter; one level.'],
+}),
+
+'openapi-springdoc': lesson({
+  min: 21,
+  learn: ['Read an OpenAPI document: paths, schemas, responses', 'Generate it from controllers with springdoc', 'Correct what the generator cannot know', 'Detect breaking changes in the pipeline', 'Decide between code first and contract first', 'Generate clients and protect the documentation'],
+  met: ['Source', 'Document', 'Consumer'],
+  boxes: [['code', 'Controllers + records', 'code', 'annotations, types'], ['gen', 'springdoc', 'gear', 'reads the mappings'], ['doc', '/v3/api-docs', 'doc', 'OpenAPI 3.1 JSON'], ['use', 'Consumers', 'user', 'Swagger UI, generators, diff']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'DOCUMENT', c: ['—'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'The wiki page says `price`, the API says `cents`',
+      p: ['An API is documented in a wiki. Page and code were equal on the day they were written. Since then a field has been renamed, an enum has received a value, and the 409 was never mentioned. The front end developer tries things out until it works, the partner company opens a ticket, and nobody trusts the page any more.',
+        'The cure is a description that **machines** can read and that comes from the same source as the code, or the code from it. The standard for this is **OpenAPI**: one JSON or YAML file that lists all operations, parameters, bodies and responses. From it arise documentation, clients, mocks and tests. In Spring Boot, the library **springdoc** generates it from your controllers.'],
+      c: ['key', 'Documentation that is not checked by anything is wrong after three months.'], on: ['code'], bad: ['doc'], f: [['code', 'gen', 'good', 'mappings'], ['gen', 'doc', 'good', 'OpenAPI'], ['doc', 'use', 'good', 'JSON']], o: { mem: { c: ['wiki: price', 'code: cents'], hl: [0, 1] } }, note: 'GET /v3/api-docs   ·   GET /swagger-ui.html', m: ['wiki', 'outdated', 'guessing'], hub: [['rest', 'openapi']] },
+    { tag: 'CONCEPT', n: 'The document', h: 'paths, components, info',
+      p: ['Three blocks are enough to read any OpenAPI document. **info**: title and version of the API. **paths**: per path and method an *operation* with `operationId`, `parameters`, `requestBody` and `responses` by status. **components/schemas**: the types, referenced by `$ref`, so that `Shirt` is described only once. Since version 3.1 the schemas are ordinary **JSON Schema**.',
+        'A schema says `type`, `format` (`int64`, `date`, `uuid`), limits such as `maxLength` and `minimum`, `enum`, and in `required` the list of fields that must be there. Note: `required` means “present”, not “not null”. The first program starts an application, fetches the document and prints exactly these parts.'],
+      c: ['key', 'paths = what one can do. components/schemas = how the data look.'], on: ['doc'], o: { mem: { c: ['info', 'paths', 'components/schemas', '$ref'], hl: [1, 2] } }, note: '{"openapi":"3.1.0","paths":{"/shirts/{id}":{"get":{"operationId":"one","responses":{"200":…}}}}}', m: ['GET /shirts/{id}', 'operation “one”', 'Shirt'] },
+    { tag: 'CODE', n: 'springdoc', h: 'One dependency, two URLs',
+      p: ['Add `springdoc-openapi-starter-webmvc-ui` (version 3.x for Boot 4) and start: the document lies under `/v3/api-docs` and as YAML under `/v3/api-docs.yaml`, the **Swagger UI** to click through under `/swagger-ui.html`. If you need only the document, take `…-webmvc-api`. Title and version you set with a bean of the type `OpenAPI`.',
+        'springdoc reads the **mappings** of Spring MVC (path, method, parameters, return type), the **types** through Jackson and the **Bean Validation** annotations: `@NotBlank`, `@Size(max = 40)`, `@Min(1)` and `@Max(100)` appear as `required`, `maxLength`, `minimum`, `maximum` in the output. Good records and constraints are therefore already half the documentation, without a single Swagger annotation.'],
+      c: ['tip', 'Precise types and constraints document themselves.'], on: ['code', 'gen', 'doc'], f: [['code', 'gen', 'good', '@Size(max = 40)'], ['gen', 'doc', 'good', 'maxLength: 40']], o: { mem: { c: ['@NotBlank → required', '@Size → maxLength', '@Min → minimum', 'enum → enum'], hl: [0] } }, note: '@Bean OpenAPI api() { return new OpenAPI().info(new Info().title("Shirt API").version("1.4")); }', m: ['records', 'schemas', 'Swagger UI'] },
+    { tag: 'PROBLEM', n: 'What is wrong', h: 'The generated document lies in four places',
+      p: ['Look closely at the output. `required ["name","size"]`: **`cents` is missing**, because `int` with `@Min` is not marked as required; Jackson 3, however, refuses a missing `int`. A client that follows the document gets 400. Remedy: `@Schema(requiredMode = REQUIRED)`, or `@NotNull Integer`. Second: the 201 of `create` is right only because of `@ResponseStatus`; a `ResponseEntity.status(201)` in the code cannot be seen, and the document says 200.',
+        'Third: two methods with the same name in one controller become `one` and `one_1`, and the order can change. Generated clients then have swapped methods after a harmless refactoring. Give every operation a stable `operationId`. Fourth: if a method returns `Object` or `ResponseEntity<?>`, there is only `type: object`, which is worthless. So: precise return types.'],
+      c: ['warn', 'A generator sees signatures, not behaviour. Read the result once.'], bad: ['doc'], on: ['code'], o: { mem: { c: ['cents: not required ✗', '201 invisible', 'one_1', 'ResponseEntity<?>'], hl: [0] } }, note: 'record NewShirt(@Schema(requiredMode = REQUIRED) @Min(1) int cents, …)', m: ['int cents', 'optional?!', '400 at run time'] },
+    { tag: 'CONCEPT', n: 'Annotations', h: 'Add only what the code cannot say',
+      p: ['`@Operation(summary = "One shirt", operationId = "getShirt")` describes the purpose. `@ApiResponse(responseCode = "404", description = "unknown id")` names the errors; as soon as you write one `@ApiResponse`, you should also name the success. `@Schema(description, example)` explains fields, `@Parameter` parameters, `@Tag` groups. `@Hidden` takes internal endpoints out, such as `DELETE /shirts/all` in the program.',
+        'The controller quickly disappears under annotations. Countermeasures: put them on an **interface** which the controller implements; write descriptions as Javadoc (with the therapi processor springdoc reads them); describe common things **once** in an `OpenApiCustomizer` or `OperationCustomizer`, such as a header for all operations. And no repetition: `@Schema(description = "The name")` on `name` helps nobody. An `example` usually does.'],
+      c: ['tip', 'Error cases, meaning and examples: that is what people look for.'], on: ['code', 'gen'], o: { mem: { c: ['@Operation', '@ApiResponse', '@Schema(example)', '@Hidden'], hl: [1, 2] } }, note: '@ApiResponse(responseCode = "404", description = "unknown id")', m: ['404', '+ description', 'prepared client'] },
+    { tag: 'CONCEPT', n: 'Errors', h: 'ProblemDetail once for all',
+      p: ['springdoc also reads `@RestControllerAdvice`: an `@ExceptionHandler` **with** `@ResponseStatus(NOT_FOUND)` appears as a 404 with the schema `ProblemDetail`, but on **every** operation, including those that never give a 404. A handler without `@ResponseStatus` does not appear at all. You switch this automatism off with `springdoc.override-with-generic-response=false` and then describe errors deliberately.',
+        'One more inaccuracy: the schema of `ProblemDetail` shows a field `properties`, whereas Jackson writes the additional fields at the **top level**. If clients are generated from it, they look for `properties.orderId` and find nothing. Define an own record as the schema, `record ApiProblem(String type, String title, int status, String detail, String errorId)`, and refer to it in `@ApiResponse(content = …)`.'],
+      c: ['warn', 'The advice ends up on all operations, and “properties” does not exist in the JSON.'], bad: ['doc'], on: ['gen'], o: { mem: { c: ['404 on everything', 'properties: {…}', 'real: orderId at the top'], hl: [0, 1] } }, note: 'springdoc.override-with-generic-response=false', m: ['advice', '404 everywhere', 'check it'], hub: [['rest', 'error-format']] },
+    { tag: 'CODE', n: 'Swagger UI', h: 'Try it out, also with a login',
+      p: ['The Swagger UI is a page that loads the document and shows a form for each operation. “Try it out” sends real requests, from your browser, against the server from the `servers` list. Behind a proxy there is often the wrong address; set `server.forward-headers-strategy=framework` or declare the servers yourself.',
+        'For protected APIs declare a **security scheme**: `@SecurityScheme(name = "bearer", type = HTTP, scheme = "bearer", bearerFormat = "JWT")` and `@SecurityRequirement(name = "bearer")` globally. Then the button “Authorize” appears. That is only a description, it protects nothing. And with Spring Security the paths `/v3/api-docs/**` and `/swagger-ui/**` must be released, otherwise the page stays empty.'],
+      c: ['key', 'A @SecurityScheme describes the protection, it does not provide it.'], on: ['doc', 'use'], f: [['use', 'code', 'good', 'Try it out']], o: { mem: { c: ['servers', 'Authorize', 'Bearer eyJ…'], hl: [1] } }, note: '@SecurityScheme(name = "bearer", type = SecuritySchemeType.HTTP, scheme = "bearer")', m: ['UI', 'real request', 'with a token'] },
+    { tag: 'PROBLEM', n: 'In production', h: 'Who is allowed to see the document?',
+      p: ['For an internal API, a public `/v3/api-docs` is a map for attackers: all paths, parameters and types, including forgotten admin endpoints. Switch it off in the production profile: `springdoc.api-docs.enabled=false` (then the path gives 404), or protect it with a login. For public APIs the opposite applies, but you publish a **checked file**, not whatever the server generates at the moment.',
+        'Separate what does not belong together: with `GroupedOpenApi` there are several documents, for example `public` with `/api/**` and `internal` with `/admin/**`. Or lay the documentation on the management port. Remember: hiding is no protection. An endpoint that nobody may call needs a rule in Spring Security, not `@Hidden`.'],
+      c: ['warn', '@Hidden hides the endpoint in the document, not from attackers.'], bad: ['use'], on: ['doc'], o: { mem: { c: ['/api/** → public', '/admin/** → internal', 'prod: 404'], hl: [2] } }, note: 'springdoc.api-docs.enabled=false   # application-prod.properties', m: ['prod', 'switched off', '404'] },
+    { tag: 'SOLUTION', n: 'Diff in the build', h: 'A breaking change fails the pipeline',
+      p: ['The greatest benefit is not the pretty page. Store the document as `openapi.yaml` in the repository. In the build a test generates the current one (the Maven and Gradle plugins of springdoc do this, or `MockMvc` with `GET /v3/api-docs.yaml`) and compares. If it differs, the file must be updated, and the change becomes **visible in the review**.',
+        'A tool such as `openapi-diff` or `oasdiff` also judges the difference. The rules are in the second program: in the **request** you may not demand more, in the **response** not deliver less. New optional field: fine. Required field in the request, removed field in the response, changed type: breaking. Remarkably, the opposite direction is judged differently: what is harmless in a request breaks in a response.'],
+      c: ['key', 'Request: not stricter. Response: not less.'], on: ['doc', 'use'], f: [['doc', 'use', 'bad', '6 breaking changes']], o: { mem: { c: ['openapi.yaml (git)', 'generated now', 'diff → red'], hl: [2] } }, note: 'POST /shirts: new required request field size      POST /shirts: response field name removed', m: ['old ↔ new', 'diff', 'build fails'], hub: [['rest', 'backward-compat']] },
+    { tag: 'TRADE-OFF', n: 'Who comes first?', h: 'Code first or contract first',
+      p: ['**Code first**: you write controllers, springdoc writes the document. Fast, always in step with the code, and natural for a team that builds both sides. The danger: the API follows the code, such as an entity that shimmers through, and the front end has to wait until something is there. **Contract first**: the YAML is agreed upon first, then both sides begin at the same time, the front end against a mock server.',
+        'From the contract the `openapi-generator` creates interfaces for Spring (`interfaceOnly=true`), which your controller implements; if the contract changes, the code no longer compiles. For public APIs, several teams or partners: contract first. For an internal service with one front end: code first plus diff. Both work, as long as a machine checks that they agree.'],
+      c: ['key', 'Several teams → contract first. One team → code first with a diff.'], on: ['code', 'doc'], f: [['code', 'doc', 'good', 'code first'], ['doc', 'code', 'good', 'contract first']], o: { mem: { c: ['controller → yaml', 'yaml → interface'], hl: [0, 1] } }, note: 'openapi-generator generate -g spring -p interfaceOnly=true -i openapi.yaml', m: ['?', 'one truth', 'checked'], hub: [['rest', 'api-first']],
+      table: [['', 'Code first', 'Contract first'], ['Start', 'immediately', 'after agreement'], ['Front end waits', 'yes', 'no, mock'], ['Drift', 'excluded', 'compiler or test'], ['Design', 'follows the code', 'deliberate'], ['Suited to', 'one team', 'partners, public']] },
+    { tag: 'CONCEPT', n: 'Generated clients', h: 'From the document to TypeScript and Java',
+      p: ['The same file feeds generators: TypeScript types for the front end, a Java client for other services. A renamed field is then a **compile error** in the front end and not an `undefined` on the screen. For TypeScript, `openapi-typescript` with types only is often better than a complete generated client that nobody can read.',
+        'What determines the quality is the document: a stable `operationId` becomes the method name, `required` decides on `?`, enums become union types. An enum with a new value breaks clients with exhaustive checks, so document that unknown values are possible. Generated code is not edited and not checked in by hand, but created in the build from a **released version** of the file.'],
+      c: ['tip', 'Types from the document: then the compiler finds API changes.'], on: ['doc', 'use'], f: [['doc', 'use', 'good', 'getShirt(id): Shirt']], o: { mem: { c: ['operationId → method name', 'required → no “?”', 'enum → union type'], hl: [0] } }, note: "type Shirt = { id: number; name: string; cents: number; size: 'S' | 'M' | 'L' }", m: ['openapi.yaml', 'generator', 'typed client'], hub: [['rest', 'docs-sdks']] },
+    { tag: 'THEORY', n: 'How it works', h: 'Forty lines of reflection',
+      p: ['The third program is a tiny springdoc: it walks over the methods with `@Get`, reads the **generic** return type, and turns records into schemas. Two details are instructive. `List<Shirt>` is available only through `getGenericReturnType()`; `getReturnType()` gives a bare `List`. And each type is registered **before** its fields are processed, otherwise a `Category` that contains a `Category` would never end.',
+        'The result is stored under the **simple** class name. Two records `Address` in different packages therefore overwrite each other, also in the real springdoc, and the document shows the wrong fields. Remedy: `@Schema(name = "BillingAddress")` or `springdoc.use-fqn=true`. The scan happens on the first call, not at the start; that is why the first call of the document is slow, and `springdoc.pre-loading-enabled=true` moves it.'],
+      c: ['warn', 'Two classes with the same simple name: one schema wins.'], on: ['gen'], bad: ['doc'], o: { mem: { c: ['shop.Address', 'billing.Address', '→ one “Address”'], hl: [2] } }, note: 'm.getGenericReturnType()   →   java.util.List<Shirt>', m: ['2 × Address', '1 schema', 'wrong fields'] },
+    { tag: 'INTERVIEW', n: 'In the interview', h: 'How do you document an API?',
+      p: ['“With OpenAPI, generated by springdoc from controllers, records and Bean Validation. I add descriptions, examples and error responses by annotation. The file is in the repository, and the build compares it: breaking changes fail.” That is already more than “we have Swagger”. Name the difference: **OpenAPI** is the specification, **Swagger** a family of tools for it, **springdoc** the generator for Spring.',
+        '“What about Springfox?” Abandoned since 2020 and incompatible with Boot 3 and 4. “How do you know that the document is right?” Contract tests check real responses against the schema. “And asynchronous APIs?” For Kafka and AMQP there is **AsyncAPI**, in Spring with Springwolf. “GraphQL, gRPC?” They bring their own schema, so OpenAPI is unnecessary there.'],
+      c: ['key', 'Specification: OpenAPI. Tools: Swagger. Generator: springdoc.'], on: ['code', 'gen', 'doc', 'use'], o: { mem: { c: ['generate', 'complete', 'version', 'compare'], hl: [3] } }, note: 'Springfox → springdoc   ·   Kafka → AsyncAPI', m: ['interviewer', 'the diff', 'is the point'] },
+    { tag: 'RECAP', n: 'The rules', h: 'What to remember',
+      p: ['Precise records and constraints are the best documentation, annotations add meaning, errors and examples. Read the generated document once with the eyes of a client: are `required`, the status codes and the `operationId`s right?',
+        'The document belongs in version control, and a diff decides about breaking changes. In production it is switched off, protected or published deliberately. And whether code or contract comes first is secondary, as long as a machine compares the two.'],
+      c: ['key', 'Generate, complete, store, compare.'], on: ['code', 'gen', 'doc', 'use'], o: { mem: { c: ['types', 'annotations', 'openapi.yaml', 'diff'], hl: [3] } }, note: '/v3/api-docs · /swagger-ui.html · springdoc.api-docs.enabled', m: ['code', 'openapi.yaml', 'clients'],
+      table: [['Problem', 'Solution'], ['int not in required', 'requiredMode = REQUIRED'], ['Status 200 instead of 201', '@ResponseStatus or @ApiResponse'], ['one_1', 'operationId'], ['Internal paths visible', 'groups, @Hidden, and security'], ['Wrong server URL', 'forward-headers-strategy'], ['API breaks unnoticed', 'diff in the build']] },
+  ],
+  code: { title: 'JAVA', name: 'OpenApiApp.java', lib: 'Spring Boot 4.2 with springdoc-openapi 3.3', src: `package shop;
+
+import java.net.URI;
+import java.net.http.*;
+import java.util.*;
+import io.swagger.v3.oas.annotations.*;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+enum Size { S, M, L }
+record NewShirt(@NotBlank @jakarta.validation.constraints.Size(max = 40) @Schema(example = "Blue polo") String name,
+                @Min(1) int cents, @NotNull Size size, String note) { }
+record Shirt(long id, String name, int cents, Size size) { }
+
+@RestController
+@RequestMapping("/shirts")
+class ShirtController {
+  @Operation(summary = "One shirt")
+  @ApiResponse(responseCode = "200")
+  @ApiResponse(responseCode = "404", description = "unknown id")
+  @GetMapping("/{id}") Shirt one(@PathVariable long id) { return new Shirt(id, "Polo", 900, Size.M); }
+
+  @ResponseStatus(HttpStatus.CREATED)
+  @PostMapping Shirt create(@Valid @RequestBody NewShirt s) { return new Shirt(1, s.name(), s.cents(), s.size()); }
+
+  @GetMapping List<Shirt> list(@RequestParam(required = false) Size size, @RequestParam(defaultValue = "20") @Max(100) int limit) { return List.of(); }
+
+  @Hidden
+  @DeleteMapping("/all") void internal() { }
+}
+
+@SpringBootApplication
+public class Main {
+  @Bean OpenAPI api() { return new OpenAPI().info(new Info().title("Shirt API").version("1.4")); }
+
+  public static void main(String[] args) throws Exception {
+    var ctx = (ConfigurableApplicationContext) SpringApplication.run(Main.class, "--server.port=0", "--server.address=127.0.0.1",
+        "--springdoc.writer-with-order-by-keys=true");
+    var url = URI.create("http://127.0.0.1:" + ((WebServerApplicationContext) ctx).getWebServer().getPort() + "/v3/api-docs");
+    String json = HttpClient.newHttpClient().send(HttpRequest.newBuilder(url).build(), HttpResponse.BodyHandlers.ofString()).body();
+    ctx.close();
+
+    JsonNode doc = JsonMapper.shared().readTree(json);
+    System.out.println("openapi " + doc.get("openapi").asString() + ", " + doc.at("/info/title").asString() + " " + doc.at("/info/version").asString());
+    doc.get("paths").properties().forEach(path -> path.getValue().properties().forEach(op ->
+        System.out.println(op.getKey().toUpperCase() + " " + path.getKey() + " " + op.getValue().get("operationId").asString()
+            + " -> " + new TreeSet<>(op.getValue().get("responses").propertyNames()))));
+    for (JsonNode p : doc.at("/paths/~1shirts/get/parameters")) System.out.println("  parameter " + p);
+    JsonNode schema = doc.at("/components/schemas/NewShirt");
+    System.out.println("required " + schema.get("required"));
+    schema.get("properties").properties().forEach(p -> System.out.println("  " + p.getKey() + " " + p.getValue()));
+  }
+}`, out: `openapi 3.1.0, Shirt API 1.4
+GET /shirts list -> [200]
+POST /shirts create -> [201]
+GET /shirts/{id} one -> [200, 404]
+  parameter {"in":"query","name":"size","required":false,"schema":{"type":"string","enum":["S","M","L"]}}
+  parameter {"in":"query","name":"limit","required":false,"schema":{"type":"integer","format":"int32","default":20,"maximum":100}}
+required ["name","size"]
+  cents {"type":"integer","format":"int32","minimum":1}
+  name {"type":"string","example":"Blue polo","maxLength":40,"minLength":0}
+  note {"type":"string"}
+  size {"type":"string","enum":["S","M","L"]}` },
+  codes: [
+    { title: 'JAVA', name: 'SpecDiff.java', noviz: true, note: 'The rules of a diff tool: what breaks in the request, what in the response.', src: `import java.util.*;
+
+record Field(String type, boolean required) { }
+record Operation(Map<String, Field> request, Map<String, Field> response) { }
+
+class SpecDiff {
+  static List<String> breaking(Map<String, Operation> before, Map<String, Operation> after) {
+    var out = new ArrayList<String>();
+    new TreeMap<>(before).forEach((name, old) -> {
+      Operation now = after.get(name);
+      if (now == null) { out.add(name + ": operation removed"); return; }
+      // what the client SENDS: the server must not become stricter
+      new TreeMap<>(now.request()).forEach((f, n) -> {
+        Field o = old.request().get(f);
+        if (o == null && n.required()) out.add(name + ": new required request field " + f);
+        if (o != null && !o.required() && n.required()) out.add(name + ": request field " + f + " became required");
+        if (o != null && !o.type().equals(n.type())) out.add(name + ": request field " + f + " " + o.type() + " → " + n.type());
+      });
+      // what the client READS: the server must not deliver less
+      new TreeMap<>(old.response()).forEach((f, o) -> {
+        Field n = now.response().get(f);
+        if (n == null) out.add(name + ": response field " + f + " removed");
+        else if (!o.type().equals(n.type())) out.add(name + ": response field " + f + " " + o.type() + " → " + n.type());
+        else if (o.required() && !n.required()) out.add(name + ": response field " + f + " may now be missing");
+      });
+    });
+    return out;
+  }
+}
+
+public class Main {
+  static Field need(String type) { return new Field(type, true); }
+  static Field may(String type) { return new Field(type, false); }
+
+  public static void main(String[] args) {
+    var v1 = Map.of(
+        "POST /shirts", new Operation(Map.of("name", need("string"), "note", may("string")), Map.of("id", need("integer"), "name", need("string"))),
+        "GET /shirts/{id}", new Operation(Map.of(), Map.of("id", need("integer"))),
+        "DELETE /shirts/{id}", new Operation(Map.of(), Map.of()));
+    var v2 = Map.of(
+        "POST /shirts", new Operation(Map.of("name", need("string"), "note", need("string"), "color", may("string"), "size", need("string")),
+            Map.of("id", need("string"), "color", may("string"))),
+        "GET /shirts/{id}", new Operation(Map.of(), Map.of("id", may("integer"), "name", need("string"))),
+        "PUT /shirts/{id}", new Operation(Map.of("name", need("string")), Map.of()));
+    SpecDiff.breaking(v1, v2).forEach(System.out::println);
+    System.out.println("the other way round: " + SpecDiff.breaking(v2, v1).size());
+    System.out.println("unchanged: " + SpecDiff.breaking(v1, v1));
+  }
+}`, out: `DELETE /shirts/{id}: operation removed
+GET /shirts/{id}: response field id may now be missing
+POST /shirts: request field note became required
+POST /shirts: new required request field size
+POST /shirts: response field id integer → string
+POST /shirts: response field name removed
+the other way round: 4
+unchanged: []` },
+    { title: 'JAVA', name: 'MiniSpec.java', note: 'A tiny springdoc: from methods and records to paths and schemas.', src: `import java.lang.annotation.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @interface Get { String value(); String summary() default ""; }
+@Retention(RetentionPolicy.RUNTIME) @interface Required { }
+@Retention(RetentionPolicy.RUNTIME) @interface Max { int value(); }
+
+enum Size { S, M, L }
+record Maker(@Required String name) { }
+record Shirt(@Required long id, @Required @Max(40) String name, Size size, List<String> tags, Maker maker) { }
+
+class ShirtApi {
+  @Get(value = "/shirts/{id}", summary = "One shirt") Shirt one(long id) { return null; }
+  @Get("/shirts") List<Shirt> all() { return null; }
+}
+
+class SpecWriter {                                                    // what springdoc does, in 40 lines
+  final Map<String, Object> schemas = new TreeMap<>();
+
+  Map<String, Object> schema(Type type) {
+    if (type instanceof ParameterizedType p && p.getRawType() == List.class)
+      return map("type", "array", "items", schema(p.getActualTypeArguments()[0]));
+    Class<?> c = (Class<?>) type;
+    if (c == String.class) return map("type", "string");
+    if (c == int.class || c == long.class) return map("type", "integer");
+    if (c.isEnum()) return map("type", "string", "enum", Arrays.toString(c.getEnumConstants()));
+    if (!schemas.containsKey(c.getSimpleName())) {
+      schemas.put(c.getSimpleName(), "…");                            // placeholder first: recursive types would never end
+      var properties = new LinkedHashMap<String, Object>();
+      var required = new ArrayList<String>();
+      for (RecordComponent r : c.getRecordComponents()) {
+        var s = schema(r.getGenericType());
+        if (r.getAccessor().getAnnotation(Max.class) instanceof Max m) s.put("maxLength", m.value());
+        properties.put(r.getName(), s);
+        if (r.getAccessor().isAnnotationPresent(Required.class)) required.add(r.getName());
+      }
+      schemas.put(c.getSimpleName(), map("type", "object", "required", required, "properties", properties));
+    }
+    return map("$ref", "#/components/schemas/" + c.getSimpleName());
+  }
+
+  Map<String, Object> paths(Class<?> api) {
+    var out = new TreeMap<String, Object>();
+    for (Method m : api.getDeclaredMethods())
+      if (m.getAnnotation(Get.class) instanceof Get g)
+        out.put("GET " + g.value(), map("operationId", m.getName(), "summary", g.summary(), "200", schema(m.getGenericReturnType())));
+    return out;
+  }
+  private static Map<String, Object> map(Object... kv) {
+    var m = new LinkedHashMap<String, Object>();
+    for (int i = 0; i < kv.length; i += 2) m.put((String) kv[i], kv[i + 1]);
+    return m;
+  }
+}
+
+public class Main {
+  public static void main(String[] args) {
+    var w = new SpecWriter();
+    w.paths(ShirtApi.class).forEach((path, op) -> System.out.println(path + " " + op));
+    w.schemas.forEach((name, s) -> System.out.println(name + " " + s));
+  }
+}`, out: `GET /shirts {operationId=all, summary=, 200={type=array, items={$ref=#/components/schemas/Shirt}}}
+GET /shirts/{id} {operationId=one, summary=One shirt, 200={$ref=#/components/schemas/Shirt}}
+Maker {type=object, required=[name], properties={name={type=string}}}
+Shirt {type=object, required=[id, name], properties={id={type=integer}, name={type=string, maxLength=40}, size={type=string, enum=[S, M, L]}, tags={type=array, items={type=string}}, maker={$ref=#/components/schemas/Maker}}}` },
+  ],
+  quiz: [
+    ['Which change breaks clients?', ['A new optional request field', 'A removed request field', 'A new response field', 'A request field that becomes required'], 3, 'Old clients do not send it. In the request, the server must not become stricter.'],
+    ['What is springdoc?', ['A library that generates the OpenAPI document from Spring controllers', 'The successor of OpenAPI', 'A page for trying out APIs', 'A validator for JSON'], 0, 'The page is the Swagger UI, the specification is OpenAPI.'],
+    ['`record New(@Min(1) int cents)`: what does the generated schema say about `cents`?', ['required', 'nullable', 'minimum 1, but not required', 'nothing'], 2, 'For primitives, add requiredMode = REQUIRED yourself.'],
+  ],
+  cheat: ['springdoc-openapi-starter-webmvc-ui 3.x for Boot 4.', '/v3/api-docs, /v3/api-docs.yaml, /swagger-ui.html.', 'Bean Validation → required, maxLength, minimum.', '@Operation(operationId), @ApiResponse, @Schema(example), @Hidden.', 'Primitive fields: requiredMode = REQUIRED.', 'springdoc.api-docs.enabled=false in production.', 'openapi.yaml in git + diff in the build.', 'Request not stricter, response not less.'],
+}),
+
+'idempotency-etags': lesson({
+  min: 23,
+  learn: ['Explain which requests may arrive twice without harm', 'Make a POST repeatable with an idempotency key', 'Store key and effect in one transaction', 'Save bandwidth with ETag and 304', 'Prevent lost updates with If-Match and 412', 'Distinguish the statuses 304, 409, 412, 422 and 428'],
+  met: ['Request', 'Check', 'Answer'],
+  boxes: [['client', 'Client', 'globe', 'repeats after a timeout'], ['net', 'Network', 'route', 'loses answers'], ['api', 'API', 'shield', 'key or ETag'], ['db', 'Database', 'db', 'unique key, version']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'STATE', c: ['—'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: 'The customer has paid twice',
+      p: ['A customer presses “Pay”. The server books 500 rupees, but the answer gets lost, because the phone changes from Wi-Fi to mobile data at this moment. The app sees a timeout. Was it booked or not? It **cannot know**. If it repeats, the customer pays twice; if it does not, perhaps not at all.',
+        'A second case: Asha and Ravi open the same document. Asha saves, then Ravi saves. Ravi’s version contains the old text in Asha’s paragraph; her work has vanished, without any message. Both cases have the same root: between request and effect lies a network, and in between the world moves on. For both, HTTP has the means, and Spring supports them.'],
+      c: ['key', 'A timeout says nothing about whether something has happened.'], on: ['client'], bad: ['net'], f: [['client', 'api', 'good', 'POST 500'], ['api', 'db', 'good', 'booked'], ['api', 'net', 'bad', 'answer lost']], o: { mem: { c: ['booked: 500', 'client: ???', 'booked again: 500'], hl: [2] } }, note: 'POST /payments {"cents":500}   … timeout …   POST /payments {"cents":500}', m: ['POST', 'twice', '1000 booked'] },
+    { tag: 'THEORY', n: 'Idempotent', h: 'Executed twice, the same state',
+      p: ['A request is **idempotent** if carrying it out several times leaves the same **state** as once. `GET` changes nothing. `PUT /orders/7` with the complete object: the second time writes the same. `DELETE /orders/7`: afterwards it is gone, the second time too. The **answer** may differ (204, then 404), it is the state that counts.',
+        '`POST /payments` is not idempotent, each call creates something. `PATCH` depends: “set the price to 900” yes, “add 5 to the stock” no. This is important because not only your code repeats: browsers, proxies, gateways, service meshes and libraries automatically repeat `GET`, `PUT` and `DELETE` after a broken connection. A `GET /orders/7/cancel` that changes something is therefore a trap.'],
+      c: ['key', 'Idempotent refers to the state of the server, not to the same answer.'], on: ['client', 'api'], o: { mem: { c: ['GET ✓', 'PUT ✓', 'DELETE ✓', 'POST ✗', 'PATCH ?'], hl: [3, 4] } }, note: 'stock = 95   ✓ idempotent        stock = stock − 5   ✗', m: ['PUT × 2', 'same state', '204, 204'], hub: [['rest', 'safe-idempotent']],
+      table: [['Method', 'Idempotent', 'May be repeated'], ['GET, HEAD', 'yes', 'yes'], ['PUT', 'yes', 'yes'], ['DELETE', 'yes', 'yes'], ['PATCH', 'it depends', 'only if absolute'], ['POST', 'no', 'only with a key']] },
+    { tag: 'SOLUTION', n: 'The key', h: 'Idempotency-Key: the client gives the operation a name',
+      p: ['Before the **first** attempt the client generates a random key (UUID) and sends it with every repetition of the same operation. The server remembers: key → answer. If the key is new, it works and stores the answer. If it is known, it returns the **stored answer** without doing anything. In the second program the repeated `k1` gets the same receipt number 1 and the header `Idempotent-Replayed`.',
+        'The key belongs to the **intention**, not to the HTTP request. Whoever creates a new UUID in each attempt, for example in an interceptor of the client, has gained nothing. Create it when the user opens the payment page or presses the button, and keep it until there is a final answer.'],
+      c: ['key', 'One key per intention. The same key for every repetition.'], on: ['client', 'api'], f: [['client', 'api', 'good', 'k1 again'], ['api', 'client', 'good', 'stored 201']], o: { mem: { c: ['k1 → 201 {no: 1}'], hl: [0] } }, note: 'k1 500 -> 201 {"no":1,"cents":500}      k1 500 -> 201 {"no":1,"cents":500} replayed=true', m: ['POST + k1', 'key known', 'old answer'], hub: [['rest', 'idempotency-keys']] },
+    { tag: 'CONCEPT', n: 'Four cases', h: 'New, finished, running, misused',
+      p: ['**New**: insert the key, work, store the answer. **Finished**: return the stored answer. **Running**: the repetition arrives while the first one is still working; a second execution would be exactly the mistake we want to avoid. Answer **409** with `Retry-After`, or wait. **Same key, other content**: a bug in the client. Compare a fingerprint of the request and answer **422**.',
+        'In the program, `putIfAbsent` makes the first decision **atomic**: two threads with the same key cannot both be “new”. A `get` followed by a `put` would have a gap in between. And the key is completed with the account: `a1/k1`. Otherwise a customer could read the receipt of another one by guessing a key.'],
+      c: ['warn', 'Key per user, atomic insertion, and a fingerprint of the content.'], on: ['api'], bad: ['client'], o: { mem: { c: ['a1/k1 finished', 'a1/k2 running → 409', 'a1/k1 + 900 → 422'], hl: [1, 2] } }, note: 'Entry old = entries.putIfAbsent(key, new Entry(request, null));', m: ['k1, 900', 'fingerprint ≠', '422'],
+      table: [['Key', 'Content', 'Answer'], ['new', '—', 'execute, 201'], ['finished', 'same', 'stored answer'], ['running', 'same', '409 + Retry-After'], ['known', 'different', '422'], ['missing', '—', '400']] },
+    { tag: 'PROBLEM', n: 'One transaction', h: 'A map in memory is not enough',
+      p: ['The program uses a map; after a restart or with a second instance everything is forgotten. In production it is a **table** with a unique key on `(account, key)`. Now the order counts. If you first book and then store the key, a crash in between leads to a double booking. If you first store the key and then book, a crash means: key there, nothing booked, and the client is refused for ever.',
+        'The solution: key, booking and answer in the **same database transaction**. `INSERT INTO idempotency … ON CONFLICT DO NOTHING`; 0 rows means: known. Everything else follows, then one commit. Either everything is there or nothing. The unique index also settles the race between two instances: the second one waits for the commit of the first. That is why Redis alone is a weaker solution: it does not take part in the transaction.'],
+      c: ['key', 'Key and effect in one transaction: both or neither.'], on: ['api', 'db'], f: [['api', 'db', 'good', 'INSERT key + booking, COMMIT']], o: { mem: { c: ['key a1/k1', 'booking #1', 'answer 201', 'COMMIT'], hl: [3] } }, note: 'INSERT INTO idempotency(account, key, hash) VALUES (?,?,?) ON CONFLICT DO NOTHING', m: ['POST + k1', '1 transaction', 'both or neither'] },
+    { tag: 'THEORY', n: 'Foreign effects', h: 'What if the booking is at another service?',
+      p: ['If you charge the card through a payment provider, your transaction does not include it. Pass the key **on**: Stripe, Adyen and Razorpay accept one themselves. Store the state first: `PENDING` with the key, commit; call the provider with the same key; store the result. After a crash a job finds the `PENDING` rows and repeats the call; thanks to the key the provider does not charge again.',
+        'The same idea works for **messages**. Kafka and RabbitMQ deliver at least once, so each consumer sees duplicates. Store the message id in the transaction of the processing, and skip known ones (“inbox”). “Exactly once” is, seen precisely, “at least once, plus a receiver that recognises repetitions”.'],
+      c: ['key', 'At least once + recognising duplicates = effectively once.'], on: ['api', 'db'], bad: ['net'], o: { mem: { c: ['PENDING k1', '→ provider (k1)', 'PAID k1'], hl: [0] } }, note: 'PENDING → call with the same key → PAID      job: repeat everything that is PENDING > 1 min', m: ['provider', 'key passed on', '1 charge'], hub: [['sys', 'delivery-semantics']] },
+    { tag: 'TRADE-OFF', n: 'Details', h: 'Which answers do you store, and for how long?',
+      p: ['**Success** and permanent errors (400, 422 from the business logic): store them, as a repetition leads to the same thing. **Temporary errors** (503, timeout of the database): do not store them, otherwise the client is stuck on a failure that has long passed. In the program `k2` gets a 503 at first and then, with the **same** key, a 201; the `catch` removes the entry.',
+        'Retention: 24 hours is usual, as the client repeats within seconds or minutes. A job deletes old rows. Large answers you do not store, but the id of the result, and you read it again. Sometimes a **natural key** is better than a header: “one invoice per order” is a unique index on `order_id`, needs no additional table, and protects against two different keys too.'],
+      c: ['tip', 'First look for a natural unique key. Only then a header.'], on: ['api', 'db'], o: { mem: { c: ['201 store', '422 store', '503 do not store', '24 h'], hl: [2] } }, note: 'k2 70 -> 503 bank down      k2 70 -> 201 {"no":2,"cents":70}', m: ['k2 again', 'entry removed', '201'] },
+    { tag: 'CONCEPT', n: 'ETag', h: 'A name for this state of the resource',
+      p: ['Now the second half. An **ETag** is a text in quotation marks that changes as soon as the representation changes: `ETag: "v1"`. The client stores it with the data and asks next time `If-None-Match: "v1"`, that is “give it to me only if you have something else”. If nothing has changed, the server answers **304 Not Modified** without a body.',
+        'In Spring `ResponseEntity.ok().eTag("\\"v1\\"").body(doc)` is sufficient: Spring compares with the header itself and turns the response into a 304. `Cache-Control: no-cache` belongs to it. It does not mean “do not store” but “ask before each use”; “do not store” is `no-store`. Browsers do all this by themselves, so a single header makes your front end faster.'],
+      c: ['key', 'If-None-Match + ETag → 304: data only if something is new.'], on: ['client', 'api'], f: [['client', 'api', 'good', 'If-None-Match: "v1"'], ['api', 'client', 'good', '304']], o: { mem: { c: ['ETag "v1"', '→ 304, 0 bytes', 'later "v2" → 200'], hl: [1] } }, note: 'GET, I have v1 -> 304 "v1"', m: ['GET + "v1"', 'same', '304'], hub: [['rest', 'conditional-requests'], ['rest', 'http-caching']] },
+    { tag: 'PROBLEM', n: 'What does 304 save?', h: 'Bandwidth yes, work only if you pay attention',
+      p: ['`ShallowEtagHeaderFilter` makes an ETag for every response without touching the controller: it buffers the body and calculates an MD5 hash. Look at the last line of the output: the repeated request gets 304 with 0 bytes, **but the report was computed again**. The filter saves the network, not the server. In addition it keeps the whole response in memory, so do not use it for streams.',
+        'You save work with a cheap tag. In `cheap`, `request.checkNotModified(etag)` is the **first** statement: if it is true, return `null`, and the expensive part does not run. For this you need something that is quick to obtain: the `@Version` column, an `updated_at`, a `SELECT max(version), count(*)` for lists. For `Last-Modified` the resolution is one second, therefore an ETag is safer.'],
+      c: ['warn', 'ShallowEtagHeaderFilter: 304 at the end, full work before.'], bad: ['api'], on: ['client'], o: { mem: { c: ['filter: compute → hash → 304', 'cheap: version → 304'], hl: [1] } }, note: 'if (req.checkNotModified(doc.etag())) return null;   // before the expensive part', m: ['GET + tag', 'computed 1×', '304, 0 bytes'] },
+    { tag: 'CONCEPT', n: 'If-Match', h: 'Save only if nobody was faster',
+      p: ['For writing the same tag serves as protection. Asha and Ravi have both read `"v1"`. Asha sends `PUT` with `If-Match: "v1"`; the server compares, writes, and the tag becomes `"v2"`. Ravi also sends `"v1"`, but the current one is `"v2"`: **412 Precondition Failed**. His changes have not overwritten anything; the interface can show both versions.',
+        'This is **optimistic locking** over HTTP: no lock while somebody is thinking, only a check when writing. If the header is missing, answer **428 Precondition Required**, otherwise the first careless client overwrites everything. The successful answer contains the **new** ETag, so that the next save works without reading again. The third program shows the effect in plain Java: 95 instead of 94.'],
+      c: ['key', '412: your state is outdated. 428: you forgot to name your state.'], on: ['api', 'db'], bad: ['client'], f: [['client', 'api', 'bad', 'If-Match: "v1"'], ['api', 'client', 'bad', '412, now "v2"']], o: { mem: { c: ['Asha v1 → v2 ✓', 'Ravi v1 ≠ v2 ✗ 412'], hl: [1] } }, note: 'Ravi saves over v1 -> 412 "v2" changed in the meantime', m: ['PUT + "v1"', '"v1" ≠ "v2"', '412'], hub: [['rest', 'optimistic-locking']] },
+    { tag: 'PROBLEM', n: 'The gap', h: 'First compare, then write: not atomic',
+      p: ['In the controller stands `if (!ifMatch.equals(doc.etag())) return 412; … save`. Two requests can pass the comparison at the same time, and both write. In the example that does not matter, in production it does. The comparison must happen **in the database**: `UPDATE doc SET text = ?, version = version + 1 WHERE id = ? AND version = ?`. 0 changed rows mean: somebody was faster.',
+        'With JPA a field with `@Version` does this; the failed write is an `OptimisticLockingFailureException`, which the advice translates to 412 (if the client sent `If-Match`) or 409. But be careful: if you load the entity **freshly** in the request and change it, `@Version` only protects against simultaneous requests and not against Ravi, who has been looking at an old page for ten minutes. You must compare the version **of the client**.'],
+      c: ['warn', '@Version alone does not notice that the client has read an old state.'], bad: ['api'], on: ['db'], f: [['api', 'db', 'good', 'WHERE version = 1']], o: { mem: { c: ['WHERE id = 7 AND version = 1', '→ 1 row ✓', '→ 0 rows = 412'], hl: [2] } }, note: 'int rows = jdbc.sql("UPDATE … WHERE id = ? AND version = ?").update();   if (rows == 0) → 412', m: ['2 × PUT', '1 row / 0 rows', '204 / 412'] },
+    { tag: 'CONCEPT', n: 'Strong and weak', h: 'W/"v1" and the traps with the text',
+      p: ['A **strong** ETag promises byte equality, a **weak** one, `W/"v1"`, only equal meaning. For `If-None-Match` weak is sufficient. For `If-Match` only strong ones count. Trap: if nginx compresses the response, it turns `"v1"` into `W/"v1"`, and suddenly every `PUT` fails with 412. Then compare the version inside, or send the version as a field in the body.',
+        'Further traps: the quotation marks belong to the value; Spring adds them if they are missing, a string comparison of your own does not. The ETag must depend on **everything** that influences the response: if the same URL gives different contents depending on language, role or API version, the tag needs this too, or `Vary`. And never use `hashCode()`: it may change with every start, and instances disagree.'],
+      c: ['tip', 'Derive the tag from the version column: cheap, stable, equal on all instances.'], on: ['api'], bad: ['net'], f: [['api', 'net', 'bad', 'gzip → W/"v1"']], o: { mem: { c: ['"v1" strong', 'W/"v1" weak', '*'], hl: [1] } }, note: 'If-Match: *   =   “any state, as long as it exists”      If-None-Match: *   =   “only if it does not exist yet”', m: ['W/"v1"', 'If-Match', '412'] },
+    { tag: 'CASE', n: 'Front end', h: 'The double click and the closed tab',
+      p: ['Disabling the button after the click is kind to the user but no protection: the user reloads the page, opens a second tab, or the network repeats. Only the server can decide. Good front ends therefore do both: the button is disabled, **and** the key is created when the form opens and kept in `sessionStorage` until the answer is there.',
+        'And what does the user see with a 412? Not “error 412”, but “Asha changed this document two minutes ago. Show the difference?” with the choices *take over mine*, *take theirs*, *merge*. Automatic solutions such as “last one wins” are a business decision; for a shopping basket it may be fine, for a medical record it is not. Ask the specialist department, not the framework.'],
+      c: ['tip', 'The technology recognises the conflict. People or rules resolve it.'], on: ['client', 'api'], o: { mem: { c: ['button off', 'key in sessionStorage', '412 → show the difference'], hl: [1] } }, note: "const key = sessionStorage.payKey ??= crypto.randomUUID();", m: ['click, click', '1 key', '1 booking'] },
+    { tag: 'INTERVIEW', n: 'In the interview', h: 'How do you prevent a double payment?',
+      p: ['The answer in four sentences: “The client creates one idempotency key per payment intention and sends it with every repetition. The server inserts it with a unique constraint in the same transaction as the booking and stores the answer. A repetition gets the stored answer; a running one 409; another content 422. The key is passed on to the payment provider.”',
+        'Follow-ups: “Why not Redis?” No common transaction; good as a quick first check, not as the truth. “What if the server crashes after charging?” The `PENDING` state and a job that repeats with the same key. “Optimistic or pessimistic?” Optimistic for rare conflicts and long thinking times, pessimistic (`SELECT … FOR UPDATE`) for short transactions with frequent conflicts. “409 or 412?” 412 if the client named a condition, otherwise 409.'],
+      c: ['key', 'Key + unique index + one transaction + pass it on.'], on: ['client', 'api', 'db'], o: { mem: { c: ['key', 'unique index', 'transaction', 'stored answer'], hl: [1, 2] } }, note: 'UNIQUE (account_id, idempotency_key)', m: ['interviewer', '4 sentences', 'then the crash'] },
+    { tag: 'RECAP', n: 'The rules', h: 'What to remember',
+      p: ['Every request can arrive twice. `GET`, `PUT` and `DELETE` bear that if you implement them as meant; a `POST` needs a key or a natural unique index. Key and effect belong in one transaction, temporary errors are not stored.',
+        'ETags give a state a name. When reading it saves data (304), when writing it protects against overwriting (412). The comparison for writing happens in the database, with the version the client has seen.'],
+      c: ['key', 'Expect repetition, name the state, decide in the database.'], on: ['client', 'api', 'db'], o: { mem: { c: ['Idempotency-Key', 'If-None-Match → 304', 'If-Match → 412'], hl: [0, 1, 2] } }, note: 'POST + key   ·   GET + If-None-Match   ·   PUT + If-Match', m: ['twice', 'recognised', 'one effect'],
+      table: [['Status', 'Meaning'], ['304', 'you have the current state'], ['409', 'conflict with the state, or still running'], ['412', 'your If-Match no longer applies'], ['422', 'key used for something else'], ['428', 'If-Match is missing'], ['400', 'Idempotency-Key is missing']] },
+  ],
+  code: { title: 'JAVA', name: 'IdempotentPayments.java', lib: 'Spring MVC 7.1 (spring-webmvc, spring-test, Jackson 3)', src: `import java.util.*;
+import java.util.concurrent.*;
+import org.springframework.http.*;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+record Pay(String account, int cents) { }
+record Receipt(int no, int cents) { }
+
+class IdempotencyStore {                                              // in production a table with a unique key
+  private record Entry(Object fingerprint, ResponseEntity<?> response) { }
+  private final ConcurrentMap<String, Entry> entries = new ConcurrentHashMap<>();
+
+  ResponseEntity<?> once(String key, Object request, Callable<ResponseEntity<?>> action) throws Exception {
+    Entry old = entries.putIfAbsent(key, new Entry(request, null));   // INSERT … ON CONFLICT DO NOTHING
+    if (old != null) {
+      if (!old.fingerprint.equals(request)) return ResponseEntity.unprocessableContent().body("key was used for another request");
+      if (old.response == null) return ResponseEntity.status(409).header("Retry-After", "1").body("still running");
+      return ResponseEntity.status(old.response.getStatusCode()).header("Idempotent-Replayed", "true").body(old.response.getBody());
+    }
+    try {
+      ResponseEntity<?> response = action.call();
+      entries.put(key, new Entry(request, response));
+      return response;
+    } catch (Exception e) {
+      entries.remove(key);                                            // nothing happened: the client may try again
+      throw e;
+    }
+  }
+}
+
+@RestController
+class PayController {
+  private final IdempotencyStore store = new IdempotencyStore();
+  final List<Pay> booked = new ArrayList<>();
+  boolean bankDown;
+
+  @PostMapping("/payments")
+  ResponseEntity<?> pay(@RequestHeader("Idempotency-Key") String key, @RequestBody Pay pay) throws Exception {
+    return store.once(pay.account() + "/" + key, pay, () -> {
+      if (bankDown) throw new IllegalStateException("bank down");
+      booked.add(pay);
+      return ResponseEntity.status(201).body(new Receipt(booked.size(), pay.cents()));
+    });
+  }
+  @ExceptionHandler ResponseEntity<String> down(IllegalStateException e) { return ResponseEntity.status(503).body(e.getMessage()); }
+}
+
+public class Main {
+  static void pay(MockMvc mvc, String key, int cents) throws Exception {
+    var req = post("/payments").contentType("application/json").content("{\\"account\\":\\"a1\\",\\"cents\\":" + cents + "}");
+    if (key != null) req.header("Idempotency-Key", key);
+    var r = mvc.perform(req).andReturn().getResponse();
+    System.out.println(key + " " + cents + " -> " + r.getStatus() + " " + r.getContentAsString() + " replayed=" + r.getHeader("Idempotent-Replayed"));
+  }
+
+  public static void main(String[] args) throws Exception {
+    var api = new PayController();
+    var mvc = MockMvcBuilders.standaloneSetup(api).build();
+    pay(mvc, "k1", 500);
+    pay(mvc, "k1", 500);                                              // the answer was lost, the client repeats
+    pay(mvc, "k1", 900);                                              // a bug in the client
+    api.bankDown = true;
+    pay(mvc, "k2", 70);
+    api.bankDown = false;
+    pay(mvc, "k2", 70);
+    pay(mvc, null, 10);
+    System.out.println("booked: " + api.booked.size());
+  }
+}`, out: `k1 500 -> 201 {"no":1,"cents":500} replayed=null
+k1 500 -> 201 {"no":1,"cents":500} replayed=true
+k1 900 -> 422 key was used for another request replayed=null
+k2 70 -> 503 bank down replayed=null
+k2 70 -> 201 {"no":2,"cents":70} replayed=null
+null 10 -> 400  replayed=null
+booked: 2` },
+  codes: [
+    { title: 'JAVA', name: 'EtagApi.java', lib: 'Spring MVC 7.1 (spring-webmvc, spring-test, Jackson 3)', note: 'Reading with If-None-Match, writing with If-Match, and what ShallowEtagHeaderFilter does not save.', src: `import java.util.*;
+import org.springframework.http.*;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.filter.ShallowEtagHeaderFilter;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+record Doc(String text, int version) { String etag() { return "\\"v" + version + "\\""; } }
+
+@RestController
+class DocController {
+  private Doc doc = new Doc("draft", 1);
+  int loads;
+
+  @GetMapping("/doc")
+  ResponseEntity<Doc> read() {                                        // Spring compares If-None-Match with the ETag
+    loads++;
+    return ResponseEntity.ok().eTag(doc.etag()).cacheControl(CacheControl.noCache()).body(doc);
+  }
+
+  @GetMapping("/doc/cheap")
+  Doc cheap(WebRequest req) {
+    if (req.checkNotModified(doc.etag())) return null;                // 304 before the expensive part
+    loads++;
+    return doc;
+  }
+
+  @PutMapping("/doc")
+  ResponseEntity<?> write(@RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestBody String text) {
+    if (ifMatch == null) return ResponseEntity.status(428).body("If-Match is missing");
+    if (!ifMatch.equals(doc.etag())) return ResponseEntity.status(412).eTag(doc.etag()).body("changed in the meantime");
+    doc = new Doc(text, doc.version() + 1);                           // in the database: UPDATE … WHERE id = ? AND version = ?
+    return ResponseEntity.noContent().eTag(doc.etag()).build();
+  }
+
+  @GetMapping("/report") String report() { loads++; return "a long report"; }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var api = new DocController();
+    var mvc = MockMvcBuilders.standaloneSetup(api).addFilter(new ShallowEtagHeaderFilter(), "/report").build();
+    var calls = new LinkedHashMap<String, MockHttpServletRequestBuilder>();
+    calls.put("first GET", get("/doc"));
+    calls.put("GET, I have v1", get("/doc").header("If-None-Match", "\\"v1\\""));
+    calls.put("cheap GET, I have v1", get("/doc/cheap").header("If-None-Match", "\\"v1\\""));
+    calls.put("PUT without If-Match", put("/doc").content("x"));
+    calls.put("Asha saves over v1", put("/doc").header("If-Match", "\\"v1\\"").content("Asha's text"));
+    calls.put("Ravi saves over v1", put("/doc").header("If-Match", "\\"v1\\"").content("Ravi's text"));
+    calls.put("GET, I have v1 again", get("/doc").header("If-None-Match", "\\"v1\\""));
+    calls.put("report", get("/report"));
+    for (var c : calls.entrySet()) {
+      var r = mvc.perform(c.getValue()).andReturn().getResponse();
+      System.out.println(c.getKey() + " -> " + r.getStatus() + " " + r.getHeader("ETag") + " " + r.getContentAsString());
+    }
+    String tag = mvc.perform(get("/report")).andReturn().getResponse().getHeader("ETag");
+    int before = api.loads;
+    var again = mvc.perform(get("/report").header("If-None-Match", tag)).andReturn().getResponse();
+    System.out.println("report again -> " + again.getStatus() + ", " + again.getContentAsByteArray().length + " bytes, but computed " + (api.loads - before) + " time");
+  }
+}`, out: `first GET -> 200 "v1" {"text":"draft","version":1}
+GET, I have v1 -> 304 "v1" 
+cheap GET, I have v1 -> 304 "v1" 
+PUT without If-Match -> 428 null If-Match is missing
+Asha saves over v1 -> 204 "v2" 
+Ravi saves over v1 -> 412 "v2" changed in the meantime
+GET, I have v1 again -> 200 "v2" {"text":"Asha's text","version":2}
+report -> 200 "0e3ba4e1d7a6ab8adbff83ce9ea0b0bff" a long report
+report again -> 304, 0 bytes, but computed 1 time` },
+    { title: 'JAVA', name: 'LostUpdate.java', local: 'thread pool', noviz: true, note: 'The lost update in plain Java, and compare-and-set as the cure.', src: `import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+
+record Row(int stock, long version) { }
+
+class Shelf {
+  private final AtomicReference<Row> row = new AtomicReference<>(new Row(100, 1));
+  Row read() { return row.get(); }
+  void blindWrite(int stock) { row.updateAndGet(r -> new Row(stock, r.version() + 1)); }
+  boolean writeIf(long version, int stock) {                         // UPDATE … SET … WHERE version = ?  → 1 or 0 rows
+    Row now = row.get();
+    return now.version() == version && row.compareAndSet(now, new Row(stock, version + 1));
+  }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var shelf = new Shelf();
+    Row asha = shelf.read(), ravi = shelf.read();                     // both see 100
+    shelf.blindWrite(asha.stock() - 1);
+    shelf.blindWrite(ravi.stock() - 5);
+    System.out.println("blind: " + shelf.read().stock() + " instead of 94");
+
+    shelf = new Shelf();
+    asha = shelf.read();
+    ravi = shelf.read();
+    System.out.println("Asha: " + shelf.writeIf(asha.version(), asha.stock() - 1));
+    System.out.println("Ravi: " + shelf.writeIf(ravi.version(), ravi.stock() - 5) + " (412)");
+    ravi = shelf.read();                                              // reload, decide again, save again
+    System.out.println("Ravi again: " + shelf.writeIf(ravi.version(), ravi.stock() - 5) + " " + shelf.read());
+
+    var shared = new Shelf();
+    var conflicts = new AtomicInteger();
+    try (var pool = Executors.newFixedThreadPool(8)) {
+      for (int i = 0; i < 80; i++) pool.submit(() -> {
+        while (true) {
+          Row r = shared.read();
+          if (shared.writeIf(r.version(), r.stock() - 1)) return;
+          conflicts.incrementAndGet();
+        }
+      });
+    }
+    System.out.println("80 writers: " + shared.read() + ", nothing lost");
+  }
+}`, out: `blind: 95 instead of 94
+Asha: true
+Ravi: false (412)
+Ravi again: true Row[stock=94, version=3]
+80 writers: Row[stock=20, version=81], nothing lost` },
+  ],
+  quiz: [
+    ['When does the client create the idempotency key?', ['For each HTTP attempt', 'Once per intention, before the first attempt', 'After the first error', 'The server creates it'], 1, 'With a new key per attempt the server cannot recognise repetitions.'],
+    ['Ravi sends `If-Match: "v1"`, the current state is `"v2"`. What is the answer?', ['200', '304', '412', '428'], 2, 'Precondition Failed: his state is outdated.'],
+    ['What does `ShallowEtagHeaderFilter` save?', ['Bandwidth only', 'Database queries', 'The call of the controller', 'Memory'], 0, 'The response is completely generated and then hashed.'],
+  ],
+  cheat: ['Idempotent = same state after repetition.', 'Idempotency-Key per intention, per user, with a fingerprint.', 'Unique index + same transaction as the effect.', 'Do not store temporary errors; delete after 24 h.', 'ETag + If-None-Match → 304.', 'ETag + If-Match → 412; missing → 428.', 'UPDATE … WHERE version = ? → 0 rows = conflict.', 'checkNotModified before the expensive part.'],
+}),
 };

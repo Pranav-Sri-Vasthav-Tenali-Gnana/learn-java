@@ -2196,4 +2196,2058 @@ class Batch {
   }
 }`],
 ],
+'pagination-sorting': [
+  ['m', 'Which page does `?page=1&size=20` request in Spring Data by default?', ['The first', 'The last', 'All rows', 'The second'], 3, 'Pages are counted from 0.'],
+  ['m', 'What is the default upper limit for `size` in the Pageable resolver?', ['20', '100', 'No limit', '2000'], 3, 'max-page-size is 2000; set it lower for your API.'],
+  ['m', 'What happens with `size=1000000` if the maximum is 100?', ['Status 400', 'OutOfMemoryError', 'Status 413', 'The size is silently cut to 100'], 3, 'The resolver caps it and gives no error.'],
+  ['m', 'What does a repository method returning `Page<T>` do in addition to the SELECT?', ['It runs a count query', 'It locks the table', 'It caches the result', 'It loads the next page'], 0, 'The total has to come from somewhere; on the last page it can often be calculated.'],
+  ['m', 'How does `Slice` know whether more rows follow?', ['By a count query', 'From the statistics', 'It asks for one row more than the size', 'It does not know'], 2, 'The additional row is cut off before the answer.'],
+  ['m', 'What is wrong with `ORDER BY price LIMIT 20 OFFSET 20`?', ['OFFSET must come before LIMIT', 'Rows with the same price have no fixed order', 'price needs an index or it fails', 'Nothing'], 1, 'A unique last key such as id is missing.'],
+  ['m', 'Why is `OFFSET 100000` slow even with an index?', ['The index is not used for ORDER BY', 'The network is slow', 'OFFSET locks rows', 'The database must walk over 100 000 entries and discard them'], 3, 'A B-tree does not know how many entries lie to the left of a position.'],
+  ['m', 'Someone deletes a row of page 1 after you have read it with OFFSET. What happens on page 2?', ['One row is missed', 'One row comes twice', 'Status 409', 'Nothing'], 0, 'Everything moves up by one, so the first row of page 2 is now on page 1.'],
+  ['m', 'Which condition belongs to `ORDER BY created DESC, id DESC`?', ['created < ? AND id < ?', 'id < ?', '(created, id) < (?, ?)', 'created <= ?'], 2, 'The row comparison goes by created first and by id for equal values.'],
+  ['m', 'Which index suits this keyset query best?', ['(created, id)', '(id, created)', '(id)', '(title)'], 0, 'The same columns in the same order; a B-tree can be read in both directions.'],
+  ['m', 'What does “opaque cursor” mean?', ['It is encrypted', 'The client sends it back unchanged and does not interpret it', 'It is valid for one second', 'It contains the page number'], 1, 'So the server may change the content later.'],
+  ['m', 'A client sends a broken cursor. Which status is right?', ['200 with page 1', '404', '500', '400'], 3, 'It is an invalid input like any other.'],
+  ['m', 'Why should you not return `Page<T>` directly as JSON?', ['Jackson cannot do it', 'The form follows the implementation class PageImpl and is not a stable contract', 'It is too fast', 'The total is missing'], 1, 'Spring Data itself warns about it; use PagedModel or an own record.'],
+  ['m', 'Which fields does the JSON of `PagedModel` have at the top level?', ['items and next', 'pageable and sort', 'content and page', 'data and meta'], 2, 'page holds size, number, totalElements and totalPages.'],
+  ['m', 'What danger lies in an unrestricted `sort` parameter?', ['SQL injection through every property', 'Sorting by unindexed or secret fields', 'The JSON becomes invalid', 'None, Spring checks it'], 1, 'Spring Data only accepts existing properties, but all of them, including nested ones.'],
+  ['m', 'Hibernate gets `JOIN FETCH o.items` with a limit of 20. What does it do by default?', ['It loads all rows and cuts in memory', 'It loads 20 orders with LIMIT', 'It throws an exception', 'It loads 20 items'], 0, 'It only logs a warning; fail_on_pagination_over_collection_fetch makes it an error.'],
+  ['m', 'What does keyset pagination not offer?', ['A stable sequence', 'A jump to page 17', 'Constant cost', 'A next page'], 1, 'You can only go on from a known position.'],
+  ['m', 'Which type is used for the position in the Scroll API of Spring Data?', ['Cursor', 'PageRequest', 'Offset', 'ScrollPosition'], 3, 'ScrollPosition.keyset() or .offset(); the result is a Window.'],
+  ['m', 'Which list suits OFFSET and `Page`?', ['An admin table with a few thousand rows and page numbers', 'A chat history', 'An export of 50 million rows', 'A news feed'], 0, 'Jumping and a total are wanted, and depth is no problem.'],
+  ['m', 'What does `page.map(ProductView::of)` return?', ['A List', 'A Stream', 'A Page with DTOs and the same numbers', 'A new query'], 2, 'Only the content is converted, total and position remain.'],
+  ['o', `import org.springframework.data.domain.*;
+
+public class Main {
+  public static void main(String[] args) {
+    Pageable p = PageRequest.of(3, 25);
+    System.out.println(p.getOffset() + " " + p.next().getOffset() + " " + p.first().getOffset());
+  }
+}`, ['75 100 0', '3 4 0', '50 75 0', '75 100 1'], 0, 'offset = page × size, counted from 0.', { lib: 'Spring Data Commons 4.2' }],
+  ['o', `import java.util.*;
+import org.springframework.data.domain.*;
+
+public class Main {
+  public static void main(String[] args) {
+    Page<String> p = new PageImpl<>(List.of("k"), PageRequest.of(2, 10), 21);
+    System.out.println(p.getTotalPages() + " " + p.getNumberOfElements() + " " + p.hasNext() + " " + p.isLast());
+  }
+}`, ['2 1 false true', '3 1 false true', '3 21 true false', '3 10 false true'], 1, '21 rows in pages of 10 are three pages; page 2 is the last one with one row.', { lib: 'Spring Data Commons 4.2' }],
+  ['o', `import org.springframework.data.domain.*;
+
+public class Main {
+  public static void main(String[] args) {
+    Sort s = Sort.by("price").descending().and(Sort.by("id"));
+    System.out.println(s + " | " + s.reverse() + " | " + Sort.unsorted().isSorted());
+  }
+}`, ['price: DESC | price: ASC | false', 'price: DESC,id: DESC | price: ASC,id: ASC | false', 'price: DESC,id: ASC | price: ASC,id: DESC | false', 'price: DESC,id: ASC | id: ASC,price: DESC | true'], 2, 'reverse() turns each direction, the order of the keys remains.', { lib: 'Spring Data Commons 4.2' }],
+  ['o', `import java.util.*;
+import org.springframework.data.domain.*;
+import org.springframework.data.support.PageableExecutionUtils;
+
+public class Main {
+  public static void main(String[] args) {
+    int[] counts = {0};
+    PageableExecutionUtils.getPage(List.of(1, 2, 3), PageRequest.of(0, 3), () -> { counts[0]++; return 9; });
+    var last = PageableExecutionUtils.getPage(List.of(1, 2), PageRequest.of(4, 3), () -> { counts[0]++; return 99; });
+    System.out.println(counts[0] + " " + last.getTotalElements());
+  }
+}`, ['2 99', '1 99', '0 14', '1 14'], 3, 'A partly filled page is the last one: 4 × 3 + 2 = 14 without a count.', { lib: 'Spring Data Commons 4.2' }],
+  ['o', `List<Integer> rows = new ArrayList<>(List.of(9, 8, 7, 6, 5, 4));
+var first = rows.stream().limit(2).toList();
+rows.remove(Integer.valueOf(9));
+var second = rows.stream().skip(2).limit(2).toList();
+System.out.println(first + " " + second);`, ['[9, 8] [7, 6]', '[9, 8] [6, 5]', '[9, 8] [8, 7]', '[8, 7] [6, 5]'], 1, 'After the deletion everything moves up: 7 is never shown.'],
+  ['o', `List<Integer> rows = new ArrayList<>(List.of(9, 8, 7, 6, 5, 4));
+var first = rows.stream().limit(2).toList();
+int last = first.getLast();
+rows.addFirst(10);
+var second = rows.stream().filter(x -> x < last).limit(2).toList();
+System.out.println(first + " " + second);`, ['[9, 8] [8, 7]', '[10, 9] [8, 7]', '[9, 8] [7, 6]', '[9, 8] [6, 5]'], 2, 'The condition refers to the value, not to the position, so the insert does not matter.'],
+  ['o', `String cursor = Base64.getUrlEncoder().withoutPadding().encodeToString("4:7".getBytes());
+System.out.println(cursor + " " + new String(Base64.getUrlDecoder().decode(cursor)));
+try { Base64.getUrlDecoder().decode("no cursor!"); } catch (IllegalArgumentException e) { System.out.println("400"); }`, ['NDo3 4:7\n400', 'NDo3= 4:7\n400', '4:7 NDo3\n400', 'NDo3 4:7'], 0, 'Base64 is only encoding; invalid characters lead to an IllegalArgumentException.'],
+  ['o', `int size = 3;
+var db = List.of(1, 2, 3, 4, 5, 6, 7);
+for (int from = 0; ; from += size) {
+  var rows = db.stream().skip(from).limit(size + 1).toList();
+  boolean more = rows.size() > size;
+  System.out.print((more ? rows.subList(0, size) : rows) + (more ? " > " : " end"));
+  if (!more) break;
+}`, ['[1, 2, 3, 4] > [5, 6, 7] end', '[1, 2, 3] > [5, 6, 7] end', '[1, 2, 3] > [4, 5, 6] > [7] end', '[1, 2, 3] > [4, 5, 6] > [7] > [] end'], 2, 'The fourth row only answers the question whether there is more.'],
+  ['o', `record P(int price, int id) { }
+
+public class Main {
+  public static void main(String[] args) {
+    var rows = java.util.List.of(new P(5, 1), new P(5, 2), new P(5, 3), new P(8, 4));
+    var last = rows.get(1);
+    System.out.println(rows.stream().filter(p -> p.price() > last.price()).count() + " "
+        + rows.stream().filter(p -> p.price() >= last.price()).count() + " "
+        + rows.stream().filter(p -> p.price() > last.price() || p.price() == last.price() && p.id() > last.id()).count());
+  }
+}`, ['2 4 2', '1 4 2', '1 2 2', '1 4 1'], 1, 'Only the condition with the id gives exactly the two remaining rows: #3 and #4.'],
+  ['o', `import org.springframework.data.domain.*;
+
+public class Main {
+  public static void main(String[] args) {
+    for (int[] a : new int[][] {{0, 0}, {-1, 5}})
+      try { System.out.println(PageRequest.of(a[0], a[1])); }
+      catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+  }
+}`, ['Page index must not be less than zero\nPage size must not be less than one', 'Page request [number: 0, size 0, sort: UNSORTED]\nPage index must not be less than zero', 'null\nnull', 'Page size must not be less than one\nPage index must not be less than zero'], 3, 'PageRequest itself is strict; only the web resolver corrects silently.', { lib: 'Spring Data Commons 4.2' }],
+  ['o', `int total = 0, pageSize = 10;
+for (int page = 0; page < 10; page++) total += page * pageSize + pageSize;   // rows read with OFFSET
+System.out.println(total + " " + 10 * pageSize);`, ['100 100', '450 100', '550 100', '1000 100'], 2, '10 + 20 + … + 100 = 550 rows read for 100 delivered: quadratic growth.'],
+  ['o', `import java.util.*;
+import org.springframework.data.domain.*;
+
+public class Main {
+  public static void main(String[] args) {
+    Pageable p = PageRequest.of(0, 2);
+    Slice<String> s = new SliceImpl<>(List.of("a", "b"), p, true);
+    System.out.println(s.hasNext() + " " + s.nextPageable().getPageNumber() + " " + s.map(String::toUpperCase).getContent()
+        + " " + new SliceImpl<>(List.of("c"), p, false).nextPageable().isPaged());
+  }
+}`, ['true 1 [A, B] false', 'true 0 [A, B] true', 'false 1 [a, b] false', 'true 1 [A, B] true'], 0, 'After the last slice, nextPageable() is Pageable.unpaged().', { lib: 'Spring Data Commons 4.2' }],
+  ['t', 'Compare offset and keyset pagination.', 'With OFFSET the client names a position by number: skip 40, give me 20. That is simple, allows jumping to any page and works with every sort order. But the database has to read and discard everything before the position, so the cost grows with the depth, and inserts or deletes between two requests shift the list: rows appear twice or are missed.\nKeyset names the position by value: give me 20 rows after (created, id) = (…). With an index on these columns the database goes straight there, the cost is the same on every page, and inserts do not disturb. In exchange there is no jump to page 17, backwards needs the reversed query, and each sort order needs an index. I take OFFSET for small tables with page numbers and keyset for feeds, exports and public APIs.'],
+  ['t', 'What is the difference between `Page`, `Slice` and `List` as a return type of a repository method?', 'All three receive a Pageable and limit the rows. A List only contains the rows; the caller does not learn whether there is more. A Slice asks for one row more than requested and so knows hasNext, without a second query. A Page additionally sends a count query with the same conditions, so it knows the number of elements and pages.\nThe count is the decisive point. On a table with millions of rows and a filter, counting all matches can take a hundred times longer than fetching twenty of them. If the interface shows “load more”, Slice is right. If page numbers are required, Page, and for complicated queries an own, simplified countQuery in @Query. Spring Data saves the count if it can calculate the total: on an incomplete page.'],
+  ['t', 'How do you protect a list endpoint against misuse?', 'First by limits: a default size, a maximum size that I set far below the 2000 of Spring Data, and possibly a maximum depth for OFFSET. Too large values are either cut or answered with 400; I prefer 400 for public APIs because silent cutting makes clients believe they have everything.\nSecond by an allow-list for sort fields and filters. Without it, clients can sort by unindexed columns, join further tables through nested properties, or draw conclusions about secret fields from the order. Third, the response only contains DTOs. Fourth, cursors are input: decode with error handling, bind as parameters, and take tenant and user from the login, never from the cursor. In addition come rate limiting and a timeout for the query.'],
+  ['t', 'Why does the sort order have to be unique, and how do you ensure it?', 'SQL guarantees an order only with regard to the columns in ORDER BY. If several rows are equal there, their mutual order is open and may differ between two executions, for example because of another plan or parallel workers. With pagination each page is its own execution. A row can then be at the end of page 1 in one and at the start of page 2 in the other, so it appears twice, and another one never appears.\nThe remedy is a unique last key, normally the primary key: ORDER BY price DESC, id. In the controller I add it to the Sort from the request if it is missing. For keyset this is not optional, because the cursor has to describe exactly one row. The index should contain the same columns in the same order.'],
+  ['t', 'Explain how a cursor is built and what has to be observed.', 'The cursor contains the values of the sort columns of the last delivered row, for example created and id, perhaps also the direction and a hash of the filters. It is serialised and encoded in Base64url so that it fits into a URL. The client treats it as opaque: it sends back exactly what it received in the field next. This gives the server the freedom to change the format.\nBase64 is neither encryption nor a signature. So the server checks the content, answers a broken cursor with 400, and binds values as query parameters. Nothing relevant to security may be taken from it, such as the tenant. If manipulation is to be recognised, an HMAC is added. Sort columns must be NOT NULL, and a cursor loses its validity if the sorting changes; I write both in the documentation.'],
+  ['t', 'What is wrong with returning `PageImpl` as JSON, and what do you do instead?', 'PageImpl is an implementation class. Jackson serialises all its getters, so that the JSON contains content but also pageable, sort, first, last, empty and others, partly duplicated. Nobody has designed this form, and it may change with a version of Spring Data; the library logs a warning itself. Clients nevertheless rely on it as soon as it exists.\nInstead I return PagedModel, available since Spring Data 3.3, with content and a small page object, or I switch it on globally with pageSerializationMode = VIA_DTO. Alternatively an own record, for example items and next for cursors. Before that, page.map converts the entities into DTOs, so that no lazy collections and no internal columns get into the response.'],
+  ['t', 'What problem occurs with a limit and a fetch join on a collection in Hibernate?', 'A join with a collection multiplies the rows: an order with five items gives five rows. A LIMIT in SQL counts these rows and would cut an order in the middle. Hibernate therefore leaves out the limit, loads all matching orders with all items and applies the limit in memory. Only a warning in the log points to it. With test data everything is fine, in production the heap fills up.\nSolutions: two queries, first the ids of the page with ORDER BY and LIMIT, then the orders with JOIN FETCH for these ids, sorted again. Or the orders with a limit and the items by batch fetching, which turns N additional queries into one. Or a projection for the list view. I set hibernate.query.fail_on_pagination_over_collection_fetch to true so that the case is noticed in the test.'],
+  ['t', 'How would you export ten million rows over an API?', 'Not with OFFSET: page after page would read 1 + 2 + 3 … pages, and changes during the export would lead to duplicates and gaps. With keyset by the primary key each block costs the same: WHERE id > ? ORDER BY id LIMIT 5000. The client can continue after an interruption with the last cursor. Rows that are added later are at the end; for a fixed state I additionally limit by the highest id or a timestamp at the start.\nOn the server side I stream instead of collecting, with a StreamingResponseBody and a fetch size, and use projections instead of entities so that the persistence context does not grow. For really large exports an asynchronous job is better: POST /exports returns 202 and a status URL, the file ends up in object storage, and the client downloads it by a signed link.'],
+  ['t', 'A total number is desired, but the count query is slow. What are your options?', 'First I ask whether the number is needed at all. “There is more” from a Slice is often sufficient. Then: does it have to be exact? PostgreSQL delivers an estimate from the statistics (reltuples or the row estimate of EXPLAIN), and many search pages show “about 12 000” or “1000+”. For the latter one counts at most 1001 rows in a subquery with a limit, which keeps the cost bounded.\nIf it has to be exact, the count query can be simplified: leave out joins that do not change the number, in Spring Data with countQuery in @Query. An index-only scan on a suitable index helps. The result can be cached for some seconds per filter, or a counter is maintained in a table. Finally the count can be moved to its own endpoint, so that the list is displayed immediately.'],
+  ['t', 'How do you test pagination?', 'I test properties rather than single pages. Walk through all pages and compare: every row exactly once, in the right order, no gap. The test data contain many equal sort values, since the bug of the missing tie-breaker only shows there. Then edge cases: an empty table, exactly one full page, one row more, the last page, a page beyond the end.\nSecond, changes between two requests: insert a row at the top and delete one, and then check that keyset neither repeats nor loses anything. Third, the input: size 0, negative, huge, an unknown sort field, a broken cursor; expected are limits or 400, never 500. Finally I count the SQL statements in a test with a real database through Testcontainers, so that an additional count or an N+1 is noticed.'],
+  ['c', 'Slice from any source', 'Write `record Slice<T>(List<T> items, boolean hasNext)` and class `Pager` with `static <T> Slice<T> slice(IntFunction<List<T>> firstRows, int page, int size)`. `firstRows.apply(n)` gives the first n rows of the query (fewer if there are not so many). Ask **only once** and for no more rows than needed. `size` is cut to 1 … 50, a negative `page` becomes 0.', `import java.util.*;
+import java.util.function.*;
+record Slice<T>(List<T> items, boolean hasNext) { }
+class Pager {
+  static <T> Slice<T> slice(IntFunction<List<T>> firstRows, int page, int size) {
+    return new Slice<>(firstRows.apply(size), true);
+  }
+}`, `List<Integer> asked = new ArrayList<>();
+IntFunction<List<Integer>> db = n -> { asked.add(n); return IntStream.rangeClosed(1, Math.min(n, 120)).boxed().toList(); };
+checkEq("Slice[items=[1, 2, 3], hasNext=true]", Pager.slice(db, 0, 3).toString(), "first page");
+checkEq("[4]", asked.toString(), "one row more, one query");
+checkEq("Slice[items=[7, 8, 9], hasNext=true]", Pager.slice(db, 2, 3).toString(), "third page");
+checkEq("Slice[items=[119, 120], hasNext=false]", Pager.slice(db, 59, 2).toString(), "exactly full last page");
+checkEq("Slice[items=[], hasNext=false]", Pager.slice(db, 500, 10).toString(), "beyond the end");
+checkEq(50, Pager.slice(db, 0, 100000).items().size(), "maximum");
+checkEq("[1]", Pager.slice(db, -3, 0).items().toString(), "negative page, size 0");`, `import java.util.*;
+import java.util.function.*;
+record Slice<T>(List<T> items, boolean hasNext) { }
+class Pager {
+  static <T> Slice<T> slice(IntFunction<List<T>> firstRows, int page, int size) {
+    int s = Math.clamp(size, 1, 50), from = Math.max(page, 0) * s;
+    List<T> rows = firstRows.apply(from + s + 1);
+    if (rows.size() <= from) return new Slice<>(List.of(), false);
+    boolean more = rows.size() > from + s;
+    return new Slice<>(List.copyOf(rows.subList(from, more ? from + s : rows.size())), more);
+  }
+}`],
+  ['c', 'Keyset with equal values', 'Given `record Item(int price, long id)`. Write class `Catalog` with `Catalog(List<Item> items)` and `Result page(String cursor, int limit)`, `record Result(List<Long> ids, String next)`. Order: price **descending**, for equal prices id **ascending**. `cursor` null = start; `next` null = no more rows. Cursor format: Base64url without padding of `price:id`. A broken cursor: `IllegalArgumentException("bad cursor")`.', `import java.util.*;
+record Item(int price, long id) { }
+record Result(List<Long> ids, String next) { }
+class Catalog {
+  private final List<Item> items;
+  Catalog(List<Item> items) { this.items = items.stream().sorted(Comparator.comparingInt(Item::price).reversed()).toList(); }
+  Result page(String cursor, int limit) {
+    int max = cursor == null ? Integer.MAX_VALUE : Integer.parseInt(cursor);
+    var rows = items.stream().filter(i -> i.price() < max).limit(limit).toList();
+    return new Result(rows.stream().map(Item::id).toList(), rows.isEmpty() ? null : "" + rows.getLast().price());
+  }
+}`, `Catalog c = new Catalog(List.of(new Item(5, 3), new Item(9, 7), new Item(5, 1), new Item(5, 2), new Item(5, 4), new Item(1, 9)));
+Result a = c.page(null, 2);
+checkEq("[7, 1]", a.ids().toString(), "price descending, id ascending");
+checkEq("5:1", new String(Base64.getUrlDecoder().decode(a.next())), "cursor of the last row");
+check(!a.next().contains("="), "without padding");
+Result b = c.page(a.next(), 2);
+checkEq("[2, 3]", b.ids().toString(), "goes on within the same price");
+Result d = c.page(b.next(), 2);
+checkEq("[4, 9]", d.ids().toString(), "last rows");
+checkEq(null, d.next(), "exactly full, but nothing follows");
+checkEq("[]", c.page(Base64.getUrlEncoder().withoutPadding().encodeToString("0:0".getBytes()), 5).ids().toString(), "behind the end");
+for (String bad : List.of("%%%", "YWJj", "")) {
+  String msg = "";
+  try { c.page(bad, 2); } catch (IllegalArgumentException e) { msg = e.getMessage(); }
+  checkEq("bad cursor", msg, "broken: " + bad);
+}`, `import java.util.*;
+record Item(int price, long id) { }
+record Result(List<Long> ids, String next) { }
+class Catalog {
+  private static final Comparator<Item> ORDER = Comparator.comparingInt(Item::price).reversed().thenComparingLong(Item::id);
+  private final TreeSet<Item> index = new TreeSet<>(ORDER);
+  Catalog(List<Item> items) { index.addAll(items); }
+
+  Result page(String cursor, int limit) {
+    var rest = cursor == null ? index : index.tailSet(decode(cursor), false);
+    var rows = rest.stream().limit(limit + 1L).toList();
+    boolean more = rows.size() > limit;
+    if (more) rows = rows.subList(0, limit);
+    return new Result(rows.stream().map(Item::id).toList(), more ? encode(rows.getLast()) : null);
+  }
+  private static String encode(Item i) {
+    return Base64.getUrlEncoder().withoutPadding().encodeToString((i.price() + ":" + i.id()).getBytes());
+  }
+  private static Item decode(String cursor) {
+    try {
+      String[] p = new String(Base64.getUrlDecoder().decode(cursor)).split(":");
+      return new Item(Integer.parseInt(p[0]), Long.parseLong(p[1]));
+    } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+      throw new IllegalArgumentException("bad cursor", e);
+    }
+  }
+}`],
+  ['c', 'Safe sort parameters', 'Write class `SortParser` with `SortParser(Map<String, String> columns)` (API name → column) and `String orderBy(List<String> params)`. Each parameter: `name`, `name,asc` or `name,desc` (direction in any case). Result such as `ORDER BY p.cents DESC, p.id`; ascending without a suffix. If the column of the API name `id` is not included, it is appended at the end. A repeated field counts once (the first wins). Unknown field or direction: `IllegalArgumentException("cannot sort by " + parameter)`.', `import java.util.*;
+class SortParser {
+  SortParser(Map<String, String> columns) { }
+  String orderBy(List<String> params) { return "ORDER BY " + String.join(", ", params).replace(',', ' '); }
+}`, `SortParser p = new SortParser(Map.of("id", "p.id", "price", "p.cents", "name", "p.name"));
+checkEq("ORDER BY p.id", p.orderBy(List.of()), "default");
+checkEq("ORDER BY p.cents DESC, p.id", p.orderBy(List.of("price,desc")), "tie-breaker is added");
+checkEq("ORDER BY p.name, p.cents DESC, p.id", p.orderBy(List.of("name", "price,DESC")), "several");
+checkEq("ORDER BY p.id DESC", p.orderBy(List.of("id,desc")), "id is already there");
+checkEq("ORDER BY p.cents, p.id", p.orderBy(List.of("price,asc", "price,desc")), "the first one wins");
+for (String bad : List.of("password", "price,down", "price;DROP TABLE x", "p.cents", "", "price,desc,x")) {
+  String msg = "";
+  try { p.orderBy(List.of(bad)); } catch (IllegalArgumentException e) { msg = e.getMessage(); }
+  checkEq("cannot sort by " + bad, msg, "refused");
+}`, `import java.util.*;
+class SortParser {
+  private final Map<String, String> columns;
+  SortParser(Map<String, String> columns) { this.columns = Map.copyOf(columns); }
+
+  String orderBy(List<String> params) {
+    var keys = new LinkedHashMap<String, String>();            // API name -> direction
+    for (String param : params) {
+      String[] s = param.split(",", -1);
+      String dir = s.length == 1 ? "asc" : s[1].toLowerCase(Locale.ROOT);
+      if (s.length > 2 || !columns.containsKey(s[0]) || !dir.equals("asc") && !dir.equals("desc"))
+        throw new IllegalArgumentException("cannot sort by " + param);
+      keys.putIfAbsent(s[0], dir);
+    }
+    keys.putIfAbsent("id", "asc");
+    var out = new StringJoiner(", ", "ORDER BY ", "");
+    keys.forEach((name, dir) -> out.add(columns.get(name) + (dir.equals("desc") ? " DESC" : "")));
+    return out.toString();
+  }
+}`],
+],
+'api-versioning': [
+  ['m', 'Since which version do Spring’s mapping annotations have the attribute `version`?', ['Spring Framework 5', 'Spring Framework 6', 'Spring Framework 7', 'Only Spring Cloud has it'], 2, 'Spring Framework 7 and Spring Boot 4 brought API versioning.'],
+  ['m', 'What does `version = "1.2+"` mean?', ['From 1.2 on, until a method with a higher version exists', 'Exactly 1.2', 'Everything up to 1.2', '1.2 or no version'], 0, 'It is called a baseline version.'],
+  ['m', 'What does a method without `version` serve?', ['Only requests without a version', 'All versions', 'Only the newest', 'Nothing as soon as versioning is active'], 1, 'Most endpoints never change and need no version.'],
+  ['m', 'Which change breaks existing clients?', ['A new endpoint', 'A new optional query parameter', 'An additional response field', 'A response field that may now be null'], 3, 'Programs that rely on the value fail.'],
+  ['m', 'Methods exist for 1.0 and 1.1+, published are 1.0 and 1.1. What does 1.5 get?', ['The method 1.1+', '404', '400', 'The method 1.0'], 2, 'A version nobody has published is refused, although the baseline would match.'],
+  ['m', 'How does the client learn in a standard way that a version ends on a certain date?', ['Header Sunset', 'Status 299', 'Header Expires', 'Field "old" in the JSON'], 0, 'RFC 8594; Deprecation (RFC 9745) says since when it is outdated.'],
+  ['m', 'Which property switches on the version in a header in Boot 4?', ['server.api.version=header', 'spring.mvc.apiversion.use.header=API-Version', 'spring.web.version=API-Version', 'spring.mvc.versioning=true'], 1, 'In addition there are .default, .supported and .required.'],
+  ['m', 'Which response header is necessary if the version is in a request header and responses are cached?', ['ETag', 'Age', 'Pragma', 'Vary: API-Version'], 3, 'Otherwise the cache delivers the form for version 1 to clients of version 2.'],
+  ['m', 'How does `SemanticApiVersionParser` read the text `1`?', ['As an error', 'As 0.0.1', 'As 1.0.0', 'As “the newest 1.x”'], 2, 'Missing parts count as 0.'],
+  ['m', 'What happens by default if the version is missing and no default is set?', ['400', 'The newest version answers', '404', 'The oldest version answers'], 0, 'MissingApiVersionException; with setVersionRequired(false) the newest method would answer.'],
+  ['m', 'What speaks for the version in the path?', ['It is the only one allowed by REST', 'It is visible and easy to try and to route', 'The URLs of resources remain the same', 'It needs no documentation'], 1, 'The price is that the URL of the same resource changes.'],
+  ['m', 'What is a sensible structure inside the application?', ['One database per version', 'A copy of the project per version', 'if (version == 1) in the service', 'One service, a DTO and a mapper per version'], 3, 'Versions concern the outer form.'],
+  ['m', 'How does a `RestClient` send a version with a single call?', ['.apiVersion("1.2")', '.version(1.2)', '.accept("1.2")', '.tag("1.2")'], 0, 'An ApiVersionInserter in the builder says where it goes.'],
+  ['m', 'Why is “no version = newest version” dangerous?', ['It is slower', 'It violates RFC 9110', 'Each release silently changes the form for old clients', 'Caches do not work'], 2, 'The client has done nothing and nevertheless breaks.'],
+  ['m', 'You want to switch off 1.0. What do you do first?', ['Delete the code', 'Measure who still uses it and announce the end', 'Return 500', 'Rename 1.0 to 1.1'], 1, 'Headers, metrics by client, then contact the remaining ones.'],
+  ['m', 'Two methods have the same path and both `version = "1.0"`. What happens?', ['The first one wins', 'Status 400', 'Both run', 'The start fails because of an ambiguous mapping'], 3, 'The version is part of the mapping condition; equal conditions are duplicates.'],
+  ['m', 'With which setting does `/api/v2/orders` work?', ['usePathSegment(0)', 'usePathSegment(1)', 'useQueryParam("v")', 'useRequestHeader("v2")'], 1, 'Segments count from 0: api is 0, v2 is 1.'],
+  ['m', 'What is a “brownout” before a switch-off?', ['A short planned outage of the old version that wakes the last clients', 'A slow database', 'A power failure', 'A redirect to the new version'], 0, 'Better ten minutes today than a permanent failure without warning.'],
+  ['m', 'How did people usually distinguish versions before Spring 7 without additional code?', ['With @Version', 'With @Profile', 'With path prefixes or `headers = "API-Version=1"` in the mapping', 'With a servlet per version'], 2, 'headers and params are conditions too, but know no baseline.'],
+  ['m', 'Which version comparison is right?', ['1.10 < 1.9', '1.10 = 1.1', '2.0 < 1.10', '1.10 > 1.9'], 3, 'Parts are compared as numbers.'],
+  ['o', `System.out.println("1.10".compareTo("1.9") > 0);
+System.out.println(Integer.compare(10, 9) > 0);`, ['true\ntrue', 'false\ntrue', 'true\nfalse', 'false\nfalse'], 1, 'As texts, "1" comes before "9"; as numbers 10 is larger.'],
+  ['o', `import org.springframework.web.accept.SemanticApiVersionParser;
+
+public class Main {
+  public static void main(String[] args) {
+    var p = new SemanticApiVersionParser();
+    System.out.println(p.parseVersion("2") + " " + p.parseVersion("v1.3"));
+    System.out.println(p.parseVersion("1.2").equals(p.parseVersion("1.2.0")));
+  }
+}`, ['2 1.3\nfalse', '2.0.0 v1.3.0\ntrue', '2.0.0 1.3.0\nfalse', '2.0.0 1.3.0\ntrue'], 3, 'Always three numbers; a leading v is ignored.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['o', `var handlers = new TreeMap<>(Map.of(10, "a", 20, "b", 30, "c"));
+System.out.println(handlers.floorEntry(25).getValue() + handlers.floorEntry(30).getValue() + handlers.floorEntry(5));`, ['bcnull', 'ccnull', 'bca', 'bbnull'], 0, 'floorEntry gives the highest key that is not larger: exactly the baseline rule.'],
+  ['o', `import java.util.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+@RestController
+class C {
+  @GetMapping(path = "/p", headers = "V=1") String one() { return "one"; }
+  @GetMapping(path = "/p", headers = "V=2") String two() { return "two"; }
+  @GetMapping("/p") String none() { return "none"; }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var mvc = MockMvcBuilders.standaloneSetup(new C()).build();
+    for (String v : List.of("1", "2", "3"))
+      System.out.print(mvc.perform(get("/p").header("V", v)).andReturn().getResponse().getContentAsString() + " ");
+  }
+}`, ['one two two ', 'none none none ', 'one two none ', 'one two  '], 2, 'The way before Spring 7: a more precise condition wins, unknown values fall to the general method.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `record V1(String name) { }
+record V2(String firstName, String lastName) {
+  V1 old() { return new V1(firstName + " " + lastName); }
+}
+
+public class Main {
+  public static void main(String[] args) {
+    var c = new V2("Asha", "Rao");
+    System.out.println(c + " " + c.old());
+  }
+}`, ['V2[Asha, Rao] V1[Asha Rao]', 'V2[firstName=Asha, lastName=Rao] V1[name=Asha Rao]', 'V2[firstName=Asha, lastName=Rao] V2[name=Asha Rao]', 'V1[name=Asha Rao] V1[name=Asha Rao]'], 1, 'One model, two forms: the mapper lies at the edge.'],
+  ['o', `import java.util.*;
+import org.springframework.web.client.*;
+import org.springframework.test.web.client.MockRestServiceServer;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+public class Main {
+  public static void main(String[] args) {
+    var b = RestClient.builder().baseUrl("http://x").defaultApiVersion("1.0")
+        .apiVersionInserter(ApiVersionInserter.useQueryParam("v"));
+    var server = MockRestServiceServer.bindTo(b).build();
+    for (int i = 0; i < 2; i++)
+      server.expect(r -> System.out.print(r.getURI() + " ")).andRespond(withSuccess());
+    var c = b.build();
+    c.get().uri("/a").retrieve().toBodilessEntity();
+    c.get().uri("/a").apiVersion("1.2").retrieve().toBodilessEntity();
+  }
+}`, ['http://x/a http://x/a?v=1.2 ', 'http://x/v1.0/a http://x/v1.2/a ', 'http://x/a?v=1.0 http://x/a?v=1.0&v=1.2 ', 'http://x/a?v=1.0 http://x/a?v=1.2 '], 3, 'The default applies if the call names no version of its own.', { lib: 'Spring MVC 7.1 (spring-web, spring-test)' }],
+  ['o', `var published = new TreeSet<>(List.of("1.0", "1.1", "1.2"));
+String requested = "1.3";
+System.out.println(published.contains(requested) ? "ok" : "400, newest is " + published.last());`, ['400, newest is 1.2', 'ok', '400, newest is 1.0', '400, newest is 1.3'], 0, 'Only published versions are accepted.'],
+  ['o', `import java.time.*;
+
+public class Main {
+  public static void main(String[] args) {
+    var deprecated = ZonedDateTime.of(2026, 9, 1, 0, 0, 0, 0, ZoneOffset.UTC);
+    System.out.println("@" + deprecated.toEpochSecond());
+    System.out.println(java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME.format(deprecated.plusMonths(6)));
+  }
+}`, ['@1788220800\n2027-03-01T00:00Z', '@1788220800000\nMon, 1 Mar 2027 00:00:00 GMT', '@1788220800\nMon, 1 Mar 2027 00:00:00 GMT', '1788220800\nMon, 1 Mar 2027'], 2, 'Deprecation uses Unix seconds with an @, Sunset the HTTP date format.'],
+  ['o', `String path = "/api/v2/orders/7";
+String[] segments = path.substring(1).split("/");
+System.out.println(segments[0] + " " + segments[1] + " " + segments.length);`, ['/api v2 4', 'api v2 4', 'api v2 3', ' api 5'], 1, 'Without the leading slash, api is segment 0 and the version is segment 1.'],
+  ['o', `var old = Set.of("id", "name");
+var now = Set.of("id", "firstName", "lastName", "name");
+var removed = new TreeSet<>(old); removed.removeAll(now);
+var added = new TreeSet<>(now); added.removeAll(old);
+System.out.println(removed.isEmpty() ? "compatible +" + added : "breaking -" + removed);`, ['breaking -[name]', 'compatible +[]', 'breaking -[firstName, lastName]', 'compatible +[firstName, lastName]'], 3, 'Nothing was removed, two fields were added.'],
+  ['o', `sealed interface Answer permits Ok, Bad { }
+record Ok(String body, boolean old) implements Answer { }
+record Bad(String why) implements Answer { }
+
+public class Main {
+  static Answer answer(int v) { return v == 1 ? new Ok("x", true) : v == 2 ? new Ok("y", false) : new Bad("v" + v); }
+  public static void main(String[] args) {
+    for (int v = 1; v <= 3; v++)
+      System.out.print(switch (answer(v)) {
+        case Ok(String b, boolean old) when old -> b + "+Sunset ";
+        case Ok(String b, boolean old) -> b + " ";
+        case Bad(String why) -> "400:" + why;
+      });
+  }
+}`, ['x+Sunset y 400:v3', 'x y 400:v3', 'x+Sunset y+Sunset 400:v3', 'x+Sunset y v3'], 0, 'Only the old version carries the header, the unknown one is refused.'],
+  ['o', `import org.springframework.web.accept.*;
+
+public class Main {
+  public static void main(String[] args) {
+    var e = new NotAcceptableApiVersionException("1.3");
+    System.out.println(e.getStatusCode().value() + " " + (e instanceof InvalidApiVersionException));
+    System.out.println(new MissingApiVersionException().getStatusCode().value());
+  }
+}`, ['406 true\n400', '404 false\n404', '400 true\n400', '400 false\n428'], 2, 'Both are 400, despite the name of the first class.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['t', 'How do you decide whether a change needs a new API version?', 'I ask whether an existing client that has not been changed continues to work. New endpoints, new optional parameters and new response fields are compatible, provided clients ignore unknown fields. Removing or renaming a field, another type, a new required field, stricter validation, null where there was always a value, or another meaning of an existing value are breaking. Enum values are a borderline case: a new value breaks clients with an exhaustive switch.\nBefore publishing a version I look for a compatible way: deliver the new field in addition to the old one, mark the old one as deprecated, remove it only when nobody uses it any more. A version costs code, tests and support for years. An OpenAPI diff in the pipeline detects breaking changes automatically, so that the decision is made deliberately and not by accident.'],
+  ['t', 'Compare path, header, query parameter and media type as the place for a version.', 'The path, for example /v2/orders, is visible in logs and documentation, can be opened in a browser and distributed by a gateway. Strictly speaking it gives the same resource two URLs, and stored links point to the old version. The header, for example API-Version, leaves URLs unchanged and allows versioning single operations finely; but it is invisible in a link, and shared caches need Vary.\nThe query parameter is simple but easily lost and mixes with the real parameters. The media type with a version parameter corresponds best to content negotiation in HTTP, yet many developers and tools have difficulty with it. For public APIs I choose the path, for internal ones the header. Consistency is more important: one place for the whole API, defined before the first release.'],
+  ['t', 'Explain how API versioning works in Spring Framework 7.', 'An ApiVersionStrategy consists of resolvers, which take the version from a header, query parameter, path segment or media type parameter, a parser, by default semantic with major, minor and patch, a default version and the set of supported versions. It is configured in WebMvcConfigurer.configureApiVersioning or with spring.mvc.apiversion properties in Boot.\nThe mapping annotations have the attribute version. A fixed version matches exactly, 1.1+ is a baseline and matches 1.1 and later, as long as no higher method matches. Methods without a version serve everything. HandlerMapping selects the highest suitable version. If the version is missing without a default, or is invalid or not supported, there is a 400. An ApiVersionDeprecationHandler can add Deprecation, Sunset and Link headers. On the client side RestClient and WebClient have an ApiVersionInserter.'],
+  ['t', 'What should happen if a client sends no version?', 'There are three options. First, an error 400: strict and clear, good for new APIs, because then every client is explicit from the beginning. Second, a fixed default, and that should be the oldest supported version: existing clients from the time before versioning go on working. Third, the newest version: this is convenient in the browser but fatal for programs, since each release silently changes their format.\nIn Spring the first is the behaviour without a default, the second setDefaultVersion, and the third arises with setVersionRequired(false) and no default. If versioning is introduced later into an existing API, I set the default to the current state, measure how many requests come without a version, and write to these clients. Their number must not be increased by new clients, which is why the documentation always shows the version.'],
+  ['t', 'Describe the life cycle of an API version up to its removal.', 'Published: the version is documented, has contract tests and an entry in the changelog. Deprecated: a successor exists; responses carry Deprecation with the date, Sunset with the date of the end, and a Link to the migration guide; the OpenAPI document marks operations as deprecated. The period depends on the clients: internally weeks, for public APIs and mobile apps a year or more.\nDuring this time I measure the use per client, for example with a Micrometer counter tagged with version and client id, and contact those who remain. Shortly before the end, brownouts help: announced short periods in which the old version answers with an error. Then it is removed: code, tests, DTOs, and the version is no longer supported, so there is a 400 or a 410. I aim never to have more than two versions active.'],
+  ['t', 'How do you structure the code when two versions are to be supported at the same time?', 'The versions are a matter of the edge. The domain model and the services exist once and know the newest form. For each version there are request and response records with a mapper, for example CustomerV1.of(customer), which joins first and last name. The controller has one method per version for those operations that really differ, all others carry no version.\nWhat I avoid: copies of whole controllers or services, since every correction then has to be made several times, and if (version == 1) deep in the business logic. When writing, the old input must be translated into the new model; if information is missing, a documented default is needed or the old version becomes read-only. For each version there is a set of contract tests that is deleted together with the version.'],
+  ['t', 'Why does an unknown version lead to 400 and not to the next lower one?', 'If the server answered a request for 1.3 with the behaviour of 1.1 because 1.3 does not exist yet, the client would rely on something nobody has promised. When 1.3 really appears, its answer changes without any change to the client. This is a hidden breaking change, and it hits the careful ones, who specify a version.\nWith a 400 the mistake is noticed on the first call, during development. The error message should name the supported versions, best as ProblemDetail. The situation is different for 1.2 if 1.2 is published but this operation did not change in it: then 1.1+ answers, because the baseline says precisely that the form is still valid. For that reason versions without an annotation of their own have to be registered with addSupportedVersions.'],
+  ['t', 'How does versioning of REST APIs differ from versioning of messages in Kafka?', 'With REST the client names its version, and the server can serve several at the same time and later remove the old one, since each request is answered immediately. A message in a topic is written once and read by many, possibly months later when replaying. The sender does not know the readers and cannot negotiate.\nThat is why events are developed by schema evolution: only compatible changes, a schema registry checks backward and forward compatibility, new fields have defaults. For a truly breaking change there is a new event type or a new topic, filled in parallel until all consumers have changed over. For REST, too, compatibility is the better first choice; versions are only less painful there, because the old form disappears at some point, while old messages remain.'],
+  ['t', 'Versioning was introduced with the version in a header. Suddenly clients get the wrong format. What do you suspect?', 'A shared cache: CDN, reverse proxy or browser cache. The cache key is the URL. If version 1 and version 2 are delivered under the same URL and the response lacks Vary: API-Version, the cache gives the first stored form to everyone. The symptom is typical: it occurs only sometimes, disappears after the expiry, and cannot be reproduced when calling the server directly.\nThe correction: set Vary for all versioned responses, for example in a filter or an interceptor, and empty the cache. Some CDNs ignore Vary or only support certain headers; there the header must be included in the cache key in the configuration. The second suspicion would be a gateway that removes unknown headers, so that everyone ends up with the default version. Both cases show that a version in the path is more robust against intermediaries.'],
+  ['t', 'How do you test versioned endpoints?', 'For each published version there is a contract test with fixed expectations: exactly these fields, these types. The test for 1.0 remains unchanged when 1.1 is built; if it has to be adapted, I have broken something. With MockMvc the version is set per request, by header or with apiVersion and an inserter.\nIn addition come the rules of the selection: 1.2 goes to the baseline 1.1+, an unpublished version gives 400, no version gives the default, and the deprecated version has the headers Deprecation and Sunset. An OpenAPI document per version and a diff tool in the pipeline detect unintended changes. Finally a test that goes through the real gateway or at least checks Vary, since errors with caching do not show in MockMvc.'],
+  ['c', 'Choose the handler', 'Write class `VersionRouter` with `void add(String version, String handler)` (`"1.2"` exact, `"1.2+"` baseline), `void publish(String version)` and `String route(String version)`. Versions from `add` are published automatically. Unknown: `"400"`; no suitable handler: `"404"`. Otherwise the handler with the highest matching version. `1` = `1.0`; 1.10 > 1.9; a leading `v` is allowed. Broken versions: `"400"`.', `import java.util.*;
+class VersionRouter {
+  private final TreeMap<String, String> handlers = new TreeMap<>();
+  void add(String version, String handler) { handlers.put(version.replace("+", ""), handler); }
+  void publish(String version) { }
+  String route(String version) { var e = handlers.floorEntry(version); return e == null ? "404" : e.getValue(); }
+}`, `VersionRouter r = new VersionRouter();
+r.add("1.0", "a"); r.add("1.2+", "b"); r.add("1.9", "fix"); r.add("2+", "c");
+r.publish("1.5"); r.publish("1.10"); r.publish("0.9"); r.publish("2.3");
+checkEq("a", r.route("1"), "1 = 1.0");
+checkEq("b", r.route("v1.2"), "with v");
+checkEq("b", r.route("1.5"), "baseline");
+checkEq("fix", r.route("1.9"), "exact");
+checkEq("b", r.route("1.10"), "1.9 is not a baseline, so 1.2+");
+checkEq("c", r.route("2.3"), "next baseline");
+checkEq("404", r.route("0.9"), "published, but nothing there");
+checkEq("400", r.route("1.1"), "never published");
+checkEq("400", r.route("3"), "unknown");
+checkEq("400", r.route("abc"), "broken");
+checkEq("400", r.route(""), "empty");`, `import java.util.*;
+class VersionRouter {
+  private record V(int major, int minor) implements Comparable<V> {
+    static V of(String s) {
+      String[] p = (s.startsWith("v") ? s.substring(1) : s).split("\\\\.");
+      return new V(Integer.parseInt(p[0]), p.length > 1 ? Integer.parseInt(p[1]) : 0);
+    }
+    public int compareTo(V o) { return major != o.major ? Integer.compare(major, o.major) : Integer.compare(minor, o.minor); }
+  }
+  private record Route(boolean baseline, String handler) { }
+  private final TreeMap<V, Route> routes = new TreeMap<>();
+  private final Set<V> published = new HashSet<>();
+
+  void add(String version, String handler) {
+    boolean baseline = version.endsWith("+");
+    V v = V.of(baseline ? version.substring(0, version.length() - 1) : version);
+    routes.put(v, new Route(baseline, handler));
+    published.add(v);
+  }
+  void publish(String version) { published.add(V.of(version)); }
+
+  String route(String version) {
+    V want;
+    try { want = V.of(version); } catch (NumberFormatException e) { return "400"; }
+    if (!published.contains(want)) return "400";
+    for (var e : routes.headMap(want, true).descendingMap().entrySet())
+      if (e.getValue().baseline() || e.getKey().equals(want)) return e.getValue().handler();
+    return "404";
+  }
+}`],
+  ['c', 'Is the change compatible?', 'Write class `Compat` with `static List<String> breaks(Map<String, String> before, Map<String, String> after, boolean request)`. Maps: field → type, a `?` at the end means optional/nullable. For a **response** it breaks if a field disappears (`removed x`), the type changes (`type x`), or a required one becomes optional (`optional x`). For a **request**: a new required field (`required x`), a changed type (`type x`), an optional field that becomes required (`required x`); removed fields are harmless. Sorted alphabetically.', `import java.util.*;
+class Compat {
+  static List<String> breaks(Map<String, String> before, Map<String, String> after, boolean request) {
+    return before.equals(after) ? List.of() : List.of("changed");
+  }
+}`, `checkEq("[]", Compat.breaks(Map.of("id", "int"), Map.of("id", "int", "x", "string"), false).toString(), "new response field");
+checkEq("[optional b, removed a, type c]", Compat.breaks(Map.of("a", "int", "b", "int", "c", "int", "d", "int?"), Map.of("b", "int?", "c", "string", "d", "int"), false).toString(), "response");
+checkEq("[required b, required n, type c]", Compat.breaks(Map.of("a", "int", "b", "int?", "c", "int", "d", "int"), Map.of("b", "int", "c", "string?", "d", "int?", "n", "int", "o", "int?"), true).toString(), "request");
+checkEq("[]", Compat.breaks(Map.of("a", "int"), Map.of(), true).toString(), "ignored request field");
+checkEq("[type a]", Compat.breaks(Map.of("a", "int"), Map.of("a", "string?"), false).toString(), "the type counts first");`, `import java.util.*;
+class Compat {
+  static List<String> breaks(Map<String, String> before, Map<String, String> after, boolean request) {
+    var out = new TreeSet<String>();
+    var names = new HashSet<>(before.keySet());
+    names.addAll(after.keySet());
+    for (String f : names) {
+      String o = before.get(f), n = after.get(f);
+      if (n == null) { if (!request) out.add("removed " + f); continue; }
+      if (o == null) { if (request && !opt(n)) out.add("required " + f); continue; }
+      if (!type(o).equals(type(n))) out.add("type " + f);
+      else if (request && opt(o) && !opt(n)) out.add("required " + f);
+      else if (!request && !opt(o) && opt(n)) out.add("optional " + f);
+    }
+    return List.copyOf(out);
+  }
+  private static boolean opt(String t) { return t.endsWith("?"); }
+  private static String type(String t) { return opt(t) ? t.substring(0, t.length() - 1) : t; }
+}`],
+  ['c', 'Switch off an old version', 'Write class `Lifecycle` with `void deprecate(String version, int deprecatedDay, int sunsetDay)`, `String call(String client, String version, int day)` and `List<String> stillUsing(String version, int sinceDay)`. `call`: `"200"`, from `deprecatedDay` on `"200 deprecated sunset=<day>"`, from `sunsetDay` on `"410"`. `stillUsing`: clients, sorted, that called this version successfully on or after `sinceDay`.', `import java.util.*;
+class Lifecycle {
+  void deprecate(String version, int deprecatedDay, int sunsetDay) { }
+  String call(String client, String version, int day) { return "200"; }
+  List<String> stillUsing(String version, int sinceDay) { return List.of(); }
+}`, `Lifecycle l = new Lifecycle();
+l.deprecate("1", 10, 20);
+checkEq("200", l.call("app", "1", 9), "still current");
+checkEq("200 deprecated sunset=20", l.call("web", "1", 10), "first day");
+checkEq("200 deprecated sunset=20", l.call("bank", "1", 19), "last day");
+checkEq("200", l.call("web", "2", 30), "other version");
+checkEq("[app, bank, web]", l.stillUsing("1", 0).toString(), "all");
+checkEq("[bank, web]", l.stillUsing("1", 10).toString(), "inclusive");
+checkEq("410", l.call("late", "1", 20), "switched off");
+checkEq("[bank]", l.stillUsing("1", 15).toString(), "a 410 does not count");
+l.call("bank", "1", 3);
+checkEq("[bank]", l.stillUsing("1", 15).toString(), "an older call changes nothing");
+checkEq("[]", l.stillUsing("7", 0).toString(), "unknown version");`, `import java.util.*;
+class Lifecycle {
+  private record Plan(int deprecated, int sunset) { }
+  private final Map<String, Plan> plans = new HashMap<>();
+  private final Map<String, TreeMap<String, Integer>> lastUse = new HashMap<>();
+
+  void deprecate(String version, int deprecatedDay, int sunsetDay) { plans.put(version, new Plan(deprecatedDay, sunsetDay)); }
+
+  String call(String client, String version, int day) {
+    Plan p = plans.get(version);
+    if (p != null && day >= p.sunset()) return "410";
+    lastUse.computeIfAbsent(version, v -> new TreeMap<>()).merge(client, day, Math::max);
+    return p != null && day >= p.deprecated() ? "200 deprecated sunset=" + p.sunset() : "200";
+  }
+  List<String> stillUsing(String version, int sinceDay) {
+    return lastUse.getOrDefault(version, new TreeMap<>()).entrySet().stream()
+        .filter(e -> e.getValue() >= sinceDay).map(Map.Entry::getKey).toList();
+  }
+}`],
+],
+'filters-interceptors': [
+  ['m', 'What does a servlet filter **not** know?', ['The URL', 'The controller method that will answer', 'The headers', 'The HTTP method'], 1, 'The mapping happens only later in the DispatcherServlet.'],
+  ['m', 'In which order do `afterCompletion` callbacks run?', ['In the order of registration', 'At random', 'In parallel', 'In reverse order'], 3, 'Like closing resources: the last one opened is closed first.'],
+  ['m', 'What do you have to do if `preHandle` returns `false`?', ['Set the status and body of the response yourself', 'Throw an exception', 'Call chain.doFilter', 'Nothing, Spring sends 403'], 0, 'Otherwise an empty 200 goes out.'],
+  ['m', 'Why extend `OncePerRequestFilter`?', ['It is faster', 'It provides JSON', 'A request can pass the chain several times, for example for /error or async', 'Otherwise the filter is not registered'], 2, 'An attribute of the request notes that it has already run.'],
+  ['m', 'Where do you check a custom annotation of a controller method?', ['In a HandlerInterceptor', 'In a servlet filter', 'In a message converter', 'In the DataSource'], 0, 'HandlerMethod.getMethodAnnotation delivers it.'],
+  ['m', 'Why does setting a header in `postHandle` often fail for REST?', ['Headers are forbidden there', 'postHandle runs before the controller', 'The body has been written, the response may be committed', 'JSON has no headers'], 2, 'Whether it works depends on type and size of the body, so never rely on it.'],
+  ['m', 'The controller throws, an `@ExceptionHandler` answers. Which exception does `afterCompletion` receive?', ['The original one', 'null', 'A ServletException', 'It is not called'], 1, 'The exception counts as handled.'],
+  ['m', 'Which interface do you implement for a parameter `@CurrentUser User user`?', ['HandlerInterceptor', 'Converter', 'ResponseBodyAdvice', 'HandlerMethodArgumentResolver'], 3, 'supportsParameter and resolveArgument.'],
+  ['m', 'A filter reads `request.getInputStream()` completely. What happens with `@RequestBody`?', ['It works normally', 'The body is read again from the network', 'The body is missing, usually a 400', 'The filter is skipped'], 2, 'The stream can be read only once.'],
+  ['m', 'What is forgotten most often with `ContentCachingResponseWrapper`?', ['copyBodyToResponse()', 'close()', 'reset()', 'flushBuffer()'], 0, 'Without it the client receives an empty body.'],
+  ['m', 'A `Filter` is a bean in a Boot application. What does Boot do?', ['Nothing', 'It registers it only for /api', 'It reports an error', 'It registers it for all URLs'], 3, 'FilterRegistrationBean allows other patterns, an order or switching it off.'],
+  ['m', 'Which layer is right for “every call of `PaymentService.pay` is recorded, including from the batch job”?', ['A filter', 'An aspect on the service', 'An interceptor', 'An argument resolver'], 1, 'The batch job makes no HTTP request.'],
+  ['m', 'Where does Spring Security work for URL rules?', ['In the filter chain, before the DispatcherServlet', 'In an interceptor', 'In the controller', 'In the message converter'], 0, 'Method security, on the other hand, works with AOP.'],
+  ['m', 'An exception is thrown in `preHandle`. Does the `@RestControllerAdvice` handle it?', ['No, never', 'Only with @Order', 'Yes, interceptors run inside the DispatcherServlet', 'Only in Boot'], 2, 'Only filters lie outside.'],
+  ['m', 'Which place receives the return object before it becomes JSON?', ['Filter', 'ResponseBodyAdvice', 'preHandle', 'HandlerMapping'], 1, 'beforeBodyWrite is called before the converter.'],
+  ['m', 'What speaks against a global envelope `{"success":true,"data":…}`?', ['It is too short', 'Jackson cannot do it', 'It needs a filter', 'The status already says it; String results and OpenAPI become wrong'], 3, 'HTTP has a status and headers for metadata.'],
+  ['m', 'Why should `/error` be excluded from an interceptor with `/**`?', ['The internal error dispatch also goes through interceptors', '/error does not exist', 'It is faster', 'Otherwise Boot does not start'], 0, 'A check there would run a second time and can cover the original message.'],
+  ['m', 'A request id must be in every log line, also for requests that security refuses. What do you do?', ['An interceptor', 'An aspect', 'A filter with a very early order', 'A controller advice'], 2, 'It has to run before the security chain.'],
+  ['m', 'Which statement about argument resolvers is right?', ['They run before the filters', 'Built-in annotations such as @RequestParam are asked before your own', 'They can stop the request with false', 'They need a servlet'], 1, 'So you cannot replace built-in annotations, only add new ones.'],
+  ['m', 'What distinguishes a filter from an interceptor technically?', ['Nothing', 'Filters run in an own thread', 'Interceptors can replace the request object', 'A filter encloses the rest as a nested call, an interceptor only has callbacks'], 3, 'That is why a filter can pass on wrapped request and response objects.'],
+  ['o', `import java.util.function.*;
+
+public class Main {
+  static UnaryOperator<Runnable> layer(String n) {
+    return next -> () -> { System.out.print(n + "("); next.run(); System.out.print(")"); };
+  }
+  public static void main(String[] args) {
+    Runnable core = () -> System.out.print("x");
+    layer("a").apply(layer("b").apply(core)).run();
+  }
+}`, ['b(a(x))', 'a(b(x))', 'a()b()x', 'x(b(a))'], 1, 'The outer layer runs first on the way in and last on the way out.'],
+  ['o', `import java.util.*;
+import jakarta.servlet.http.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.HandlerInterceptor;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+record I(String n, boolean go) implements HandlerInterceptor {
+  public boolean preHandle(HttpServletRequest q, HttpServletResponse s, Object h) { System.out.print("pre" + n + " "); return go; }
+  public void afterCompletion(HttpServletRequest q, HttpServletResponse s, Object h, Exception e) { System.out.print("after" + n + " "); }
+}
+@RestController class C { @GetMapping("/") String c() { System.out.print("C "); return ""; } }
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var r = MockMvcBuilders.standaloneSetup(new C()).addInterceptors(new I("1", true), new I("2", false), new I("3", true)).build()
+        .perform(get("/")).andReturn().getResponse();
+    System.out.println(r.getStatus());
+  }
+}`, ['pre1 pre2 after1 200', 'pre1 pre2 after2 after1 403', 'pre1 pre2 pre3 after3 after1 200', 'pre1 pre2 C after1 200'], 0, 'After false nothing further runs; only 1 is cleaned up. Nobody set a status, so it stays 200.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `import jakarta.servlet.http.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.HandlerInterceptor;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+@RestController class C { @GetMapping("/") String c() { return "ok"; } }
+@RestControllerAdvice class A { @ExceptionHandler String e(IllegalStateException e) { return "advice: " + e.getMessage(); } }
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    HandlerInterceptor bad = new HandlerInterceptor() {
+      public boolean preHandle(HttpServletRequest q, HttpServletResponse s, Object h) { throw new IllegalStateException("pre"); }
+    };
+    System.out.println(MockMvcBuilders.standaloneSetup(new C()).setControllerAdvice(new A()).addInterceptors(bad).build()
+        .perform(get("/")).andReturn().getResponse().getContentAsString());
+  }
+}`, ['ok', 'pre', 'advice: pre', 'advice: null'], 2, 'Interceptors run within the DispatcherServlet, so the advice is responsible.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `import jakarta.servlet.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+@RestController class C { @GetMapping("/") String c() { return "ok"; } }
+@RestControllerAdvice class A { @ExceptionHandler String e(IllegalStateException e) { return "advice"; } }
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    Filter f = (q, s, chain) -> { throw new IllegalStateException("filter"); };
+    var mvc = MockMvcBuilders.standaloneSetup(new C()).setControllerAdvice(new A()).addFilters(f).build();
+    try { System.out.println(mvc.perform(get("/")).andReturn().getResponse().getContentAsString()); }
+    catch (IllegalStateException e) { System.out.println("outside: " + e.getMessage()); }
+  }
+}`, ['advice', 'ok', '(empty)', 'outside: filter'], 3, 'The exception leaves the filter before the DispatcherServlet has even begun.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `var in = new java.io.ByteArrayInputStream("body".getBytes());
+System.out.println(new String(in.readAllBytes()) + "|" + new String(in.readAllBytes()) + "|");`, ['body||', 'body|body|', 'body|null|', '|body|'], 0, 'A stream is consumed after the first reading.'],
+  ['o', `import org.springframework.core.MethodParameter;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.support.WebDataBinderFactory;
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.method.support.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+record Tenant(String id) { }
+class TenantResolver implements HandlerMethodArgumentResolver {
+  public boolean supportsParameter(MethodParameter p) { return p.getParameterType() == Tenant.class; }
+  public Object resolveArgument(MethodParameter p, ModelAndViewContainer m, NativeWebRequest r, WebDataBinderFactory f) {
+    return new Tenant(r.getHeader("X-Tenant"));
+  }
+}
+@RestController class C { @GetMapping("/") String c(Tenant t, @RequestParam(defaultValue = "1") int n) { return t + " " + n; } }
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    System.out.println(MockMvcBuilders.standaloneSetup(new C()).setCustomArgumentResolvers(new TenantResolver()).build()
+        .perform(get("/").header("X-Tenant", "acme")).andReturn().getResponse().getContentAsString());
+  }
+}`, ['Tenant[id=null] 1', 'Tenant[id=acme] 1', 'acme 1', 'Tenant[id=acme] 0'], 1, 'The resolver is responsible for the type, no annotation is needed.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `var names = List.of("A", "B", "C");
+int passed = 0;
+for (String n : names) { if (n.equals("C")) break; passed++; }
+while (passed-- > 0) System.out.print(names.get(passed));
+System.out.println(passed);`, ['AB-1', 'CBA0', 'BA-1', 'BA0'], 2, 'Cleaning up in reverse order; the final check still decrements to -1.'],
+  ['o', `import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+import org.springframework.mock.web.*;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+class Count extends OncePerRequestFilter {
+  int n;
+  protected void doFilterInternal(HttpServletRequest q, HttpServletResponse s, FilterChain c) throws ServletException, java.io.IOException {
+    n++;
+    if (n < 3) doFilter(q, s, c);                  // the same request comes by again
+    c.doFilter(q, s);
+  }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var f = new Count();
+    f.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), (q, s) -> System.out.print("servlet "));
+    System.out.println(f.n);
+  }
+}`, ['servlet 1', 'servlet servlet servlet 3', 'servlet 3', 'servlet servlet 1'], 3, 'The second pass skips doFilterInternal but goes on in the chain, so the end is reached twice.', { lib: 'Spring MVC 7.1 (spring-web, spring-test)' }],
+  ['o', `import org.springframework.mock.web.*;
+import org.springframework.web.util.*;
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var real = new MockHttpServletResponse();
+    var w = new ContentCachingResponseWrapper(real);
+    w.getWriter().print("hello");
+    w.getWriter().flush();
+    System.out.print(new String(w.getContentAsByteArray()) + "[" + real.getContentAsString() + "]");
+    w.copyBodyToResponse();
+    System.out.println("[" + real.getContentAsString() + "]");
+  }
+}`, ['hello[][hello]', 'hello[hello][hello]', '[][hello]', 'hello[][]'], 0, 'Until copyBodyToResponse() the real response is empty.', { lib: 'Spring MVC 7.1 (spring-web, spring-test)' }],
+  ['o', `import jakarta.servlet.http.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.HandlerInterceptor;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+@RestController class C { @GetMapping("/api/a") String a() { return "a"; } @GetMapping("/api/open") String o() { return "o"; } }
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    HandlerInterceptor i = new HandlerInterceptor() {
+      public boolean preHandle(HttpServletRequest q, HttpServletResponse s, Object h) { System.out.print("check "); return true; }
+    };
+    var mvc = MockMvcBuilders.standaloneSetup(new C()).addMappedInterceptors(new String[] {"/api/a"}, i).build();
+    for (String u : new String[] {"/api/a", "/api/open", "/nothing"}) System.out.print(mvc.perform(get(u)).andReturn().getResponse().getStatus() + " ");
+  }
+}`, ['check 200 check 200 check 404 ', 'check 200 200 404 ', 'check 200 200 check 404 ', '200 200 404 '], 1, 'The interceptor only applies to its pattern; a request without a handler never reaches it.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `import java.util.*;
+
+public class Main {
+  interface Step { void run(List<String> log, Runnable rest); }
+  public static void main(String[] args) {
+    List<String> log = new ArrayList<>();
+    Step timing = (l, rest) -> { try { rest.run(); } finally { l.add("time"); } };
+    Step auth = (l, rest) -> { l.add("401"); };
+    timing.run(log, () -> auth.run(log, () -> log.add("controller")));
+    System.out.println(log);
+  }
+}`, ['[401, controller, time]', '[time, 401]', '[401, time]', '[time]'], 2, 'auth does not call rest, so the controller is missing; the outer finally still runs.'],
+  ['o', `import org.springframework.core.MethodParameter;
+import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.server.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+record P(int cents) { }
+@RestController class C { @GetMapping("/p") P p() { return new P(5); } }
+@RestControllerAdvice class Adv implements ResponseBodyAdvice<Object> {
+  public boolean supports(MethodParameter m, Class<? extends HttpMessageConverter<?>> c) { return m.getParameterType() == P.class; }
+  public Object beforeBodyWrite(Object b, MethodParameter m, MediaType t, Class<? extends HttpMessageConverter<?>> c, ServerHttpRequest q, ServerHttpResponse s) {
+    s.getHeaders().set("X-Cents", "" + ((P) b).cents());
+    return new P(((P) b).cents() * 2);
+  }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var r = MockMvcBuilders.standaloneSetup(new C()).setControllerAdvice(new Adv()).build().perform(get("/p")).andReturn().getResponse();
+    System.out.println(r.getContentAsString() + " " + r.getHeader("X-Cents"));
+  }
+}`, ['{"cents":5} 5', '{"cents":10} null', '{"cents":10} 10', '{"cents":10} 5'], 3, 'The advice still sees the object, may replace it and may set headers.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['t', 'Compare filters, interceptors and aspects.', 'A servlet filter belongs to the container and encloses everything that follows, including the DispatcherServlet, static files and Spring Security. It knows request and response, can wrap both or end the request, but does not know which controller will answer. Examples: request id, timing, compression, CORS.\nA HandlerInterceptor is called by the DispatcherServlet after the mapping. It knows the handler method and its annotations, can stop in preHandle and clean up in afterCompletion, but cannot exchange request and response. Example: checking an own annotation. An aspect encloses calls of bean methods through a proxy, knows arguments and return values, and nothing of HTTP. It also applies for calls from schedulers or listeners. Examples: transactions, caching, audit. I choose the innermost layer that has the necessary knowledge.'],
+  ['t', 'Describe the complete sequence of a request with filters, interceptors, resolvers and advice.', 'The container calls the filters in their order; each calls chain.doFilter and so waits for the rest. The DispatcherServlet looks for the handler and gets it together with the suitable interceptors. preHandle runs in the order of registration; if one returns false, processing ends. Then the argument resolvers supply the parameters, where converters and validation work as well, and the controller is called, possibly through an AOP proxy.\nThe return value goes through ResponseBodyAdvice and the message converter, which writes the body. After that postHandle runs in reverse order, for REST responses too late for changes. If an exception occurred, the exception resolvers with the @ExceptionHandler methods are asked. afterCompletion follows in reverse order for all interceptors that returned true. Finally control returns to the filters, from the inside to the outside.'],
+  ['t', 'Why is `postHandle` unsuitable for setting headers on REST responses?', 'With @ResponseBody or ResponseEntity, the HandlerAdapter itself writes the body by means of a message converter. postHandle is called only after the adapter has returned. If the converter has flushed or the buffer of the container was full, the response is committed: status and headers have been sent to the client, and further setHeader calls are ignored without an exception.\nIt is especially treacherous that it sometimes works: for small bodies that are not flushed, the header arrives. So a test is green and production with larger answers is not. Reliable alternatives: preHandle, if the value is already known; a ResponseEntity in the controller; a ResponseBodyAdvice, which is called before writing; or a filter with a ContentCachingResponseWrapper, if the value depends on the finished body, such as a checksum.'],
+  ['t', 'How do you provide the current user in controllers, and what are the advantages?', 'With a HandlerMethodArgumentResolver. supportsParameter checks for the annotation @CurrentUser and the type, resolveArgument fetches the user, for example from the SecurityContext or from a request attribute that a filter has set. It is registered in WebMvcConfigurer.addArgumentResolvers. Spring Security already brings @AuthenticationPrincipal for this.\nAdvantages: the method shows in its signature that it needs a user. It remains free of HttpServletRequest and static accesses to the SecurityContextHolder, and can be called in a unit test with any object. The determination of the user stands in a single place. The resolver should only hand over what exists and not make decisions on access; these belong in the security configuration. And it should not hide expensive database queries.'],
+  ['t', 'A filter throws an exception. Why does the client get another error format, and how do you unify it?', 'The advice with its @ExceptionHandler methods is asked by the DispatcherServlet, if an exception occurs in a handler or interceptor. A filter runs before it. Its exception goes to the servlet container, which sets 500 and dispatches to the error page; in Boot the BasicErrorController answers there with its own JSON.\nThree options: The filter catches the exception and writes the ProblemDetail itself with the ObjectMapper. Or it gets the bean handlerExceptionResolver injected and calls resolveException, whereby the normal advice creates the answer. Or the /error endpoint is replaced by an own ErrorController that delivers the same format. For Spring Security there are the AuthenticationEntryPoint and the AccessDeniedHandler, in which I use the same method. A test for 401, 403 and a filter error guarantees the uniform format.'],
+  ['t', 'How would you log request and response bodies, and what do you pay attention to?', 'With a OncePerRequestFilter and the classes ContentCachingRequestWrapper and ContentCachingResponseWrapper. The body of a request is a stream that can be read only once; the wrapper records what the controller reads, so I log after chain.doFilter. For the response I must call copyBodyToResponse at the end, preferably in finally, otherwise the client receives nothing.\nBodies can be large: I limit the number of logged bytes and exclude multipart, downloads and event streams, for which the wrapper would buffer everything and prevent streaming. Data protection is the more important point: passwords, tokens, card numbers and personal data must not be in the log, so masking or, better, an allow-list of fields. In production I would switch on bodies only selectively, for example for one client and a limited time, and otherwise log method, path, status, duration and trace id.'],
+  ['t', 'Why should access rules not be implemented in an interceptor?', 'An interceptor only works for requests for which the DispatcherServlet finds a handler, and its patterns are a different mechanism from the mapping. Differences in path matching, additional endpoints such as Actuator, static resources or a second DispatcherServlet can lead to a request passing the check. It also works late: parsing and other filters have already run.\nSpring Security sits in the filter chain in front of everything, denies by default with anyRequest().authenticated() and brings everything that belongs to it: protection against CSRF and session fixation, the right 401 and 403 responses, events for audits, test support. In addition, method security with @PreAuthorize protects the service itself. An own interceptor is useful for business restrictions close to the handler, such as a feature flag or a quota per endpoint, but not as the only barrier.'],
+  ['t', 'How do you control the order of filters in Spring Boot?', 'Each filter bean is registered automatically. The order follows from @Order or Ordered on the bean, or from setOrder of a FilterRegistrationBean; small numbers come first. Without any specification a filter has the lowest priority and runs after the security chain, whose default order is -100. A filter for the request id must therefore get an earlier order explicitly, such as Ordered.HIGHEST_PRECEDENCE.\nFilters that belong inside the security chain are inserted there with addFilterBefore or addFilterAfter. Then they must not be registered in the container as well: either do not declare them as a bean or set setEnabled(false) on a FilterRegistrationBean. I check the result with the log of org.springframework.boot.web.servlet or the debug output of Spring Security, and with a test that records the order.'],
+  ['t', 'What is a `ResponseBodyAdvice`, and when do you use it?', 'It is an interface that a @ControllerAdvice class can implement. supports decides by the method and the converter whether it is responsible, beforeBodyWrite receives the return object, the media type and request and response before the converter serialises. At this moment the object can be changed or replaced, and headers can still be set.\nUseful applications: a signature or an ETag over the object, removing fields according to the role of the user, technical headers for certain return types. Not useful: packing all responses into an envelope with success and data. That doubles the HTTP status, causes a ClassCastException for String results because the StringHttpMessageConverter is already selected, and makes generated OpenAPI documentation wrong. In general: behaviour that happens invisibly for all endpoints needs a very good reason.'],
+  ['t', 'What role do filters and interceptors play with asynchronous requests?', 'If a controller returns Callable, DeferredResult or a stream, the container thread leaves the filter chain and the DispatcherServlet while the response is still open. Code in finally of a filter runs then, although nothing has been answered yet: a measurement of the duration is wrong. Later there is a second dispatch of type ASYNC with the result.\nOncePerRequestFilter by default does not run in this second dispatch; if needed, shouldNotFilterAsyncDispatch returns false, and with isAsyncStarted one recognises that the work is not over. Interceptors that implement AsyncHandlerInterceptor are called with afterConcurrentHandlingStarted instead of postHandle and afterCompletion when the first thread leaves; after the second dispatch preHandle runs again and then the rest. ThreadLocals such as the MDC must be cleaned up and transferred to the other thread, for example by context propagation.'],
+  ['c', 'A filter chain', 'Write class `Chain` with `Chain add(Link link)` and `String call(String request)`. `interface Link { String handle(String request, UnaryOperator<String> next); }`: the first added link is the outermost. The core answers `"<" + request + ">"`. A link that does not call `next` ends the request. `call` must be callable several times, and links may also be added between calls.', `import java.util.*;
+import java.util.function.*;
+interface Link { String handle(String request, UnaryOperator<String> next); }
+class Chain {
+  private final List<Link> links = new ArrayList<>();
+  Chain add(Link link) { links.add(link); return this; }
+  String call(String request) {
+    String r = "<" + request + ">";
+    for (Link l : links) r = l.handle(r, x -> x);
+    return r;
+  }
+}`, `checkEq("<x>", new Chain().call("x"), "no links");
+Chain c = new Chain()
+  .add((q, n) -> "a(" + n.apply(q + "1") + ")")
+  .add((q, n) -> "b(" + n.apply(q + "2") + ")");
+checkEq("a(b(<x12>))", c.call("x"), "first = outermost, requests changed inwards");
+checkEq("a(b(<x12>))", c.call("x"), "a second time");
+c.add((q, n) -> q.startsWith("admin") ? "401" : n.apply(q));
+checkEq("a(b(401))", c.call("admin"), "stops");
+checkEq("a(b(<x12>))", c.call("x"), "lets through");
+Chain retry = new Chain().add((q, n) -> n.apply(q) + n.apply(q));
+checkEq("<r><r>", retry.call("r"), "a link may call next twice");`, `import java.util.*;
+import java.util.function.*;
+interface Link { String handle(String request, UnaryOperator<String> next); }
+class Chain {
+  private final List<Link> links = new ArrayList<>();
+  Chain add(Link link) { links.add(link); return this; }
+
+  String call(String request) { return from(0).apply(request); }
+
+  private UnaryOperator<String> from(int i) {
+    return i == links.size() ? q -> "<" + q + ">" : q -> links.get(i).handle(q, from(i + 1));
+  }
+}`],
+  ['c', 'Interceptors with cleaning up', 'Write class `Dispatcher` with `Dispatcher(List<Interceptor> list)` and `String handle(Supplier<String> controller)`. `interface Interceptor { boolean before(); void after(Exception e); }`. `before` in order; with `false` the result is `"stopped"`. `after` in reverse order for all that returned `true`, also after an exception of the controller **or** of a `before`; it receives this exception or null. The result is then `"500"`. An exception in `after` must not prevent the others and changes nothing about the result.', `import java.util.*;
+import java.util.function.*;
+interface Interceptor { boolean before(); void after(Exception e); }
+class Dispatcher {
+  private final List<Interceptor> list;
+  Dispatcher(List<Interceptor> list) { this.list = list; }
+  String handle(Supplier<String> controller) {
+    for (Interceptor i : list) if (!i.before()) return "stopped";
+    String r = controller.get();
+    for (Interceptor i : list) i.after(null);
+    return r;
+  }
+}`, `List<String> log = new ArrayList<>();
+BiFunction<String, String, Interceptor> mk = (name, mode) -> new Interceptor() {
+  public boolean before() { log.add("+" + name); if (mode.equals("boom")) throw new IllegalStateException(name); return !mode.equals("no"); }
+  public void after(Exception e) { log.add("-" + name + (e == null ? "" : ":" + e.getMessage())); if (mode.equals("late")) throw new RuntimeException("late"); }
+};
+checkEq("ok", new Dispatcher(List.of(mk.apply("a", ""), mk.apply("b", ""))).handle(() -> "ok"), "result");
+checkEq("[+a, +b, -b, -a]", log.toString(), "reverse order"); log.clear();
+checkEq("stopped", new Dispatcher(List.of(mk.apply("a", ""), mk.apply("b", "no"), mk.apply("c", ""))).handle(() -> "ok"), "stopped");
+checkEq("[+a, +b, -a]", log.toString(), "b is not cleaned up"); log.clear();
+checkEq("500", new Dispatcher(List.of(mk.apply("a", ""))).handle(() -> { throw new IllegalArgumentException("bug"); }), "controller throws");
+checkEq("[+a, -a:bug]", log.toString(), "exception is handed over"); log.clear();
+checkEq("500", new Dispatcher(List.of(mk.apply("a", ""), mk.apply("b", "boom"))).handle(() -> "ok"), "before throws");
+checkEq("[+a, +b, -a:b]", log.toString(), "only a"); log.clear();
+checkEq("ok", new Dispatcher(List.of(mk.apply("a", ""), mk.apply("b", "late"))).handle(() -> "ok"), "after throws");
+checkEq("[+a, +b, -b, -a]", log.toString(), "a is nevertheless cleaned up");`, `import java.util.*;
+import java.util.function.*;
+interface Interceptor { boolean before(); void after(Exception e); }
+class Dispatcher {
+  private final List<Interceptor> list;
+  Dispatcher(List<Interceptor> list) { this.list = list; }
+
+  String handle(Supplier<String> controller) {
+    int passed = 0;
+    Exception error = null;
+    try {
+      for (Interceptor i : list) {
+        if (!i.before()) return "stopped";
+        passed++;
+      }
+      return controller.get();
+    } catch (Exception e) {
+      error = e;
+      return "500";
+    } finally {
+      while (passed-- > 0)
+        try { list.get(passed).after(error); } catch (Exception e) { /* log it, the others still have to clean up */ }
+    }
+  }
+}`],
+  ['c', 'A parameter resolver by reflection', 'Write class `Invoker` with `<T> Invoker register(Class<T> type, Function<Map<String, String>, T> resolver)` and `Object invoke(Object target, String method, Map<String, String> request)`. Each parameter: if it has `@Param("name")`, the value comes from the request, converted for `String`, `int` and `boolean` (missing: `IllegalArgumentException("missing name")`). Otherwise the resolver registered for the exact type supplies it; without one: `IllegalStateException("no resolver for " + simple name)`. An exception of the method itself comes out unchanged. Method names are unique.', `import java.lang.annotation.*;
+import java.lang.reflect.*;
+import java.util.*;
+import java.util.function.*;
+@Retention(RetentionPolicy.RUNTIME) @interface Param { String value(); }
+class Invoker {
+  <T> Invoker register(Class<T> type, Function<Map<String, String>, T> resolver) { return this; }
+  Object invoke(Object target, String method, Map<String, String> request) throws Exception {
+    Method m = target.getClass().getDeclaredMethod(method);
+    return m.invoke(target);
+  }
+}`, `record User(String name) { }
+class Shop {
+  String hello(User u) { return "hi " + u.name(); }
+  String find(@Param("q") String q, User u, @Param("n") int n, @Param("all") boolean all) { return q + n + all + u.name(); }
+  int ping() { return 1; }
+  void time(java.time.Clock c) { }
+  void boom() { throw new UnsupportedOperationException("mine"); }
+}
+Invoker in = new Invoker().register(User.class, r -> new User(r.getOrDefault("token", "anonymous")));
+Shop s = new Shop();
+checkEq("hi asha", in.invoke(s, "hello", Map.of("token", "asha")), "resolver");
+checkEq("tea3trueanonymous", in.invoke(s, "find", Map.of("q", "tea", "n", "3", "all", "true")), "mixed");
+checkEq(1, in.invoke(s, "ping", Map.of()), "no parameters");
+String msg = "";
+try { in.invoke(s, "find", Map.of("q", "x")); } catch (IllegalArgumentException e) { msg = e.getMessage(); }
+checkEq("missing n", msg, "missing value");
+try { in.invoke(s, "time", Map.of()); } catch (IllegalStateException e) { msg = e.getMessage(); }
+checkEq("no resolver for Clock", msg, "unknown type");
+try { in.invoke(s, "boom", Map.of()); } catch (UnsupportedOperationException e) { msg = e.getMessage(); }
+checkEq("mine", msg, "exception of the method");`, `import java.lang.annotation.*;
+import java.lang.reflect.*;
+import java.util.*;
+import java.util.function.*;
+@Retention(RetentionPolicy.RUNTIME) @interface Param { String value(); }
+class Invoker {
+  private final Map<Class<?>, Function<Map<String, String>, ?>> resolvers = new HashMap<>();
+  <T> Invoker register(Class<T> type, Function<Map<String, String>, T> resolver) { resolvers.put(type, resolver); return this; }
+
+  Object invoke(Object target, String method, Map<String, String> request) throws Exception {
+    Method m = Arrays.stream(target.getClass().getDeclaredMethods()).filter(x -> x.getName().equals(method)).findFirst().orElseThrow();
+    m.setAccessible(true);
+    Object[] values = Arrays.stream(m.getParameters()).map(p -> resolve(p, request)).toArray();
+    try { return m.invoke(target, values); }
+    catch (InvocationTargetException e) {
+      if (e.getCause() instanceof Exception x) throw x;
+      throw (Error) e.getCause();
+    }
+  }
+  private Object resolve(Parameter p, Map<String, String> request) {
+    Param a = p.getAnnotation(Param.class);
+    if (a != null) {
+      String v = request.get(a.value());
+      if (v == null) throw new IllegalArgumentException("missing " + a.value());
+      return p.getType() == int.class ? (Object) Integer.valueOf(v) : p.getType() == boolean.class ? Boolean.valueOf(v) : v;
+    }
+    var r = resolvers.get(p.getType());
+    if (r == null) throw new IllegalStateException("no resolver for " + p.getType().getSimpleName());
+    return r.apply(request);
+  }
+}`],
+],
+'cors-multipart-async': [
+  ['m', 'Who enforces CORS?', ['The server', 'The DNS', 'The browser', 'The firewall'], 2, 'The server only states what is allowed; curl ignores it.'],
+  ['m', 'Which two URLs have the same origin?', ['https://a.example/x and https://a.example/y', 'http://a.example and https://a.example', 'https://a.example and https://api.a.example', 'https://a.example and https://a.example:8443'], 0, 'Scheme, host and port count, the path does not.'],
+  ['m', 'Which request triggers a preflight?', ['GET without own headers', 'POST with application/x-www-form-urlencoded', 'HEAD', 'POST with application/json'], 3, 'A simple form could not send JSON.'],
+  ['m', 'The preflight gets 401 from Spring Security. What is missing?', ['A token in the OPTIONS request', '`http.cors(…)` in the security configuration', 'A controller for OPTIONS', 'HTTPS'], 1, 'Then the CorsFilter answers before the login check; a preflight never carries a token.'],
+  ['m', 'What does Spring do with `allowedOrigins("*")` and `allowCredentials(true)`?', ['It allows everything', 'It ignores credentials', 'It throws an IllegalArgumentException', 'It allows only GET'], 2, 'The standard forbids the combination.'],
+  ['m', 'Which header must be allowed so that a script can read the `Location` header?', ['Access-Control-Expose-Headers', 'Access-Control-Allow-Headers', 'Vary', 'Access-Control-Max-Age'], 0, 'Scripts only see a few standard headers unless others are exposed.'],
+  ['m', 'What is the default limit per uploaded file in Spring Boot?', ['Unlimited', '10 MB', '100 MB', '1 MB'], 3, 'And 10 MB per request; larger leads to 413.'],
+  ['m', 'What is the danger of `file.getBytes()`?', ['It changes the file', 'The whole file lies in the heap', 'It deletes the file', 'It only works for text'], 1, 'With many large uploads at the same time there is an OutOfMemoryError.'],
+  ['m', 'How do you find out reliably whether an upload is a PNG?', ['By checking the content (magic bytes, or better by decoding it)', 'By the file extension', 'By getContentType()', 'By the size'], 0, 'Extension and content type come from the client.'],
+  ['m', 'Which status does Spring answer to `Range: bytes=0-99` for a `Resource`?', ['200', '204', '206', '416'], 2, 'Partial Content with Content-Range.'],
+  ['m', 'What does `DeferredResult` do with the request thread?', ['It blocks it', 'It goes back to the pool, the connection remains open', 'It ends the JVM thread', 'It starts a new Tomcat'], 1, 'Any thread supplies the result later.'],
+  ['m', 'A `DeferredResult` without a timeout value runs out of time. What does the client get?', ['200 with null', '404', 'Nothing', '503'], 3, 'AsyncRequestTimeoutException leads to 503 Service Unavailable.'],
+  ['m', 'What are Server-Sent Events?', ['A long HTTP response of the type text/event-stream', 'A protocol of its own on port 8080', 'WebSocket with JSON', 'HTTP push by the operating system'], 0, 'In the browser EventSource reads them.'],
+  ['m', 'Which header does `EventSource` send when reconnecting?', ['If-None-Match', 'Retry-After', 'Last-Event-ID', 'Upgrade'], 2, 'So the server can continue after the last received event.'],
+  ['m', 'Why does an SSE connection need a heartbeat?', ['For the encryption', 'So that proxies do not close quiet connections and dead clients are noticed', 'So that the id increases', 'The browser demands it'], 1, 'A comment line such as :ping is sufficient.'],
+  ['m', 'What is needed when the client also has to send continuously?', ['SSE', 'Long polling', 'StreamingResponseBody', 'WebSocket'], 3, 'SSE only goes from the server to the client.'],
+  ['m', 'With `StreamingResponseBody` an error occurs in the middle. Which status does the client see?', ['200, and the connection breaks off', '500', '503', '206'], 0, 'The status has long been sent.'],
+  ['m', 'When are virtual threads sufficient instead of `Callable` or `DeferredResult`?', ['For events from another request', 'For WebSocket', 'For slow blocking calls in the same method', 'Never'], 2, 'A blocked virtual thread costs hardly anything.'],
+  ['m', 'What does CORS **not** protect against?', ['A script reads foreign responses', 'A foreign page triggers a writing form POST', 'A foreign page reads your JSON', 'Reading with cookies from another origin'], 1, 'Simple requests are executed; only the response is hidden. CSRF protection is responsible for this.'],
+  ['m', 'What is the best way for 5 GB uploads?', ['getBytes() with a large heap', 'Base64 in JSON', 'E-mail', 'A pre-signed URL directly to the object storage'], 3, 'The application checks the permission and only stores the reference.'],
+  ['o', `import java.util.List;
+import org.springframework.web.cors.CorsConfiguration;
+
+public class Main {
+  public static void main(String[] args) {
+    var c = new CorsConfiguration();
+    c.setAllowedOrigins(List.of("*"));
+    System.out.print(c.checkOrigin("https://a.example") + " ");
+    c.setAllowCredentials(true);
+    try { System.out.println(c.checkOrigin("https://a.example")); }
+    catch (IllegalArgumentException e) { System.out.println("refused"); }
+  }
+}`, ['https://a.example https://a.example', '* refused', '* *', 'null refused'], 1, 'Without credentials the wildcard is answered; with credentials Spring refuses the configuration.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['o', `import java.util.List;
+import org.springframework.web.cors.CorsConfiguration;
+
+public class Main {
+  public static void main(String[] args) {
+    var c = new CorsConfiguration();
+    c.setAllowedOriginPatterns(List.of("https://*.shop.example"));
+    for (String o : new String[] {"https://a.shop.example", "https://shop.example", "http://a.shop.example", "https://a.shop.example.evil.io"})
+      System.out.print((c.checkOrigin(o) != null) + " ");
+  }
+}`, ['true true false false ', 'true false true false ', 'true false false false ', 'true true true true '], 2, 'The pattern demands a subdomain, https and the end of the host.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['o', `import java.net.URI;
+
+public class Main {
+  static String origin(String u) { URI x = URI.create(u); return x.getScheme() + "://" + x.getHost() + (x.getPort() < 0 ? "" : ":" + x.getPort()); }
+  public static void main(String[] args) {
+    String a = origin("https://shop.example/a?x=1");
+    for (String u : new String[] {"https://shop.example/b", "http://shop.example/a", "https://shop.example:444/a", "https://api.shop.example/a"})
+      System.out.print(a.equals(origin(u)) + " ");
+  }
+}`, ['true false false false ', 'true true false false ', 'true false false true ', 'false false false false '], 0, 'Only the path and the query differ in the first one.'],
+  ['o', `var base = java.nio.file.Path.of("uploads").normalize();
+for (String name : List.of("a.png", "../x.sh", "b/../c.png"))
+  System.out.print(base.resolve(name).normalize().startsWith(base) + " ");`, ['true true true ', 'true false false ', 'false false false ', 'true false true '], 3, 'normalize removes the ..; only ../x.sh leaves the directory.'],
+  ['o', `import java.nio.charset.StandardCharsets;
+import org.springframework.http.ContentDisposition;
+
+public class Main {
+  public static void main(String[] args) {
+    System.out.println(ContentDisposition.attachment().filename("a.pdf").build());
+    System.out.println(ContentDisposition.inline().filename("é.pdf", StandardCharsets.UTF_8).build().toString().contains("filename*=UTF-8''%C3%A9.pdf"));
+  }
+}`, ['attachment; filename="a.pdf"\nfalse', 'attachment; filename="a.pdf"\ntrue', 'attachment; filename=a.pdf\ntrue', 'inline; filename="a.pdf"\ntrue'], 1, 'Non-ASCII names are written in the encoded form filename* as well.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['o', `import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+@RestController class C {
+  @PostMapping("/up") String up(@RequestPart("file") MultipartFile f) { return f.getOriginalFilename() + " " + f.getSize() + " " + f.isEmpty(); }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var mvc = MockMvcBuilders.standaloneSetup(new C()).build();
+    for (String part : new String[] {"file", "data"}) {
+      var r = mvc.perform(multipart("/up").file(new MockMultipartFile(part, "a.txt", "text/plain", "hello".getBytes()))).andReturn().getResponse();
+      System.out.print(r.getStatus() + " " + r.getContentAsString() + " ");
+    }
+  }
+}`, ['200 a.txt 5 false 200 a.txt 5 false ', '200 file 5 false 400  ', '200 a.txt 5 false 400  ', '200 a.txt 5 true 415  '], 2, 'The name of the part must match, otherwise there is a 400.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `import java.util.*;
+
+public class Main {
+  static List<String> parse(String stream) {
+    var out = new ArrayList<String>();
+    var data = new StringJoiner("|");
+    String event = "message";
+    for (String line : stream.split("\\n", -1)) {
+      if (line.isEmpty()) { if (data.length() > 0) out.add(event + "=" + data); data = new StringJoiner("|"); event = "message"; }
+      else if (line.startsWith("data:")) data.add(line.substring(5).strip());
+      else if (line.startsWith("event:")) event = line.substring(6).strip();
+    }
+    return out;
+  }
+  public static void main(String[] args) {
+    System.out.println(parse("data: a\\ndata: b\\n\\n:ping\\n\\nevent: x\\ndata: c\\n\\ndata: lost"));
+  }
+}`, ['[message=a|b, x=c]', '[message=a, message=b, x=c]', '[message=a|b, message=ping, x=c, message=lost]', '[a|b, c, lost]'], 0, 'Several data lines form one event; comments and an event without a final empty line are ignored.'],
+  ['o', `import org.springframework.web.context.request.async.DeferredResult;
+
+public class Main {
+  public static void main(String[] args) {
+    var d = new DeferredResult<String>(1000L, "timeout");
+    System.out.println(d.hasResult() + " " + d.setResult("a") + " " + d.setResult("b") + " " + d.getResult());
+  }
+}`, ['false true true b', 'true true false a', 'false true false timeout', 'false true false a'], 3, 'Only the first result counts; setResult returns false for later ones.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['o', `byte[] data = "0123456789".getBytes();
+int from = 4, to = 6;                                  // Range: bytes=4-6
+byte[] part = Arrays.copyOfRange(data, from, to + 1);
+System.out.println(new String(part) + " bytes " + from + "-" + to + "/" + data.length);`, ['45 bytes 4-6/10', '456 bytes 4-6/10', '456 bytes 4-6/3', '345 bytes 4-6/10'], 1, 'Both ends of a range are included.'],
+  ['o', `import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+@RestController class C {
+  @CrossOrigin(origins = "https://a.example")
+  @GetMapping("/x") String x() { return "x"; }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var mvc = MockMvcBuilders.standaloneSetup(new C()).build();
+    for (String o : new String[] {"https://a.example", "https://b.example"}) {
+      var r = mvc.perform(get("/x").header("Origin", o)).andReturn().getResponse();
+      System.out.print(r.getStatus() + ":" + r.getHeader("Access-Control-Allow-Origin") + " ");
+    }
+    System.out.println(mvc.perform(get("/x")).andReturn().getResponse().getStatus());
+  }
+}`, ['200:https://a.example 200:null 200', '200:* 403:null 200', '200:https://a.example 403:null 200', '200:https://a.example 403:null 403'], 2, 'Spring refuses a foreign origin with 403; without an Origin header CORS plays no role.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `long threads = 200, seconds = 10;
+System.out.println("waiting 10 s: " + threads / seconds + " requests/s");
+System.out.println("waiting 20 ms: " + threads * 1000 / 20 + " requests/s");`, ['waiting 10 s: 20 requests/s\nwaiting 20 ms: 10000 requests/s', 'waiting 10 s: 2000 requests/s\nwaiting 20 ms: 4000 requests/s', 'waiting 10 s: 200 requests/s\nwaiting 20 ms: 200 requests/s', 'waiting 10 s: 20 requests/s\nwaiting 20 ms: 4000 requests/s'], 0, 'Little’s law: throughput = threads / duration. That is why waiting threads are expensive.'],
+  ['o', `var emitters = new java.util.concurrent.CopyOnWriteArrayList<>(List.of("A", "B", "C"));
+for (String e : emitters) if (e.equals("B")) emitters.remove(e);
+System.out.print(emitters + " ");
+var list = new ArrayList<>(List.of("A", "B", "C", "D"));
+try { for (String e : list) if (e.equals("B")) list.remove(e); System.out.println(list); }
+catch (ConcurrentModificationException e) { System.out.println("CME"); }`, ['[A, C] [A, C, D]', 'CME CME', '[A, B, C] CME', '[A, C] CME'], 3, 'The iterator of a CopyOnWriteArrayList works on a snapshot, so dead emitters can be removed during sending.'],
+  ['t', 'Explain CORS: what problem it solves, how it works and what it does not do.', 'Browsers apply the same-origin policy: a script may send requests to other origins but not read the response. Without it, any page could read data with the cookies of the user. CORS allows a server to grant exceptions by headers such as Access-Control-Allow-Origin. Simple requests are sent directly and the browser decides afterwards whether the script sees the answer. All others, for example with JSON, Authorization, PUT or DELETE, are preceded by a preflight with OPTIONS.\nIt does not protect the server: clients outside of browsers ignore it, and simple requests from foreign pages are executed. Authentication, authorisation and CSRF protection remain necessary. In Spring I define a CorsConfigurationSource with exact origins that MVC and Security use together; wildcard and credentials do not go together.'],
+  ['t', 'The front end reports a CORS error. How do you proceed?', 'I look at the network tab: is it the preflight or the actual request, and which status does it have? Often the CORS message is only a consequence. If OPTIONS gets a 401 or 403 from Spring Security, http.cors is missing there. If the actual request ends with a 500 or in an error from the proxy, the response lacks the CORS headers, and the browser reports CORS although the server has an error.\nThen I compare exactly: the origin with scheme and port, without a slash at the end; the method; the requested headers, where Authorization is often forgotten. I reproduce the preflight with curl and the Origin header. I check whether gateway and application both set headers, since a doubled Access-Control-Allow-Origin is invalid as well. The solution is never to allow everything, but to add the missing origin to the configuration.'],
+  ['t', 'What do you have to pay attention to when accepting file uploads?', 'Size: limits in the reverse proxy, in Boot with max-file-size and max-request-size, and a quota per user. Memory: do not read the content completely with getBytes, but copy the stream or use transferTo. Name: the original name can contain path parts, so I generate my own and store the original only as text. Type: extension and Content-Type are claims of the client; I check the magic bytes or decode the image, and re-encode it if possible.\nStorage: outside the web root or in object storage, not in the database. Delivery: with Content-Disposition attachment and nosniff, best from its own domain, so that uploaded HTML or SVG does not run with the rights of my application. Archives are unpacked with limits, files scanned for viruses before others see them. For very large files I give out pre-signed URLs so that the data does not flow through the application.'],
+  ['t', 'Compare polling, long polling, SSE and WebSocket.', 'With polling the client asks regularly; simple and robust, but with a delay and many empty answers. With long polling the server holds the request until there is something or a timeout occurs; almost immediate, works everywhere, but each message costs a new request. SSE keeps one HTTP response open and sends any number of text events from the server to the client; the browser reconnects automatically and sends the last id, so nothing is lost.\nWebSocket is a separate protocol after an upgrade, with messages in both directions and binary data. In return one builds reconnecting, authentication and routing oneself, and some proxies cause problems. I choose SSE for notifications, progress and token streams, WebSocket for chats with typing indicators, games and collaborative editors, and polling if a value changes rarely and a delay does not matter.'],
+  ['t', 'What are `Callable`, `DeferredResult`, `SseEmitter` and `StreamingResponseBody` for?', 'All four release the request thread before the response is finished. Callable is executed by Spring in a task executor, useful for slow calculations if no virtual threads are available. DeferredResult is an empty container: the controller stores it, and any other thread later sets the result, for example a message listener or another request; this is the basis of long polling.\nSseEmitter allows several events on one connection and formats them as text/event-stream. StreamingResponseBody hands over the OutputStream in order to write large amounts of data piece by piece, without collecting them in memory. In all cases I need a timeout, cleaning up in onCompletion and error handling for a client that has left. Filters and ThreadLocals such as MDC and SecurityContext must be considered, since another thread is working.'],
+  ['t', 'Have virtual threads made asynchronous controllers superfluous?', 'For the most frequent case yes: a controller that waits for a database or another service can be written in a blocking way. With spring.threads.virtual.enabled each request gets a virtual thread; while waiting it leaves its carrier, so tens of thousands of waiting requests are no problem. Callable and reactive chains only for saving threads are then unnecessary, and stack traces and transactions remain simple.\nHowever, types in which the result comes from outside remain useful: DeferredResult for an event that another request or a listener triggers, SseEmitter for many events, StreamingResponseBody for large outputs. Moreover virtual threads do not increase other limits: the connection pool still has ten connections, and the external service can only bear so much. So I then need a deliberate limit, for example a semaphore or @ConcurrencyLimit.'],
+  ['t', 'How do you operate SSE reliably in production with several instances?', 'Each emitter lives in the instance to which the client is connected. An event must therefore reach all instances, for example by Redis pub/sub or a Kafka topic that each instance reads with its own consumer group. Each event has an ascending id, and the last events are stored for some minutes, so that after reconnecting with Last-Event-ID the missing ones are delivered, from any instance.\nOperation: switch off buffering in the proxy, heartbeat every 20 seconds, timeouts in proxy and Tomcat higher than the heartbeat, a limited number of connections per user. Emitters are held in a concurrent collection and removed in onCompletion, onTimeout and onError. Slow clients must not block the sending thread, so a bounded queue per client. During deployment all connections are closed; clients reconnect with a random delay. HTTP/2 avoids the limit of six connections per host.'],
+  ['t', 'How would you deliver an export of several gigabytes?', 'Not as a list in memory. The database is read as a stream, with a forward-only cursor and a fetch size, in a read-only transaction, with projections instead of entities or regular clearing of the persistence context. A StreamingResponseBody writes row by row, so that the heap remains constant. I set Content-Disposition and, for CSV, protect cells that begin with = against formula injection.\nDisadvantages: the connection to the database remains occupied throughout, an error in the middle can no longer change the status, and the client cannot resume. That is why, from a certain size on, I prefer an asynchronous job: POST returns 202 with a status URL, a worker writes the file to object storage, and the client receives a signed link with support for ranges. The job can be repeated, limited and monitored.'],
+  ['t', 'What happens with ThreadLocals, filters and transactions when a controller answers asynchronously?', 'The method returns, and the container thread leaves the DispatcherServlet and filters, although the response is open. The result is produced in another thread. ThreadLocals such as the MDC, the SecurityContext or the request attributes are not there automatically; Spring Security transfers the context for Callable, otherwise a TaskDecorator or context propagation helps.\nFilters that measure the duration in finally measure only the first part. There is a second dispatch of the type ASYNC, for which OncePerRequestFilter by default does not run. Interceptors get afterConcurrentHandlingStarted. A @Transactional method is finished as soon as it returns: work in the Callable or in the stream then has no transaction, and lazy relationships fail. So the transaction belongs in the code that is executed in the other thread, as short as possible.'],
+  ['t', 'How do you test CORS, uploads and asynchronous endpoints?', 'CORS with MockMvc: an OPTIONS request with Origin and Access-Control-Request-Method; expected are the headers for allowed origins and 403 for foreign ones, with the security configuration switched on, because most errors arise there. Uploads with multipart and MockMultipartFile: a good file, a wrong content with a right type, a name with ../, an empty file. The size limit is enforced by Tomcat, so it needs a test with a real server.\nAsynchronous: MockMvc recognises the start with asyncStarted, and asyncDispatch continues the request with the result. For SSE and timeouts I start the application on a random port and read with the HttpClient or RestTestClient, with fixed numbers of events instead of waiting times. In addition I test that after closing the connection the list of emitters becomes empty.'],
+  ['c', 'A CORS decision', 'Write class `Cors` with `Cors(Set<String> origins, Set<String> methods, Set<String> headers, boolean credentials)` and `Map<String, String> preflight(String origin, String method, Set<String> requested)`. Refusal = empty map. Otherwise a sorted map with `Allow-Origin` (the origin, or `*` if `*` is configured), `Allow-Methods` (configured ones, sorted, comma), `Allow-Headers` (only if headers were requested: sorted, lower case) and `Allow-Credentials` = `true` if so. Header names are case-insensitive. `*` with credentials: `IllegalArgumentException` in the constructor.', `import java.util.*;
+class Cors {
+  Cors(Set<String> origins, Set<String> methods, Set<String> headers, boolean credentials) { }
+  Map<String, String> preflight(String origin, String method, Set<String> requested) {
+    return Map.of("Allow-Origin", "*");
+  }
+}`, `Cors c = new Cors(Set.of("https://a.example"), Set.of("PUT", "GET"), Set.of("Content-Type", "X-Id"), true);
+checkEq("{Allow-Credentials=true, Allow-Headers=content-type, Allow-Methods=GET,PUT, Allow-Origin=https://a.example}", c.preflight("https://a.example", "PUT", Set.of("CONTENT-TYPE")).toString(), "allowed");
+checkEq("{Allow-Credentials=true, Allow-Methods=GET,PUT, Allow-Origin=https://a.example}", c.preflight("https://a.example", "GET", Set.of()).toString(), "without headers");
+checkEq("{}", c.preflight("https://a.example.evil.io", "GET", Set.of()).toString(), "foreign origin");
+checkEq("{}", c.preflight("http://a.example", "GET", Set.of()).toString(), "other scheme");
+checkEq("{}", c.preflight("https://a.example", "DELETE", Set.of()).toString(), "method");
+checkEq("{}", c.preflight("https://a.example", "GET", Set.of("x-id", "authorization")).toString(), "one header too many");
+Cors open = new Cors(Set.of("*"), Set.of("GET"), Set.of(), false);
+checkEq("{Allow-Methods=GET, Allow-Origin=*}", open.preflight("https://b.example", "GET", Set.of()).toString(), "public");
+boolean refused = false;
+try { new Cors(Set.of("*"), Set.of("GET"), Set.of(), true); } catch (IllegalArgumentException e) { refused = true; }
+check(refused, "* with credentials");`, `import java.util.*;
+import java.util.stream.*;
+class Cors {
+  private final Set<String> origins, methods, headers;
+  private final boolean credentials;
+  Cors(Set<String> origins, Set<String> methods, Set<String> headers, boolean credentials) {
+    if (credentials && origins.contains("*")) throw new IllegalArgumentException("exact origins needed");
+    this.origins = origins;
+    this.methods = new TreeSet<>(methods);
+    this.headers = lower(headers);
+    this.credentials = credentials;
+  }
+  Map<String, String> preflight(String origin, String method, Set<String> requested) {
+    boolean any = origins.contains("*");
+    var wanted = lower(requested);
+    if (!any && !origins.contains(origin) || !methods.contains(method) || !headers.containsAll(wanted)) return Map.of();
+    var out = new TreeMap<String, String>();
+    out.put("Allow-Origin", any ? "*" : origin);
+    out.put("Allow-Methods", String.join(",", methods));
+    if (!wanted.isEmpty()) out.put("Allow-Headers", String.join(",", wanted));
+    if (credentials) out.put("Allow-Credentials", "true");
+    return out;
+  }
+  private static TreeSet<String> lower(Set<String> s) {
+    return s.stream().map(x -> x.toLowerCase(Locale.ROOT)).collect(Collectors.toCollection(TreeSet::new));
+  }
+}`],
+  ['c', 'Range header', 'Write class `Ranges` with `record Part(int status, String contentRange, String body)` and `static Part serve(String data, String header)`. `null` or an unintelligible header: 200, contentRange null, everything. `bytes=2-5` (both included), `bytes=7-` (to the end), `bytes=-3` (the last three). An end beyond the data is cut. Start behind the end (or `-0`): 416, `bytes */<length>`, empty body. Otherwise 206 and `bytes a-b/<length>`. Several ranges (comma): treat as unintelligible.', `class Ranges {
+  record Part(int status, String contentRange, String body) { }
+  static Part serve(String data, String header) { return new Part(200, null, data); }
+}`, `String d = "0123456789";
+checkEq("Part[status=200, contentRange=null, body=0123456789]", Ranges.serve(d, null).toString(), "no header");
+checkEq("Part[status=206, contentRange=bytes 2-5/10, body=2345]", Ranges.serve(d, "bytes=2-5").toString(), "both included");
+checkEq("Part[status=206, contentRange=bytes 7-9/10, body=789]", Ranges.serve(d, "bytes=7-").toString(), "to the end");
+checkEq("Part[status=206, contentRange=bytes 7-9/10, body=789]", Ranges.serve(d, "bytes=-3").toString(), "the last three");
+checkEq("Part[status=206, contentRange=bytes 0-9/10, body=0123456789]", Ranges.serve(d, "bytes=-99").toString(), "more than available");
+checkEq("Part[status=206, contentRange=bytes 8-9/10, body=89]", Ranges.serve(d, "bytes=8-100").toString(), "end is cut");
+checkEq("Part[status=416, contentRange=bytes */10, body=]", Ranges.serve(d, "bytes=10-").toString(), "behind the end");
+checkEq("Part[status=416, contentRange=bytes */10, body=]", Ranges.serve(d, "bytes=-0").toString(), "the last zero");
+for (String bad : java.util.List.of("bytes=5-2", "bytes=-", "bytes=a-b", "lines=1-2", "bytes=0-1,3-4"))
+  checkEq(200, Ranges.serve(d, bad).status(), bad);`, `class Ranges {
+  record Part(int status, String contentRange, String body) { }
+  private static final java.util.regex.Pattern P = java.util.regex.Pattern.compile("bytes=(\\\\d*)-(\\\\d*)");
+
+  static Part serve(String data, String header) {
+    var all = new Part(200, null, data);
+    if (header == null) return all;
+    var m = P.matcher(header);
+    if (!m.matches() || m.group(1).isEmpty() && m.group(2).isEmpty()) return all;
+    int n = data.length(), from, to;
+    if (m.group(1).isEmpty()) {
+      from = Math.max(0, n - Integer.parseInt(m.group(2)));
+      to = n - 1;
+    } else {
+      from = Integer.parseInt(m.group(1));
+      to = m.group(2).isEmpty() ? n - 1 : Integer.parseInt(m.group(2));
+      if (!m.group(2).isEmpty() && to < from) return all;
+      to = Math.min(to, n - 1);
+    }
+    if (from >= n) return new Part(416, "bytes */" + n, "");
+    return new Part(206, "bytes " + from + "-" + to + "/" + n, data.substring(from, to + 1));
+  }
+}`],
+  ['c', 'Events with resuming', 'Write class `EventHub` with `EventHub(int keep)`, `int publish(String data)` (ids from 1), `Runnable subscribe(int lastId, Consumer<String> client)` and `int clients()`. A client first receives all stored events with an id > `lastId`, then new ones, each as `"id:data"`. Only the last `keep` events are stored; if the client missed some that are no longer there, it first receives `"reset"`. (`lastId` 0 = new client, never a `reset`; it receives the stored ones.) The returned `Runnable` ends the subscription. If a client throws, it is removed and the others still get the event.', `import java.util.*;
+import java.util.function.*;
+class EventHub {
+  private final List<Consumer<String>> clients = new ArrayList<>();
+  private int id;
+  EventHub(int keep) { }
+  int publish(String data) { id++; for (var c : clients) c.accept(id + ":" + data); return id; }
+  Runnable subscribe(int lastId, Consumer<String> client) { clients.add(client); return () -> { }; }
+  int clients() { return clients.size(); }
+}`, `EventHub hub = new EventHub(3);
+checkEq(1, hub.publish("a"), "first id");
+hub.publish("b");
+List<String> x = new ArrayList<>(), y = new ArrayList<>(), z = new ArrayList<>(), w = new ArrayList<>();
+Runnable stop = hub.subscribe(0, x::add);
+checkEq("[1:a, 2:b]", x.toString(), "stored events");
+hub.publish("c");
+checkEq("[1:a, 2:b, 3:c]", x.toString(), "live");
+hub.subscribe(2, y::add);
+checkEq("[3:c]", y.toString(), "resumed after 2");
+stop.run();
+hub.publish("d"); hub.publish("e");
+checkEq("[1:a, 2:b, 3:c]", x.toString(), "unsubscribed");
+checkEq("[3:c, 4:d, 5:e]", y.toString(), "y goes on");
+hub.subscribe(1, z::add);
+checkEq("[reset, 3:c, 4:d, 5:e]", z.toString(), "2 is lost");
+hub.subscribe(0, w::add);
+checkEq("[3:c, 4:d, 5:e]", w.toString(), "new client without reset");
+List<String> v = new ArrayList<>(); hub.subscribe(2, v::add);
+checkEq("[3:c, 4:d, 5:e]", v.toString(), "exactly nothing missed");
+EventHub h2 = new EventHub(5); List<String> ok = new ArrayList<>();
+h2.subscribe(0, s -> { throw new IllegalStateException("gone"); });
+h2.subscribe(0, ok::add);
+h2.publish("m");
+checkEq("[1:m]", ok.toString(), "the others get it");
+checkEq(1, h2.clients(), "dead client removed");`, `import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.*;
+class EventHub {
+  private final List<Consumer<String>> clients = new CopyOnWriteArrayList<>();
+  private final TreeMap<Integer, String> stored = new TreeMap<>();
+  private final int keep;
+  private int id;
+  EventHub(int keep) { this.keep = keep; }
+
+  synchronized int publish(String data) {
+    stored.put(++id, data);
+    if (stored.size() > keep) stored.pollFirstEntry();
+    for (var c : clients) send(c, id + ":" + data);
+    return id;
+  }
+  synchronized Runnable subscribe(int lastId, Consumer<String> client) {
+    clients.add(client);
+    if (lastId > 0 && !stored.isEmpty() && lastId + 1 < stored.firstKey()) send(client, "reset");
+    stored.tailMap(lastId, false).forEach((i, d) -> send(client, i + ":" + d));
+    return () -> clients.remove(client);
+  }
+  int clients() { return clients.size(); }
+
+  private void send(Consumer<String> c, String event) {
+    if (!clients.contains(c)) return;
+    try { c.accept(event); } catch (RuntimeException e) { clients.remove(c); }
+  }
+}`],
+],
+'http-clients': [
+  ['m', 'What is the status of `RestTemplate` in Spring 7.1?', ['Recommended', 'Removed', 'Only for tests', 'Deprecated for removal'], 3, 'It carries @Deprecated(since = "7.1", forRemoval = true); RestClient replaces it.'],
+  ['m', 'Which call actually sends the request with `RestClient`?', ['get()', 'uri(…)', 'retrieve()', 'body(…)'], 3, 'toEntity, toBodilessEntity and exchange send as well; retrieve alone does not.'],
+  ['m', 'How do you get a `List<Quote>` correctly?', ['body(List.class)', 'body(new ParameterizedTypeReference<List<Quote>>() { })', 'body(Quote[].class.getName())', 'body(Quote.class) several times'], 1, 'List.class loses the element type through erasure; you get maps.'],
+  ['m', 'Which exception comes for a read timeout?', ['ResourceAccessException', 'HttpServerErrorException', 'HttpClientErrorException.RequestTimeout', 'TimeoutError'], 0, 'There is no response, hence no status.'],
+  ['m', 'What does `body(X.class)` return for 204?', ['An empty X', 'An exception', 'null', 'Optional.empty()'], 2, 'requiredBody would throw an exception.'],
+  ['m', 'Which request may be repeated safely after a timeout?', ['PUT /orders/7 with the complete state', 'POST /payments without a key', 'PATCH “add 5 to the stock”', 'POST /emails'], 0, 'PUT is idempotent: executed twice, the same state.'],
+  ['m', 'What is jitter for in retries?', ['For encryption', 'For shorter waiting', 'For logging', 'So that many clients do not all come back at the same moment'], 3, 'Without randomness, waves of requests arise.'],
+  ['m', 'Why should you let `RestClient.Builder` be injected in Boot?', ['Otherwise it does not compile', 'It already has converters, metrics, tracing and timeouts', 'It is a singleton', 'It is faster'], 1, 'A static builder() lacks everything that Boot configures.'],
+  ['m', 'What does `onStatus(s -> s.is4xxClientError(), (req, res) -> { })` do?', ['4xx is then treated as a success', '4xx leads to a retry', '4xx still throws', 'It logs the error'], 0, 'A handler that throws nothing swallows the error.'],
+  ['m', 'Which annotation marks a GET method in an HTTP interface?', ['@GetMapping', '@RequestLine', '@GetExchange', '@Get'], 2, '@HttpExchange is the general form.'],
+  ['m', 'What does a circuit breaker do in the open state?', ['It waits longer', 'It refuses calls at once', 'It opens more connections', 'It repeats endlessly'], 1, 'This saves threads and lets the partner recover.'],
+  ['m', 'What does a bulkhead limit?', ['The size of the body', 'The number of retries', 'The duration of a call', 'The number of simultaneous calls to a partner'], 3, 'So one slow partner cannot occupy everything.'],
+  ['m', 'A calls B, B calls C; A and B each make up to 3 attempts. How many calls can reach C per original request?', ['3', '6', '9', '27'], 2, '3 attempts by A times 3 by B. With one more repeating client in front it would be 27.'],
+  ['m', 'What is wrong with `"/users/" + name`?', ['The values are not encoded, / and ? change the URL', 'It is too slow', 'Strings are immutable', 'Nothing'], 0, 'Use uri("/users/{name}", name).'],
+  ['m', 'Which status is **not** worth a retry?', ['503', '422', '429', '504'], 1, 'The same invalid content remains invalid.'],
+  ['m', 'What is `MockRestServiceServer` for?', ['For load tests', 'For starting a Tomcat', 'It replaces the network in client tests and checks the requests', 'For mocking controllers'], 2, 'For real delays and broken connections you need WireMock or a real server.'],
+  ['m', 'When is `WebClient` the right choice?', ['Always', 'For blocking code', 'Never any more', 'In reactive applications and for streams of events'], 3, 'For blocking code RestClient is simpler.'],
+  ['m', 'Why must no foreign API be called within a database transaction?', ['HTTP is forbidden in it', 'The database connection remains occupied while waiting', 'The transaction would roll back the HTTP call', 'JSON would be wrong'], 1, 'With ten connections in the pool, ten slow calls are enough for a standstill.'],
+  ['m', 'A partner answers 200 with an HTML maintenance page. What happens with `body(Quote.class)`?', ['UnknownContentTypeException', 'null', 'An empty Quote', 'HttpServerErrorException'], 0, 'No converter reads text/html into a Quote; treat it as a failure of the partner.'],
+  ['m', 'How does Boot 4 configure the base URL for the HTTP interfaces of the group `pay`?', ['server.pay.url', 'spring.web.pay', 'spring.http.serviceclient.pay.base-url', 'pay.base'], 2, '@ImportHttpServices(group = "pay", …) assigns the interfaces to the group.'],
+  ['o', `import org.springframework.web.util.UriComponentsBuilder;
+
+public class Main {
+  public static void main(String[] args) {
+    System.out.println(UriComponentsBuilder.fromUriString("/s").queryParam("q", "{q}").encode().buildAndExpand("a+b&c").toUriString());
+    System.out.println(UriComponentsBuilder.fromUriString("/s").queryParam("q", "a+b").build().encode().toUriString());
+  }
+}`, ['/s?q=a%2Bb%26c\n/s?q=a+b', '/s?q=a+b&c\n/s?q=a+b', '/s?q=a%2Bb%26c\n/s?q=a%2Bb', '/s?q=a b c\n/s?q=a b'], 0, 'Only values that are inserted through a placeholder are encoded strictly.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['o', `import org.springframework.http.*;
+import org.springframework.web.client.RestClient;
+import org.springframework.test.web.client.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+public class Main {
+  public static void main(String[] args) {
+    var b = RestClient.builder().baseUrl("http://x");
+    var server = MockRestServiceServer.bindTo(b).build();
+    server.expect(ExpectedCount.manyTimes(), r -> System.out.print(r.getURI().getPath() + " ")).andRespond(withNoContent());
+    var c = b.build();
+    c.get().uri("/a").retrieve();
+    c.get().uri("/b").retrieve().toBodilessEntity();
+    System.out.println(c.get().uri("/c").retrieve().body(String.class));
+  }
+}`, ['/a /b /c null', '/a /b /c ', '/b /c null', '/b null'], 2, '/a is never sent; an empty body gives null.', { lib: 'Spring MVC 7.1 (spring-web, spring-test)' }],
+  ['o', `import org.springframework.http.*;
+import org.springframework.web.client.*;
+import org.springframework.test.web.client.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+public class Main {
+  public static void main(String[] args) {
+    for (var status : new HttpStatus[] {HttpStatus.NOT_FOUND, HttpStatus.TOO_MANY_REQUESTS, HttpStatus.BAD_GATEWAY}) {
+      var b = RestClient.builder().baseUrl("http://x");
+      MockRestServiceServer.bindTo(b).build().expect(r -> { }).andRespond(withStatus(status));
+      try { b.build().get().uri("/").retrieve().toBodilessEntity(); }
+      catch (RestClientResponseException e) { System.out.print(e.getClass().getSimpleName() + ":" + e.getStatusCode().is4xxClientError() + " "); }
+    }
+  }
+}`, ['HttpClientErrorException:true HttpClientErrorException:true HttpServerErrorException:false ', 'NotFound:true TooManyRequests:true BadGateway:false ', 'NotFound:true TooManyRequests:false BadGateway:false ', '404:true 429:true 502:false '], 1, 'There are subclasses for the frequent codes, so you can catch them precisely.', { lib: 'Spring MVC 7.1 (spring-web, spring-test)' }],
+  ['o', `import org.springframework.http.*;
+import org.springframework.web.client.*;
+import org.springframework.test.web.client.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+public class Main {
+  public static void main(String[] args) {
+    var b = RestClient.builder().baseUrl("http://x");
+    MockRestServiceServer.bindTo(b).build().expect(ExpectedCount.twice(), r -> { }).andRespond(withStatus(HttpStatus.CONFLICT).body("busy"));
+    var c = b.build();
+    int status = c.get().uri("/").exchange((req, res) -> res.getStatusCode().value());
+    String body = c.get().uri("/").retrieve().onStatus(HttpStatusCode::isError, (req, res) -> { }).body(String.class);
+    System.out.println(status + " " + body);
+  }
+}`, ['HttpClientErrorException', '409 null', '0 busy', '409 busy'], 3, 'exchange throws nothing, and an empty onStatus handler swallows the error.', { lib: 'Spring MVC 7.1 (spring-web, spring-test)' }],
+  ['o', `int base = 100;
+for (int n = 0; n < 5; n++) System.out.print(Math.min(1000, base << n) + " ");`, ['100 200 400 800 1000 ', '100 200 300 400 500 ', '100 200 400 800 1600 ', '200 400 800 1000 1000 '], 0, 'Doubling with an upper limit: exponential backoff with a cap.'],
+  ['o', `var answers = new ArrayDeque<>(List.of(503, 503, 200));
+int calls = 0, status;
+do { status = answers.remove(); calls++; } while (status == 503 && calls < 2);
+System.out.println(status + " after " + calls);`, ['200 after 3', '503 after 2', '503 after 3', '200 after 2'], 1, 'Two attempts in total, not two repetitions: the good answer is never reached.'],
+  ['o', `import java.net.URI;
+
+public class Main {
+  public static void main(String[] args) {
+    String user = "../admin";
+    System.out.println(URI.create("http://x/users/" + user).normalize().getPath());
+    System.out.println(URI.create("http://x/users/" + java.net.URLEncoder.encode(user, java.nio.charset.StandardCharsets.UTF_8)).normalize().getPath());
+  }
+}`, ['/users/../admin\n/users/../admin', '/users/admin\n/users/admin', '/admin\n/users/../admin', '/admin\n/admin'], 2, 'Without encoding the path is left; encoded it remains one segment (getPath shows it decoded).'],
+  ['o', `import java.util.*;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.*;
+import org.springframework.web.client.support.RestClientAdapter;
+import org.springframework.web.service.annotation.*;
+import org.springframework.web.service.invoker.HttpServiceProxyFactory;
+import org.springframework.test.web.client.MockRestServiceServer;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+@HttpExchange("/items")
+interface Items { @GetExchange("/{id}") String one(@PathVariable int id, @RequestParam(required = false) String lang); }
+
+public class Main {
+  public static void main(String[] args) {
+    var b = RestClient.builder().baseUrl("http://x");
+    MockRestServiceServer.bindTo(b).build().expect(r -> System.out.print(r.getMethod() + " " + r.getURI() + " ")).andRespond(withSuccess("ok", MediaType.TEXT_PLAIN));
+    var api = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(b.build())).build().createClient(Items.class);
+    System.out.println(api.one(5, null));
+  }
+}`, ['GET http://x/items/5?lang=null ok', 'GET http://x/5 ok', 'GET http://x/items/5?lang= ok', 'GET http://x/items/5 ok'], 3, 'Type and method paths are joined; an optional null is left out.', { lib: 'Spring MVC 7.1 (spring-web, spring-test)' }],
+  ['o', `import java.util.concurrent.*;
+
+public class Main {
+  static String call(String n, int ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { } return n; }
+  public static void main(String[] args) throws Exception {
+    var slow = CompletableFuture.supplyAsync(() -> call("live", 3000)).completeOnTimeout("cached", 200, TimeUnit.MILLISECONDS);
+    var fast = CompletableFuture.supplyAsync(() -> call("live", 1)).completeOnTimeout("cached", 2000, TimeUnit.MILLISECONDS);
+    System.out.println(slow.get() + " " + fast.get());
+    System.exit(0);
+  }
+}`, ['cached live', 'live live', 'cached cached', 'TimeoutException'], 0, 'A fallback value instead of an error after the deadline.'],
+  ['o', `record Breaker(int failures, int limit) {
+  Breaker fail() { return new Breaker(failures + 1, limit); }
+  Breaker ok() { return new Breaker(0, limit); }
+  boolean open() { return failures >= limit; }
+}
+
+public class Main {
+  public static void main(String[] args) {
+    var b = new Breaker(0, 3);
+    for (char c : "ffoffff".toCharArray()) {
+      if (b.open()) { System.out.print("refused "); continue; }
+      b = c == 'f' ? b.fail() : b.ok();
+      System.out.print(b.failures() + " ");
+    }
+  }
+}`, ['1 2 0 1 2 3 4 ', '1 2 0 1 2 3 refused ', '1 2 3 refused refused refused refused ', '1 2 2 3 refused refused refused '], 1, 'A success resets the counter; after three errors in a row the next call is refused.'],
+  ['o', `import org.springframework.core.retry.*;
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    int[] calls = {0};
+    var t = new RetryTemplate(RetryPolicy.builder().maxRetries(2).delay(java.time.Duration.ofMillis(1)).includes(IllegalStateException.class).build());
+    System.out.print(t.execute(() -> { if (++calls[0] < 3) throw new IllegalStateException(); return "ok " + calls[0]; }) + " ");
+    calls[0] = 0;
+    try { t.execute(() -> { calls[0]++; throw new IllegalArgumentException("bad"); }); }
+    catch (RetryException e) { System.out.println(e.getCause().getMessage() + " " + calls[0]); }
+  }
+}`, ['ok 2 bad 1', 'ok 3 bad 3', 'ok 3 bad 1', 'bad 1 ok 3'], 2, 'maxRetries(2) means three attempts in total; exceptions that are not included are not repeated.', { lib: 'Spring Framework 7.1' }],
+  ['o', `import java.util.*;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
+import org.springframework.test.web.client.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+record Q(int c) { }
+
+public class Main {
+  public static void main(String[] args) {
+    var b = RestClient.builder().baseUrl("http://x");
+    MockRestServiceServer.bindTo(b).build().expect(ExpectedCount.twice(), r -> { }).andRespond(withSuccess("[{\\"c\\":1}]", MediaType.APPLICATION_JSON));
+    var c = b.build();
+    List<?> raw = c.get().uri("/").retrieve().body(List.class);
+    List<Q> typed = c.get().uri("/").retrieve().body(new ParameterizedTypeReference<>() { });
+    System.out.println(raw + " " + typed);
+  }
+}`, ['[Q[c=1]] [Q[c=1]]', '[{c=1}] [{c=1}]', 'ClassCastException', '[{c=1}] [Q[c=1]]'], 3, 'With List.class Jackson knows no element type and creates maps.', { lib: 'Spring Boot 4.2 (spring-web, spring-test, Jackson 3)' }],
+  ['t', 'Which HTTP clients does Spring offer, and which do you choose when?', 'RestClient, since Spring 6.1, is a blocking client with a fluent API. It is my default, particularly with virtual threads, as blocking code then costs hardly any resources. HTTP interfaces are a declarative layer: an interface with @GetExchange and @PostExchange, for which Spring creates a proxy over RestClient or WebClient. I use them as soon as an API has several endpoints, since the interface is documentation and a seam for tests at the same time.\nWebClient is reactive; it is worthwhile in WebFlux applications and for streams such as server-sent events. RestTemplate is deprecated for removal since Spring 7.1; existing code can be converted gradually with RestClient.create(restTemplate). Without Spring, the HttpClient of the JDK is a good choice, and RestClient can also use it underneath.'],
+  ['t', 'Which timeouts does an HTTP client need, and how do you choose their values?', 'The connect timeout limits the establishment of the connection; within a data centre one to two seconds are generous, since normally it takes milliseconds. The read timeout limits the waiting for the response; I derive it from measured values of the partner, such as p99 plus a reserve, and not from a feeling. With a connection pool there is the time for waiting for a free connection; if it is missing, an exhausted pool blocks for ever.\nIn addition there is a total limit for the operation including all repetitions, which must be shorter than the timeout of my own caller, otherwise I calculate for nobody. The defaults of many libraries are infinite, so I always set values explicitly, in Boot with spring.http.clients.connect-timeout and read-timeout. A timeout is not a statement about the result: the request may have been processed.'],
+  ['t', 'When may you repeat a request, and how do you do it properly?', 'Two conditions: the error is temporary, and the request is repeatable. Temporary are timeouts, interrupted connections, 429, 502, 503 and 504; not 400, 401, 403, 404, 409 or 422. Repeatable are idempotent methods such as GET, PUT and DELETE. A POST only with an idempotency key that the server evaluates, as otherwise a payment can be made twice if only the answer was lost.\nI wait between the attempts with exponentially growing pauses and random jitter, respect Retry-After, limit the number to two or three, and set a total budget. Repetitions happen at one level of the call chain only, otherwise they multiply. During longer failures a circuit breaker stops them. In Spring 7 I use RetryTemplate or @Retryable from the core, or Resilience4j if a circuit breaker and a bulkhead are needed as well.'],
+  ['t', 'How do you translate errors of a foreign API into your own application?', 'In an adapter that implements an interface of my own. RestClient throws an HttpClientErrorException or HttpServerErrorException for 4xx and 5xx, a ResourceAccessException without a response, and an UnknownContentTypeException for unexpected content. With onStatus I turn expected statuses directly into domain exceptions, such as 404 into UnknownCustomer. Everything else becomes one of a few own exceptions: PartnerUnavailable for temporary failures, PartnerContractBroken for surprises.\nThe service therefore does not know that HTTP is used. My own API then answers with 502 or 503 and not with the status of the partner; passing on a 401 of the partner to my client would be misleading, as it is my credentials that are wrong. The error body of the partner goes into the log, limited and without secrets, not to the outside. The original exception remains as the cause.'],
+  ['t', 'Explain the circuit breaker and the bulkhead using the example of a slow payment provider.', 'The provider answers only after the timeout of three seconds. Without protection each order occupies a thread or a virtual thread with memory and perhaps a database connection; under load everything fills up, and parts of the application that need no payment stand still. The bulkhead limits the simultaneous calls to this provider, for example to 20 by a semaphore; call number 21 is refused immediately.\nThe circuit breaker observes the results. If the error rate in a window exceeds a threshold, it opens: calls fail at once without reaching the provider. After a waiting time it lets a few test calls through in the half-open state; if they succeed, it closes. Both shorten the failure and relieve the provider. What is needed in addition is a decision in business terms: accept the order and collect later, offer another means of payment, or an honest error message.'],
+  ['t', 'How do you test an HTTP client?', 'On three levels. In tests of the service I replace my own interface, such as PaymentGateway, by a fake; HTTP plays no role. The client itself I test against a simulated server: MockRestServiceServer replaces the transport and checks URL, method, headers and body, in Boot with @RestClientTest. For timeouts, slow or broken answers I take WireMock, which really listens on a port.\nThe interesting cases are the bad ones: timeout, 503 and then 200, 404, HTML instead of JSON, an empty body, unknown fields and enum values. I also check how often was repeated and that the idempotency key remained the same. All these tests confirm only my idea of the partner. That this is true must be checked by contract tests, for example with Pact, the OpenAPI document of the partner, or a regular test against its sandbox.'],
+  ['t', 'What are HTTP interfaces, and what do you gain and lose with them?', 'A Java interface whose methods are annotated with @HttpExchange or its short forms. HttpServiceProxyFactory creates a proxy that forms the request from path, parameters and body and converts the response into the return type. In Spring 7, @ImportHttpServices registers whole groups, and Boot configures base URL and timeouts per group.\nGained: no repetitive code, a readable list of the used endpoints, easy replacement in tests, independence from the concrete client. Lost: some control, since special cases, such as deciding by status for a single call, need ResponseEntity or a status handler on the client. Compared with OpenFeign, which is only maintained now, no further library is necessary. I do not share the same interface between client and server in a jar, because then both must be released together; each consumer describes only what it needs.'],
+  ['t', 'A service calls five other services to build a page. How do you do that efficiently and safely?', 'One after the other the durations add up, so I call independent ones in parallel: with virtual threads and structured concurrency or with CompletableFuture. All get a common deadline, for example 800 ms, derived from the promised response time of the page. What is missing then is replaced: recommendations are left out, the price comes from the cache. Only the product itself is necessary; if it fails, the page fails.\nTo protect myself each partner has its own timeout, limit and circuit breaker, so that the slowest one does not determine everything. Blocking calls with CompletableFuture must not run in the common pool. Context such as trace id and login must be passed to the threads. If the fan-out becomes large, I question the design: aggregation in a backend for frontend, or data that arrives by events and lies ready in my own database.'],
+  ['t', 'Calls to a partner are slow, but the partner says it answers in 50 ms. What do you investigate?', 'First I separate the phases: waiting for a connection from the pool, DNS, establishing, TLS, waiting for the first byte, reading, and converting. The metric http.client.requests or a trace shows the total duration; the pool metrics show pending requests. A frequent cause is the pool: Apache HttpClient allows five connections per host by default, so under load requests queue up in my own application.\nFurther candidates: no keep-alive, so that every call establishes TLS anew; connections that a firewall has silently dropped; slow DNS; repetitions that hide errors and lengthen the duration; garbage collection pauses; or a proxy in between. I compare with curl and its timing output from the same machine, and look at thread dumps: if the threads are in the method for leasing a connection, it is the pool.'],
+  ['t', 'Why should a remote call not be made inside a database transaction?', 'A transaction holds a connection of the pool and possibly locks on rows until commit. If a call to a partner that takes three seconds or hangs lies in between, the connection is occupied all this time. With a typical pool of ten connections a few simultaneous requests are enough, and the whole application waits for connections. Locks block other users too.\nIn addition the two cannot be committed together: if the payment succeeds and the commit fails afterwards, the customer has paid without an order. A rollback does not undo HTTP. Better: first transaction stores the intention, with the state PENDING and an idempotency key; then the call without a transaction; then a second short transaction stores the result. If something fails in between, a job finds the PENDING entries and clarifies them by querying the partner. For events to other systems the outbox pattern serves the same purpose.'],
+  ['c', 'Retry with rules', 'Write class `Retrier` with `Retrier(int maxAttempts, long baseMs, long maxWaitMs)`, `<T> T call(boolean idempotent, Callable<T> action) throws Exception` and `List<Long> waits()` (do not sleep, only record). `HttpError extends RuntimeException` has `status` (0 = timeout) and `retryAfterMs` (0 = none). Repeat for 429 and 503 always, for 0, 502, 504 only if `idempotent`, otherwise throw on. Waiting time: `baseMs`, doubled each time, at least `retryAfterMs`. If the **sum** of the waiting times would exceed `maxWaitMs`, give up. Other exceptions: throw immediately. `waits()` refers to the last `call`.', `import java.util.*;
+import java.util.concurrent.*;
+class HttpError extends RuntimeException {
+  final int status; final long retryAfterMs;
+  HttpError(int status, long retryAfterMs) { super("" + status); this.status = status; this.retryAfterMs = retryAfterMs; }
+}
+class Retrier {
+  Retrier(int maxAttempts, long baseMs, long maxWaitMs) { }
+  <T> T call(boolean idempotent, Callable<T> action) throws Exception {
+    while (true) try { return action.call(); } catch (HttpError e) { if (e.status < 500) throw e; }
+  }
+  List<Long> waits() { return List.of(); }
+}`, `Function<int[], java.util.concurrent.Callable<String>> script = codes -> { int[] i = {0}; return () -> { int c = codes[i[0]++]; if (c == 200) return "ok"; if (c == -1) throw new IllegalStateException("bug"); throw new HttpError(c, c == 429 ? 700 : 0); }; };
+Retrier r = new Retrier(4, 100, 2000);
+checkEq("ok", r.call(true, script.apply(new int[] {503, 0, 504, 200})), "three repetitions");
+checkEq("[100, 200, 400]", r.waits().toString(), "doubled");
+checkEq("ok", r.call(false, script.apply(new int[] {429, 503, 200})), "not processed: always allowed");
+checkEq("[700, 200]", r.waits().toString(), "Retry-After counts, list is new");
+java.util.function.BiFunction<Boolean, int[], String> fails = (idem, codes) -> { try { return r.call(idem, script.apply(codes)); } catch (HttpError e) { return e.status + " " + r.waits(); } catch (Exception e) { return e.getMessage() + " " + r.waits(); } };
+checkEq("0 []", fails.apply(false, new int[] {0, 200}), "POST after a timeout");
+checkEq("404 []", fails.apply(true, new int[] {404, 200}), "permanent");
+checkEq("503 [100, 200, 400]", fails.apply(true, new int[] {503, 503, 503, 503, 200}), "four attempts");
+checkEq("429 [700, 700]", fails.apply(true, new int[] {429, 429, 429, 200}), "budget: 2100 would be too much");
+checkEq("bug []", fails.apply(true, new int[] {-1, 200}), "own bug");`, `import java.util.*;
+import java.util.concurrent.*;
+class HttpError extends RuntimeException {
+  final int status; final long retryAfterMs;
+  HttpError(int status, long retryAfterMs) { super("" + status); this.status = status; this.retryAfterMs = retryAfterMs; }
+}
+class Retrier {
+  private final int maxAttempts; private final long baseMs, maxWaitMs;
+  private List<Long> waits = List.of();
+  Retrier(int maxAttempts, long baseMs, long maxWaitMs) { this.maxAttempts = maxAttempts; this.baseMs = baseMs; this.maxWaitMs = maxWaitMs; }
+
+  <T> T call(boolean idempotent, Callable<T> action) throws Exception {
+    waits = new ArrayList<>();
+    long sum = 0;
+    for (int n = 1; ; n++) {
+      try { return action.call(); }
+      catch (HttpError e) {
+        boolean may = switch (e.status) { case 429, 503 -> true; case 0, 502, 504 -> idempotent; default -> false; };
+        long wait = Math.max(baseMs << (n - 1), e.retryAfterMs);
+        if (!may || n == maxAttempts || sum + wait > maxWaitMs) throw e;
+        sum += wait;
+        waits.add(wait);
+      }
+    }
+  }
+  List<Long> waits() { return waits; }
+}`],
+  ['c', 'A circuit breaker', 'Write class `Breaker` with `Breaker(int failures, long openMs, LongSupplier clock)` and `<T> T call(Supplier<T> action, Supplier<T> fallback)`, plus `String state()`: `CLOSED`, `OPEN`, `HALF_OPEN`. After `failures` errors (RuntimeException) **in a row**: open. While open: only `fallback`, the action is not called. From `openMs` after opening: `HALF_OPEN`, one test call is let through; success closes, an error opens again (time starts anew). A failed call also returns the fallback.', `import java.util.function.*;
+class Breaker {
+  Breaker(int failures, long openMs, LongSupplier clock) { }
+  <T> T call(Supplier<T> action, Supplier<T> fallback) {
+    try { return action.get(); } catch (RuntimeException e) { return fallback.get(); }
+  }
+  String state() { return "CLOSED"; }
+}`, `long[] now = {0}; int[] calls = {0};
+Breaker b = new Breaker(3, 1000, () -> now[0]);
+Supplier<String> ok = () -> { calls[0]++; return "live"; }, bad = () -> { calls[0]++; throw new IllegalStateException(); }, fb = () -> "cache";
+checkEq("live", b.call(ok, fb), "closed");
+b.call(bad, fb); b.call(bad, fb); b.call(ok, fb); b.call(bad, fb);
+checkEq("cache", b.call(bad, fb), "failed call gives the fallback");
+checkEq("CLOSED", b.state(), "only two in a row");
+b.call(bad, fb);
+checkEq("OPEN", b.state(), "three in a row");
+int before = calls[0];
+checkEq("cache", b.call(ok, fb), "refused");
+checkEq(before, calls[0], "action not called");
+now[0] = 999; checkEq("OPEN", b.state(), "still open");
+now[0] = 1000; checkEq("HALF_OPEN", b.state(), "test allowed");
+checkEq("cache", b.call(bad, fb), "test fails");
+checkEq("OPEN", b.state(), "open again after one error");
+now[0] = 1999; checkEq("OPEN", b.state(), "time starts anew");
+now[0] = 2000; checkEq("live", b.call(ok, fb), "test succeeds");
+checkEq("CLOSED", b.state(), "closed");
+b.call(bad, fb); b.call(bad, fb);
+checkEq("CLOSED", b.state(), "counter was reset");`, `import java.util.function.*;
+class Breaker {
+  private final int limit; private final long openMs; private final LongSupplier clock;
+  private int failures;
+  private boolean open;
+  private long openedAt;
+  Breaker(int failures, long openMs, LongSupplier clock) { this.limit = failures; this.openMs = openMs; this.clock = clock; }
+
+  synchronized <T> T call(Supplier<T> action, Supplier<T> fallback) {
+    if (state().equals("OPEN")) return fallback.get();
+    try {
+      T result = action.get();
+      failures = 0;
+      open = false;
+      return result;
+    } catch (RuntimeException e) {
+      failures++;
+      if (open || failures >= limit) { open = true; openedAt = clock.getAsLong(); }
+      return fallback.get();
+    }
+  }
+  synchronized String state() {
+    return !open ? "CLOSED" : clock.getAsLong() - openedAt >= openMs ? "HALF_OPEN" : "OPEN";
+  }
+}`],
+  ['c', 'A URI template', 'Write class `Template` with `static String expand(String template, Object... values)`. Every `{name}` is replaced in order; the values are encoded as UTF-8 so that only `A–Z a–z 0–9 - . _ ~` remain unchanged (space → `%20`, upper-case hex). The same name a second time uses the same value again. Too few or too many values: `IllegalArgumentException`. The fixed text stays as it is.', `class Template {
+  static String expand(String template, Object... values) {
+    for (Object v : values) template = template.replaceFirst("\\\\{\\\\w+\\\\}", v.toString());
+    return template;
+  }
+}`, `checkEq("/q/INFY", Template.expand("/q/{s}", "INFY"), "simple");
+checkEq("/q/a%2Fb%20c", Template.expand("/q/{s}", "a/b c"), "slash and space");
+checkEq("/s?q=a%26b%2Bc&n=5", Template.expand("/s?q={q}&n={n}", "a&b+c", 5), "query");
+checkEq("/%C3%A9%E2%82%AC", Template.expand("/{x}", "é€"), "UTF-8");
+checkEq("/a/b/a", Template.expand("/{x}/{y}/{x}", "a", "b"), "same name");
+checkEq("/-._~%2A", Template.expand("/{x}", "-._~*"), "unreserved characters");
+checkEq("/%24%7By%7D/z", Template.expand("/{x}/{y}", "\${y}", "z"), "braces and dollar in the value");
+for (Object[] v : new Object[][] {{}, {"a", "b"}}) {
+  boolean thrown = false;
+  try { Template.expand("/{x}", v); } catch (IllegalArgumentException e) { thrown = true; }
+  check(thrown, v.length + " values for one name");
+}`, `import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.regex.*;
+class Template {
+  private static final Pattern NAME = Pattern.compile("\\\\{(\\\\w+)\\\\}");
+
+  static String expand(String template, Object... values) {
+    var known = new HashMap<String, String>();
+    int[] next = {0};
+    String result = NAME.matcher(template).replaceAll(m -> Matcher.quoteReplacement(known.computeIfAbsent(m.group(1), n -> {
+      if (next[0] == values.length) throw new IllegalArgumentException("no value for " + n);
+      return encode(String.valueOf(values[next[0]++]));
+    })));
+    if (next[0] < values.length) throw new IllegalArgumentException("too many values");
+    return result;
+  }
+  private static String encode(String s) {
+    var out = new StringBuilder();
+    for (byte b : s.getBytes(StandardCharsets.UTF_8)) {
+      char c = (char) (b & 0xff);
+      if (c < 128 && (Character.isLetterOrDigit(c) || "-._~".indexOf(c) >= 0)) out.append(c);
+      else out.append(String.format("%%%02X", b & 0xff));
+    }
+    return out.toString();
+  }
+}`],
+],
+'openapi-springdoc': [
+  ['m', 'What is OpenAPI?', ['A web server', 'A Java library', 'A specification for describing HTTP APIs', 'A test tool'], 2, 'Swagger UI and springdoc are tools that work with it.'],
+  ['m', 'Under which path does springdoc provide the document by default?', ['/v3/api-docs', '/openapi', '/swagger.json', '/actuator/api'], 0, 'As YAML under /v3/api-docs.yaml.'],
+  ['m', 'Which part of the document contains the data types?', ['info', 'paths', 'servers', 'components/schemas'], 3, 'Operations refer to them with $ref.'],
+  ['m', 'What does `required: ["name"]` mean in a schema?', ['name must not be null', 'name must be present', 'name must be unique', 'name must not be empty'], 1, 'Whether null is allowed is stated by the type.'],
+  ['m', 'What does springdoc make of `@Size(max = 40) String name`?', ['maxLength: 40', 'maximum: 40', 'A pattern', 'Nothing'], 0, 'Bean Validation constraints are translated into JSON Schema.'],
+  ['m', 'Why is `cents` in `record New(@Min(1) int cents)` not listed as required?', ['Jackson ignores int', 'int is always 0', 'springdoc takes required from annotations such as @NotNull, not from primitive types', 'It is a bug in Java'], 2, 'Set requiredMode = REQUIRED, since a missing int is refused at run time.'],
+  ['m', 'A method returns `ResponseEntity.status(201).body(x)`. Which status does the document show without further information?', ['201', '200', '204', 'none'], 1, 'The generator sees the signature, not the body of the method.'],
+  ['m', 'What is the `operationId` used for above all?', ['As a primary key', 'For sorting', 'For security', 'As the method name in generated clients'], 3, 'So it should be unique and stable.'],
+  ['m', 'What does `@Hidden` do?', ['The endpoint is missing in the document but can still be called', 'The endpoint returns 404', 'Only admins see the endpoint', 'The endpoint is deleted'], 0, 'Access is regulated by Spring Security.'],
+  ['m', 'How do you switch off the document in production?', ['spring.mvc.docs=false', 'openapi.off=true', 'springdoc.api-docs.enabled=false', 'By deleting the controllers'], 2, 'The path then gives 404.'],
+  ['m', 'Which change in a **response** is compatible?', ['Removing a field', 'Adding a field', 'Changing the type of a field', 'A required field becomes optional'], 1, 'Clients ignore unknown fields; everything else can break them.'],
+  ['m', 'Which change in a **request** is compatible?', ['A new required field', 'A lower maximum length', 'Another type', 'A required field becomes optional'], 3, 'The server becomes more tolerant, old requests remain valid.'],
+  ['m', 'What does “contract first” mean?', ['The OpenAPI document is written and agreed before the code', 'A lawyer checks the API', 'The controllers come before the services', 'First the tests, then the code'], 0, 'Front end and back end can then start at the same time.'],
+  ['m', 'What does `@SecurityScheme` do in springdoc?', ['It protects the endpoints', 'It encrypts the JSON', 'It describes the login method in the document', 'It creates users'], 2, 'The Swagger UI then shows the button “Authorize”.'],
+  ['m', 'Which library is no longer maintained and does not work with Boot 3 and 4?', ['springdoc', 'Springfox', 'openapi-generator', 'Swagger UI'], 1, 'Existing projects migrate to springdoc.'],
+  ['m', 'Two classes `a.Address` and `b.Address` are used. What happens by default?', ['Two schemas a.Address and b.Address', 'A start error', 'Both are left out', 'Only one schema “Address” is created, one wins'], 3, 'Use @Schema(name = …) or springdoc.use-fqn=true.'],
+  ['m', 'What is the counterpart of OpenAPI for message-based interfaces?', ['AsyncAPI', 'GraphQL', 'WSDL', 'Protobuf'], 0, 'It describes channels and messages, for example for Kafka.'],
+  ['m', 'Where does the document best live so that changes are noticed?', ['In a wiki', 'In the database', 'In version control, with a comparison in the build', 'In the mailbox of the architect'], 2, 'Then each change is visible in the review, and a tool judges it.'],
+  ['m', 'The Swagger UI behind a proxy calls `http://10.0.0.5:8080`. What is missing?', ['CORS', 'The processing of the forwarded headers, or an explicit servers entry', 'A newer browser', 'HTTPS in Tomcat'], 1, 'server.forward-headers-strategy=framework uses X-Forwarded-Host and -Proto.'],
+  ['m', 'An `@ExceptionHandler` with `@ResponseStatus(NOT_FOUND)` stands in the advice. What does springdoc make of it?', ['Nothing', 'A path /error', 'A 404 only on GET operations', 'A 404 response on every operation'], 3, 'springdoc.override-with-generic-response=false switches this off.'],
+  ['o', `import io.swagger.v3.core.converter.ModelConverters;
+import jakarta.validation.constraints.*;
+
+record New(@NotNull String a, @Min(1) int b, @NotNull Integer c, String d) { }
+
+public class Main {
+  public static void main(String[] args) {
+    System.out.println(ModelConverters.getInstance(true).read(New.class).get("New").getRequired());
+  }
+}`, ['[a, b, c]', '[a, c]', '[a, b, c, d]', '[]'], 1, 'A primitive int with @Min does not count as required.', { lib: 'springdoc-openapi 3.3 (swagger-core 3)' }],
+  ['o', `import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.oas.models.media.Schema;
+
+record T(int a, long b, java.time.LocalDate c, java.util.UUID d) { }
+
+public class Main {
+  public static void main(String[] args) {
+    ModelConverters.getInstance(true).read(T.class).get("T").getProperties()
+        .forEach((name, s) -> System.out.print(name + ":" + ((Schema<?>) s).getFormat() + " "));
+  }
+}`, ['a:int32 b:int64 c:date d:uuid ', 'a:int b:long c:LocalDate d:UUID ', 'a:null b:null c:date d:uuid ', 'a:int32 b:int32 c:date-time d:uuid '], 0, 'The format distinguishes what JSON itself does not: int and long, date and text.', { lib: 'springdoc-openapi 3.3 (swagger-core 3)' }],
+  ['o', `import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+record U(String name, @Schema(hidden = true) String passwordHash, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int age) { }
+
+public class Main {
+  public static void main(String[] args) {
+    var s = ModelConverters.getInstance(true).read(U.class).get("U");
+    System.out.println(s.getProperties().keySet() + " " + s.getRequired());
+  }
+}`, ['[name, passwordHash, age] [age]', '[name, age] [name, age]', '[name, age] [age]', '[name] [age]'], 2, 'hidden only concerns the document: Jackson still writes passwordHash into the JSON!', { lib: 'springdoc-openapi 3.3 (swagger-core 3)' }],
+  ['o', `import java.util.*;
+
+class Api { List<String> names() { return null; } }
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var m = Api.class.getDeclaredMethod("names");
+    System.out.println(m.getReturnType().getSimpleName() + " " + m.getGenericReturnType());
+  }
+}`, ['List<String> java.util.List', 'List java.util.List', 'List<String> java.util.List<java.lang.String>', 'List java.util.List<java.lang.String>'], 3, 'The signature of the method keeps the type argument; the generator needs the generic variant.'],
+  ['o', `var before = Set.of("id", "name", "price");
+var after = Set.of("id", "name", "cents");
+var lost = new TreeSet<>(before); lost.removeAll(after);
+System.out.println(lost.isEmpty() ? "ok" : "breaking: " + lost);`, ['breaking: [price]', 'ok', 'breaking: [cents]', 'breaking: [cents, price]'], 0, 'A renaming is a removal plus an addition; the removal breaks.'],
+  ['o', `import io.swagger.v3.core.converter.ModelConverters;
+
+record Node(String name, Node parent) { }
+
+public class Main {
+  public static void main(String[] args) {
+    var all = ModelConverters.getInstance(true).readAll(Node.class);
+    System.out.println(all.size() + " " + ((io.swagger.v3.oas.models.media.Schema<?>) all.get("Node").getProperties().get("parent")).get$ref());
+  }
+}`, ['2 null', '1 #/components/schemas/Node', '1 null', 'StackOverflowError'], 1, 'A recursive type refers to itself by $ref.', { lib: 'springdoc-openapi 3.3 (swagger-core 3)' }],
+  ['o', `var ids = new TreeMap<String, Integer>();
+for (String method : List.of("one", "list", "one", "one")) {
+  int n = ids.merge(method, 1, Integer::sum);
+  System.out.print(method + (n == 1 ? "" : "_" + (n - 1)) + " ");
+}`, ['one list one one ', 'one_1 list_1 one_2 one_3 ', 'one list one_1 one_2 ', 'one list one_2 one_3 '], 2, 'This is how generated operation ids arise; a new method in between shifts the numbers.'],
+  ['o', `import jakarta.validation.constraints.*;
+import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.oas.models.media.Schema;
+
+record P(@Size(min = 2, max = 5) String code, @Min(1) @Max(9) int n, @Pattern(regexp = "[a-z]+") String s) { }
+
+public class Main {
+  public static void main(String[] args) {
+    var p = ModelConverters.getInstance(true).read(P.class).get("P").getProperties();
+    var code = (Schema<?>) p.get("code"); var n = (Schema<?>) p.get("n"); var s = (Schema<?>) p.get("s");
+    System.out.println(code.getMinLength() + ".." + code.getMaxLength() + " " + n.getMinimum() + ".." + n.getMaximum() + " " + s.getPattern());
+  }
+}`, ['null..null 1..9 null', '2..5 null..null [a-z]+', '0..5 1..9 null', '2..5 1..9 [a-z]+'], 3, 'Constraints are documentation and check at the same time.', { lib: 'springdoc-openapi 3.3 (swagger-core 3)' }],
+  ['o', `enum Size { S, M, L, XL }
+
+public class Main {
+  static String oldClient(String v) {
+    return switch (v) { case "S" -> "small"; case "M" -> "medium"; case "L" -> "large"; default -> "unknown"; };
+  }
+  public static void main(String[] args) {
+    for (Size s : Size.values()) System.out.print(oldClient(s.name()) + " ");
+  }
+}`, ['small medium large unknown ', 'small medium large ', 'small medium large XL ', 'MatchException'], 0, 'With a default branch the client survives a new enum value.'],
+  ['o', `import io.swagger.v3.oas.models.*;
+import io.swagger.v3.oas.models.info.Info;
+
+public class Main {
+  public static void main(String[] args) {
+    var doc = new OpenAPI().info(new Info().title("T").version("2"))
+        .path("/a", new PathItem().get(new Operation().operationId("getA")).delete(new Operation().operationId("dropA")));
+    doc.getPaths().forEach((p, item) -> item.readOperationsMap().forEach((m, op) -> System.out.print(m + " " + p + " " + op.getOperationId() + "; ")));
+  }
+}`, ['GET /a getA; ', 'GET /a getA; DELETE /a dropA; ', '/a getA dropA; ', 'DELETE /a dropA; GET /a getA; '], 1, 'One path contains one operation per method.', { lib: 'springdoc-openapi 3.3 (swagger-core 3)' }],
+  ['o', `import java.util.*;
+
+record F(String type, boolean required) { }
+
+public class Main {
+  static boolean requestBreaks(F o, F n) { return !o.type().equals(n.type()) || !o.required() && n.required(); }
+  static boolean responseBreaks(F o, F n) { return !o.type().equals(n.type()) || o.required() && !n.required(); }
+  public static void main(String[] args) {
+    F must = new F("string", true), may = new F("string", false);
+    System.out.println(requestBreaks(may, must) + " " + responseBreaks(may, must) + " " + requestBreaks(must, may) + " " + responseBreaks(must, may));
+  }
+}`, ['true true false false', 'false true true false', 'true false false true', 'true false true false'], 2, 'Request and response behave in opposite ways.'],
+  ['o', `import tools.jackson.databind.json.JsonMapper;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+record User(String name, @Schema(hidden = true) String hash) { }
+
+public class Main {
+  public static void main(String[] args) {
+    System.out.println(JsonMapper.shared().writeValueAsString(new User("asha", "x9")));
+  }
+}`, ['{"name":"asha"}', '{"name":"asha","hash":null}', '{"hash":"x9"}', '{"name":"asha","hash":"x9"}'], 3, 'Swagger annotations do not change the JSON; here @JsonIgnore or, better, an own DTO is needed.', { lib: 'springdoc-openapi 3.3 (Jackson 3)' }],
+  ['t', 'What are OpenAPI, Swagger and springdoc, and how are they connected?', 'OpenAPI is a specification, maintained by the OpenAPI Initiative, for describing HTTP APIs in JSON or YAML: paths, operations, parameters, bodies, responses and schemas. It originated from the Swagger specification, which is why both names are often mixed up. Swagger today means tools of the company SmartBear, such as Swagger UI, which displays a document and allows requests, the editor and the annotations.\nspringdoc is a library that creates an OpenAPI document at run time from the mappings, types and constraints of a Spring application and integrates the Swagger UI. It provides /v3/api-docs. The document itself is independent of Spring: generators for clients, mock servers, gateways and diff tools read it. So the valuable thing is the document, and the UI is one of many consumers.'],
+  ['t', 'Where is a generated OpenAPI document inaccurate, and what do you do about it?', 'The generator knows signatures, not behaviour. It does not see statuses that are set in the method body: a ResponseEntity with 201 is documented as 200. Primitive fields such as int are not marked as required, although the deserialisation refuses their absence. Return types such as ResponseEntity of wildcard or Object give an empty schema. Duplicate method names get numbered operation ids, which can shift. Exceptions of the advice appear at all operations, even where they do not fit.\nAgainst that help precise return types, @ResponseStatus or @ApiResponse, requiredMode, explicit operation ids, and an own schema for errors. In addition I check with tests that real responses correspond to the schema, for example with a validator in integration tests. And somebody should read the document once from the point of view of a client before others rely on it.'],
+  ['t', 'Compare code first and contract first.', 'With code first I write controllers and generate the document. There is no second source, the start is fast, and the document corresponds to the signatures. The disadvantages: the design arises incidentally and often reflects internal classes, and consumers have to wait for the implementation. With contract first the parties agree on a YAML file; afterwards the front end works against a mock server, and the back end generates interfaces from it that the controllers implement. The design is deliberate, and deviations are noticed by the compiler.\nContract first costs discipline and good knowledge of the format. I choose it for public APIs, for partners and for several teams. For an internal service with one consumer code first is sufficient, supplemented by a stored document and a diff in the build. In both cases the important thing is that a machine checks the agreement of code and document.'],
+  ['t', 'How do you prevent unnoticed breaking changes to an API?', 'The OpenAPI document lies in the repository as the released state. In the build the current document is generated and compared, with a tool such as oasdiff or openapi-diff that distinguishes between compatible and breaking. Breaking are, in the request, new required fields, stricter limits, other types, and in the response removed fields, other types, required fields that become optional, new statuses. If the change is breaking, the build fails.\nCompatible changes are accepted by updating the file, so they are visible in the review. An intended breaking change requires a new version of the operation and a period in which both exist. In addition consumer-driven contract tests show which fields somebody really uses; with that one can also remove something if it is proven that nobody needs it. Behaviour that is not in the schema, such as the sort order, needs ordinary tests.'],
+  ['t', 'How do you handle the API documentation in production from a security point of view?', 'For internal APIs I switch off document and UI in the production profile with springdoc.api-docs.enabled and springdoc.swagger-ui.enabled, or I protect the paths with a login and a role. Otherwise an attacker receives a complete list of all endpoints, parameters and types, which makes the search for weak points easier, especially for forgotten administrative functions.\nFor public APIs the documentation is of course accessible, but as a deliberately published file on a documentation page, separated with GroupedOpenApi from internal parts. The actual protection must not depend on it: hidden endpoints can be guessed, and @Hidden changes nothing about access. Every endpoint needs its rule in Spring Security. The Swagger UI also sends real requests; in production this can mean real orders, another reason to offer it in a sandbox.'],
+  ['t', 'How do you keep controllers readable despite many documentation annotations?', 'First I let the code speak: precise types, records, constraints and sensible names make most annotations unnecessary. Duplicate statements such as a description “name of the customer” for customerName I leave out. Second, what applies to all operations is described in one place: error responses, a header for the request id or the security scheme are added by an OpenApiCustomizer or OperationCustomizer.\nThird, I can move annotations to an interface that the controller implements; in the controller only the logic remains. This also suits contract first, where the interface is generated. Fourth, Javadoc can be evaluated with the therapi processor, so that comments serve both developers and the document. For recurring combinations I define composed annotations, for example @NotFoundResponse, which includes the corresponding @ApiResponse.'],
+  ['t', 'What do you gain by generating clients from the OpenAPI document, and which problems occur?', 'Gained are type safety across the language boundary and less routine work: if a field is renamed, the front end does not compile any more, instead of showing undefined. Types, paths and enums are always those of the server. This is particularly worthwhile with many operations and several consumers.\nProblems: the quality depends on the document, with missing required information everything is optional, with unstable operation ids the method names change. Some generators create extensive code with dependencies of their own that nobody wants to maintain; therefore I often generate only the types and write the thin call layer myself. New enum values can break strict clients. Generated code should be created in the build from a versioned document and not from a running server, so that a build is repeatable. And a shared client library in Java must not couple services to the same release.'],
+  ['t', 'What belongs in a good description of an operation beyond what the generator finds?', 'The purpose in one sentence from the point of view of the caller, not of the implementation. All expected responses, especially errors: which 4xx with which type in the ProblemDetail, and what the client can do. Realistic examples for request and response, as most developers copy these first. Meaning and units of fields: is the amount in cents or in rupees, is the time in UTC, what does null mean?\nFurthermore behaviour that no schema expresses: is the operation idempotent, is there an idempotency key, which sort order applies, which limits and rate limits, how fresh are the data? Is the result immediately visible or processed asynchronously? Which permission is needed? And the life cycle: since when available, deprecated with a reference to the successor. With this information a partner can integrate without asking questions.'],
+  ['t', 'How do you check that an implementation conforms to its OpenAPI document?', 'Several levels. If the interfaces are generated from the contract, the compiler guarantees paths, parameters and types. In integration tests a validator checks the actual requests and responses against the document; libraries such as swagger-request-validator can be inserted into MockMvc or RestClient. Then a response with an undocumented field or a wrong format fails.\nProperty-based tools such as Schemathesis generate requests from the document, including edge cases, and look for responses that are not described, above all status 500. From the point of view of the consumers, contract tests with Pact supplement this, since they check the fields really used. With code first the comparison of the generated document with the stored one is added. In production I could validate samples in the gateway, only logging, to find deviations of old clients.'],
+  ['t', 'What happens technically when springdoc generates the document?', 'On the first call of /v3/api-docs, springdoc asks the RequestMappingHandlerMapping for all registered mappings. For each handler method it reads path, HTTP method, consumes and produces, and analyses the parameters by their annotations: @PathVariable, @RequestParam, @RequestHeader, @RequestBody. Special parameters such as HttpServletRequest or Principal are ignored, Pageable is resolved into page, size and sort.\nThe types are translated into JSON Schema by the ModelConverters of swagger-core with the aid of Jackson, so that @JsonProperty and naming strategies are considered, plus constraints of Bean Validation. Generic return types are read by reflection. Methods of a @ControllerAdvice supply generic error responses. Then swagger annotations supplement or overwrite the result, customizers run, and the document is cached. Schemas are named after the simple class name, which leads to conflicts with equal names in several packages.'],
+  ['c', 'Find the breaking changes', 'Write class `Diff` with `static List<String> breaking(Map<String, Map<String, String>> before, Map<String, Map<String, String>> after)`. Keys of the outer map: `"GET /a 200"` (a response) or `"POST /a body"` (a request). Inner map: field → type, `!` at the end means required. Breaking: the operation is missing (`"GET /a 200 missing"`); **response**: field missing or type changed or no longer required; **request**: new required field, type changed, newly required. Output `"<operation>: <field>"`, each once, sorted.', `import java.util.*;
+class Diff {
+  static List<String> breaking(Map<String, Map<String, String>> before, Map<String, Map<String, String>> after) {
+    return before.equals(after) ? List.of() : List.of("changed");
+  }
+}`, `var v1 = Map.of("GET /a 200", Map.of("id", "int!", "name", "string!", "note", "string", "tag", "string"), "POST /a body", Map.of("name", "string!", "note", "string", "old", "int!"), "GET /b 200", Map.of("x", "int"));
+var v2 = Map.of("GET /a 200", Map.of("id", "string!", "name", "string", "note", "string!", "extra", "int!"), "POST /a body", Map.of("name", "string", "note", "string!", "size", "int!", "color", "string"));
+checkEq("[GET /a 200: id, GET /a 200: name, GET /a 200: tag, GET /b 200 missing, POST /a body: note, POST /a body: size]", Diff.breaking(v1, v2).toString(), "all rules");
+checkEq("[]", Diff.breaking(v1, v1).toString(), "unchanged");
+checkEq("[]", Diff.breaking(Map.of(), v1).toString(), "only new operations");
+checkEq("[]", Diff.breaking(Map.of("GET /c 200", Map.of("a", "int")), Map.of("GET /c 200", Map.of("a", "int!", "b", "int"))).toString(), "compatible response");`, `import java.util.*;
+class Diff {
+  static List<String> breaking(Map<String, Map<String, String>> before, Map<String, Map<String, String>> after) {
+    var out = new TreeSet<String>();
+    before.forEach((op, old) -> {
+      var now = after.get(op);
+      if (now == null) { out.add(op + " missing"); return; }
+      boolean request = op.endsWith(" body");
+      var fields = new HashSet<>(old.keySet());
+      fields.addAll(now.keySet());
+      for (String f : fields) if (breaks(old.get(f), now.get(f), request)) out.add(op + ": " + f);
+    });
+    return List.copyOf(out);
+  }
+  private static boolean breaks(String o, String n, boolean request) {
+    if (o == null) return request && must(n);
+    if (n == null) return !request;
+    if (!o.replace("!", "").equals(n.replace("!", ""))) return true;
+    return request ? !must(o) && must(n) : must(o) && !must(n);
+  }
+  private static boolean must(String type) { return type.endsWith("!"); }
+}`],
+  ['c', 'Records become schemas', 'Write class `Schemas` with `Schemas add(Class<?> recordType)` and `Map<String, String> all()` (sorted by name). Text per record: `{field: type, …}` in declaration order. Types: `String` → `string`, `int`/`long`/`Integer`/`Long` → `integer`, `boolean` → `boolean`, enum → `enum(A|B)`, record → its simple name (and it is added as well, also recursively), `List<X>` → `[X]` with the rules for X. Two different records with the same simple name: `IllegalStateException("duplicate schema <name>")`. Everything else: `object`.', `import java.util.*;
+class Schemas {
+  private final Map<String, String> out = new TreeMap<>();
+  Schemas add(Class<?> recordType) {
+    out.put(recordType.getSimpleName(), Arrays.toString(recordType.getRecordComponents()));
+    return this;
+  }
+  Map<String, String> all() { return out; }
+}`, `enum Color { RED, BLUE }
+record Tag(String name) { }
+record Node(long id, Node parent, List<Node> children) { }
+record Item(String name, int cents, boolean active, Color color, List<String> notes, List<Tag> tags, Object other) { }
+class Other { record Tag(int x) { } }
+checkEq("{Item={name: string, cents: integer, active: boolean, color: enum(RED|BLUE), notes: [string], tags: [Tag], other: object}, Tag={name: string}}", new Schemas().add(Item.class).all().toString(), "types and references");
+checkEq("{Node={id: integer, parent: Node, children: [Node]}}", new Schemas().add(Node.class).all().toString(), "recursive");
+checkEq(2, new Schemas().add(Tag.class).add(Item.class).add(Item.class).all().size(), "adding twice does no harm");
+String msg = "";
+try { new Schemas().add(Item.class).add(Other.Tag.class); } catch (IllegalStateException e) { msg = e.getMessage(); }
+checkEq("duplicate schema Tag", msg, "same simple name");`, `import java.lang.reflect.*;
+import java.util.*;
+import java.util.stream.*;
+class Schemas {
+  private final Map<String, String> out = new TreeMap<>();
+  private final Map<String, Class<?>> owner = new HashMap<>();
+
+  Schemas add(Class<?> r) {
+    Class<?> known = owner.putIfAbsent(r.getSimpleName(), r);       // before the fields: recursion ends here
+    if (known == r) return this;
+    if (known != null) throw new IllegalStateException("duplicate schema " + r.getSimpleName());
+    out.put(r.getSimpleName(), Arrays.stream(r.getRecordComponents())
+        .map(c -> c.getName() + ": " + type(c.getGenericType())).collect(Collectors.joining(", ", "{", "}")));
+    return this;
+  }
+  Map<String, String> all() { return out; }
+
+  private String type(Type t) {
+    if (t instanceof ParameterizedType p && p.getRawType() == List.class) return "[" + type(p.getActualTypeArguments()[0]) + "]";
+    if (!(t instanceof Class<?> c)) return "object";
+    if (c == String.class) return "string";
+    if (c == int.class || c == long.class || c == Integer.class || c == Long.class) return "integer";
+    if (c == boolean.class) return "boolean";
+    if (c.isEnum()) return Arrays.stream(c.getEnumConstants()).map(Object::toString).collect(Collectors.joining("|", "enum(", ")"));
+    if (c.isRecord()) { add(c); return c.getSimpleName(); }
+    return "object";
+  }
+}`],
+  ['c', 'Check a response against the schema', 'Write class `Validator` with `static List<String> check(Map<String, String> schema, Map<String, Object> json)`. Types: `string`, `integer` (Integer or Long), `boolean`, `enum(A|B)`, `[type]` for lists; `!` at the end: required. Messages, sorted: `"missing x"` (required and not there **or null**), `"type x"` (wrong type; null for an optional field is fine), `"unknown x"` (not in the schema), and for list elements `"type x[1]"`.', `import java.util.*;
+class Validator {
+  static List<String> check(Map<String, String> schema, Map<String, Object> json) {
+    var out = new ArrayList<String>();
+    for (String f : schema.keySet()) if (!json.containsKey(f)) out.add("missing " + f);
+    return out;
+  }
+}`, `var schema = Map.of("id", "integer!", "name", "string!", "size", "enum(S|M)", "tags", "[string]", "on", "boolean");
+checkEq("[]", Validator.check(schema, Map.of("id", 1, "name", "x")).toString(), "minimal");
+checkEq("[]", Validator.check(schema, Map.of("id", 5L, "name", "x", "size", "M", "tags", List.of("a", "b"), "on", true)).toString(), "complete");
+var bad = new HashMap<String, Object>();
+bad.put("id", "1"); bad.put("name", null); bad.put("size", "XL"); bad.put("tags", Arrays.asList("a", 2, "c", null)); bad.put("on", null); bad.put("secret", 1);
+checkEq("[missing name, type id, type size, type tags[1], type tags[3], unknown secret]", Validator.check(schema, bad).toString(), "everything wrong");
+checkEq("[missing id, missing name, type tags]", Validator.check(schema, Map.of("tags", "a")).toString(), "not a list");
+checkEq("[type m[0][1]]", Validator.check(Map.of("m", "[[integer]]"), Map.of("m", List.of(List.of(1, "x"), List.of()))).toString(), "nested list");`, `import java.util.*;
+class Validator {
+  static List<String> check(Map<String, String> schema, Map<String, Object> json) {
+    var out = new TreeSet<String>();
+    schema.forEach((f, t) -> {
+      boolean required = t.endsWith("!");
+      Object v = json.get(f);
+      if (v == null) { if (required) out.add("missing " + f); }
+      else type(f, required ? t.substring(0, t.length() - 1) : t, v, out);
+    });
+    for (String f : json.keySet()) if (!schema.containsKey(f)) out.add("unknown " + f);
+    return List.copyOf(out);
+  }
+  private static void type(String path, String t, Object v, Set<String> out) {
+    if (t.startsWith("[") && v instanceof List<?> list) {
+      for (int i = 0; i < list.size(); i++) type(path + "[" + i + "]", t.substring(1, t.length() - 1), list.get(i), out);
+      return;
+    }
+    boolean ok = switch (t) {
+      case "string" -> v instanceof String;
+      case "integer" -> v instanceof Integer || v instanceof Long;
+      case "boolean" -> v instanceof Boolean;
+      default -> t.startsWith("enum(") && List.of(t.substring(5, t.length() - 1).split("\\\\|")).contains(String.valueOf(v));
+    };
+    if (!ok) out.add("type " + path);
+  }
+}`],
+],
+'idempotency-etags': [
+  ['m', 'What does “idempotent” mean for an HTTP request?', ['It always gives the same answer', 'It changes nothing', 'Repeating it leaves the same state as a single execution', 'It is cached'], 2, 'The answer may differ: DELETE gives 204, then 404.'],
+  ['m', 'Which operation is **not** idempotent?', ['PUT price = 900', 'DELETE /orders/7', 'GET /orders', 'PATCH stock = stock - 1'], 3, 'A relative change has an effect each time.'],
+  ['m', 'What does a timeout of a POST say?', ['Nothing about whether the server has processed it', 'The server has rejected it', 'The server has processed it', 'The body was wrong'], 0, 'Only the answer is missing.'],
+  ['m', 'Who creates the idempotency key?', ['The database', 'The load balancer', 'The server in the first response', 'The client, once per intention'], 3, 'Only the client knows that two requests mean the same thing.'],
+  ['m', 'A known key comes with a different body. What is a suitable answer?', ['The stored answer', '422', '201', '304'], 1, 'It is a bug in the client; a fingerprint of the content reveals it.'],
+  ['m', 'A second request with the same key arrives while the first one is still running. What is **wrong**?', ['To execute it as well', 'To answer 409 with Retry-After', 'To wait for the first one', 'To refuse it'], 0, 'This is precisely the double execution the key is supposed to prevent.'],
+  ['m', 'Why does the key belong in the same transaction as the booking?', ['It is faster', 'Because of the index', 'Otherwise a crash in between leaves only one of the two', 'JPA demands it'], 2, 'Either booked twice or refused for ever.'],
+  ['m', 'Which outcomes should not be stored under the key?', ['201', '422 from a business rule', '200', '503 because the bank is down'], 3, 'A repetition later can succeed.'],
+  ['m', 'Why is the key combined with the user or account?', ['For shorter keys', 'So that nobody receives the stored answer of another person', 'For sorting', 'Because UUIDs are not random'], 1, 'Two clients can accidentally or deliberately use the same key.'],
+  ['m', 'Which header does a client send in order to get data only if something has changed?', ['If-None-Match', 'If-Match', 'ETag', 'Cache-Control: no-store'], 0, 'The server answers 304 if the tag still applies.'],
+  ['m', 'What does `Cache-Control: no-cache` mean?', ['Do not store', 'Delete the cache', 'Store, but ask before each use', 'Only for images'], 2, 'no-store forbids storing.'],
+  ['m', 'What does the status 412 mean?', ['The body is too large', 'The condition of the client, such as If-Match, is not fulfilled', 'A header is missing', 'The login is missing'], 1, 'Precondition Failed. If the header is missing, 428 is suitable.'],
+  ['m', 'What does `ShallowEtagHeaderFilter` do?', ['It asks the database for the version', 'It prevents lost updates', 'It compresses', 'It buffers the finished response and hashes it'], 3, 'It saves transmission, not calculation.'],
+  ['m', 'What does `request.checkNotModified(etag)` return if the tag of the client is current?', ['true, and the response is set to 304', 'false', 'The ETag', 'null'], 0, 'Then the controller returns null and saves the expensive part.'],
+  ['m', 'Which statement prevents a lost update reliably?', ['if (version == v) save()', 'synchronized in the controller', 'UPDATE … WHERE id = ? AND version = ?', 'A longer timeout'], 2, 'The comparison and the writing are a single step; synchronized only applies to one instance.'],
+  ['m', 'What distinguishes `W/"v1"` from `"v1"`?', ['Nothing', 'It is a weak ETag: equal in meaning, not byte by byte', 'It is older', 'It applies to writing'], 1, 'If-Match needs strong tags.'],
+  ['m', 'After the server has restarted, all clients receive 200 instead of 304. What is the probable cause?', ['The cache is full', 'HTTP/2', 'A wrong Content-Type', 'The ETag is based on Object.hashCode()'], 3, 'Identity hash codes change with every start and differ between instances.'],
+  ['m', 'What is the simplest protection for “at most one invoice per order”?', ['A unique index on order_id', 'An idempotency key', 'A distributed lock', 'A nightly clean-up'], 0, 'A natural key also protects against two different clients.'],
+  ['m', 'An entity has `@Version`. The controller loads it freshly and sets the fields from the request. What is **not** recognised?', ['Two requests at exactly the same time', 'A deleted row', 'That the client has edited an old state', 'Nothing, everything is recognised'], 2, 'The version the client has seen must be sent along and compared.'],
+  ['m', 'What does `If-None-Match: *` with a PUT mean?', ['Always overwrite', 'Only create if nothing exists yet', 'Ignore the ETag', 'Delete everything'], 1, 'So two clients cannot both create the same resource.'],
+  ['o', `var done = new HashMap<String, Integer>();
+int booked = 0;
+for (String key : List.of("k1", "k1", "k2", "k1")) {
+  if (done.putIfAbsent(key, booked) == null) booked++;
+}
+System.out.println(booked + " " + done.size());`, ['4 2', '2 2', '2 4', '1 1'], 1, 'Only the first occurrence of a key has an effect.'],
+  ['o', `import org.springframework.http.ResponseEntity;
+
+public class Main {
+  public static void main(String[] args) {
+    System.out.println(ResponseEntity.ok().eTag("v1").build().getHeaders().getETag() + " "
+        + ResponseEntity.ok().eTag("\\"v1\\"").build().getHeaders().getETag() + " "
+        + ResponseEntity.ok().eTag("W/\\"v1\\"").build().getHeaders().getETag());
+  }
+}`, ['v1 "v1" W/"v1"', '"v1" ""v1"" "W/"v1""', '"v1" "v1" "v1"', '"v1" "v1" W/"v1"'], 3, 'Spring adds missing quotation marks and leaves existing ones and weak tags alone.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['o', `import org.springframework.http.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+@RestController class C {
+  @GetMapping("/a") ResponseEntity<String> a() { System.out.print("work "); return ResponseEntity.ok().eTag("1").body("data"); }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var mvc = MockMvcBuilders.standaloneSetup(new C()).build();
+    for (String t : new String[] {"\\"1\\"", "\\"0\\"", "W/\\"1\\"", "\\"0\\", \\"1\\""})
+      System.out.print(mvc.perform(get("/a").header("If-None-Match", t)).andReturn().getResponse().getStatus() + " ");
+  }
+}`, ['work 304 work 200 work 304 work 304 ', '304 work 200 304 304 ', 'work 304 work 200 work 200 work 200 ', 'work 200 work 200 work 200 work 200 '], 0, 'The controller always works; weak comparison and lists of tags are permitted for reading.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.WebRequest;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+@RestController class C {
+  @PutMapping("/a") String put(WebRequest r) {
+    if (r.checkNotModified("\\"2\\"")) return null;
+    return "saved";
+  }
+}
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    var mvc = MockMvcBuilders.standaloneSetup(new C()).build();
+    for (String t : new String[] {"\\"2\\"", "\\"1\\""}) {
+      var r = mvc.perform(put("/a").header("If-Match", t)).andReturn().getResponse();
+      System.out.print(r.getStatus() + r.getContentAsString() + " ");
+    }
+  }
+}`, ['304 412 ', '200saved 304 ', '200saved 412 ', '200saved 200saved '], 2, 'checkNotModified also evaluates If-Match and sets 412 itself.', { lib: 'Spring MVC 7.1 (spring-webmvc, spring-test)' }],
+  ['o', `int stock = 10;
+int asha = stock, ravi = stock;
+stock = asha - 1;
+stock = ravi - 2;
+System.out.print(stock + " ");
+stock = 10;
+stock -= 1;
+stock -= 2;
+System.out.println(stock);`, ['7 7', '8 7', '9 7', '8 8'], 1, 'Read, calculate, write: the second one overwrites the first. A relative change in one step does not lose anything.'],
+  ['o', `import java.util.concurrent.atomic.AtomicStampedReference;
+
+public class Main {
+  public static void main(String[] args) {
+    var doc = new AtomicStampedReference<>("draft", 1);
+    String seen = doc.getReference();
+    System.out.print(doc.compareAndSet(seen, "asha", 1, 2) + " ");
+    System.out.print(doc.compareAndSet(seen, "ravi", 1, 2) + " ");
+    System.out.println(doc.getReference() + " " + doc.getStamp());
+  }
+}`, ['true true ravi 3', 'true false draft 1', 'true true ravi 2', 'true false asha 2'], 3, 'The second write refers to version 1, which no longer exists.'],
+  ['o', `record Pay(String to, int cents) { }
+
+public class Main {
+  public static void main(String[] args) {
+    var first = new Pay("a", 500);
+    System.out.println(first.equals(new Pay("a", 500)) + " " + first.equals(new Pay("a", 900)) + " "
+        + (first.hashCode() == new Pay("a", 500).hashCode()));
+  }
+}`, ['true false true', 'false false false', 'true true true', 'true false false'], 0, 'Records compare by their values and so are suitable as a fingerprint in memory.'],
+  ['o', `import org.springframework.http.CacheControl;
+import java.time.Duration;
+
+public class Main {
+  public static void main(String[] args) {
+    System.out.println(CacheControl.noCache().getHeaderValue() + " | " + CacheControl.noStore().getHeaderValue() + " | "
+        + CacheControl.maxAge(Duration.ofMinutes(1)).cachePrivate().getHeaderValue());
+  }
+}`, ['no-store | no-cache | max-age=60', 'no-cache | no-store | max-age=1, private', 'no-cache | no-store | max-age=60, private', 'no-cache | no-store | private=60'], 2, 'max-age is in seconds; private forbids shared caches.', { lib: 'Spring MVC 7.1 (spring-web)' }],
+  ['o', `import java.util.*;
+
+public class Main {
+  static Map<String, String> store = new HashMap<>();
+  static String once(String key, java.util.function.Supplier<String> action) {
+    if (store.containsKey(key)) return store.get(key) + " (again)";
+    String r = action.get();
+    store.put(key, r);
+    return r;
+  }
+  public static void main(String[] args) {
+    int[] n = {0};
+    try { once("k", () -> { n[0]++; throw new IllegalStateException(); }); } catch (IllegalStateException e) { System.out.print("503 "); }
+    System.out.print(once("k", () -> "receipt " + ++n[0]) + ", ");
+    System.out.println(once("k", () -> "receipt " + ++n[0]));
+  }
+}`, ['503 receipt 1, receipt 1 (again)', '503 receipt 2, receipt 2 (again)', '503 receipt 2, receipt 3', '503 null, null (again)'], 1, 'The failed attempt is not stored; the successful one is.'],
+  ['o', `import java.nio.charset.StandardCharsets;
+import org.springframework.util.DigestUtils;
+
+public class Main {
+  static String tag(String body) { return "\\"" + DigestUtils.md5DigestAsHex(body.getBytes(StandardCharsets.UTF_8)).substring(0, 6) + "\\""; }
+  public static void main(String[] args) {
+    System.out.println(tag("a").equals(tag("a")) + " " + tag("a").equals(tag("a ")) + " " + tag("a").length());
+  }
+}`, ['true true 8', 'true false 6', 'false false 8', 'true false 8'], 3, 'A hash of the content is the same on all instances; every byte counts, even a space.', { lib: 'Spring Framework 7.1' }],
+  ['o', `int version = 5;
+int seen = 5, rows = 0;
+for (String who : List.of("asha", "ravi")) {
+  rows = version == seen ? 1 : 0;                      // UPDATE … WHERE version = 5
+  version += rows;
+  System.out.print(who + ":" + rows + " ");
+}
+System.out.println(version);`, ['asha:1 ravi:0 6', 'asha:1 ravi:1 7', 'asha:0 ravi:0 5', 'asha:1 ravi:0 5'], 0, 'After the first update the condition no longer matches.'],
+  ['o', `var seen = new HashSet<Integer>();
+int total = 0;
+for (int[] message : new int[][] {{1, 50}, {2, 20}, {1, 50}, {3, 5}, {2, 20}})
+  if (seen.add(message[0])) total += message[1];
+System.out.println(total + " of " + seen.size());`, ['145 of 5', '145 of 3', '75 of 3', '75 of 5'], 2, 'At least once delivered, effectively processed once: Set.add returns false for duplicates.'],
+  ['t', 'How do you make sure that a customer is not charged twice?', 'The client generates an idempotency key for each payment intention and sends it with the first request and with every repetition. On the server a table has a unique constraint on account and key. Within one database transaction I insert the key together with a hash of the request, execute the booking and store the response. If the insertion fails because the key exists, I return the stored response, 409 if the first one is still running, and 422 if the content differs.\nIf an external provider makes the charge, I first commit the state PENDING, then call the provider with the same key and afterwards store the result. A job repeats PENDING entries after a crash; the provider recognises the key. Temporary errors are not stored. In addition a natural constraint, such as one successful payment per order, protects against two different keys.'],
+  ['t', 'Which HTTP methods are idempotent, and why does that matter in practice?', 'GET, HEAD, OPTIONS, PUT and DELETE are defined as idempotent, POST is not, and PATCH only depending on its content. Idempotent means that the state of the server after several executions is the same as after one; the answers may differ. A PUT with the complete new state fulfils that, a POST that creates an order does not.\nIn practice this decides about repetition. Clients, proxies, gateways and service meshes automatically repeat idempotent methods after connection errors. If I violate the definition, such as a GET that triggers something, or a PUT that sends an e-mail each time, repetitions cause damage that can hardly be reproduced. Conversely, for a POST I have to make repetition possible explicitly with a key. Safe methods, GET and HEAD, additionally promise to change nothing at all, so that crawlers and prefetching may call them.'],
+  ['t', 'Explain ETag, If-None-Match and If-Match.', 'An ETag is an identifier for the current state of a representation, sent as a response header. When reading, the client sends the known value in If-None-Match; if it still applies, the server answers 304 without a body, and the client uses its copy. That saves transmission and, if the tag can be determined cheaply, also calculation.\nWhen writing, the client sends the value in If-Match: carry out the change only if the state is still this one. If somebody else has changed the resource, the server answers 412. This is optimistic locking over HTTP and prevents lost updates. If I insist on the header, a missing one gives 428. Strong tags promise byte equality and are necessary for If-Match, weak ones with W/ suffice for reading. In Spring, ResponseEntity.eTag and WebRequest.checkNotModified do most of the work.'],
+  ['t', 'What is a lost update, and how do you prevent it?', 'Two users read the same state, both change it, and the second write overwrites the first without noticing. No error occurs, the data are simply wrong. A transaction alone does not help, since reading and writing lie in different requests, with minutes of thinking time in between.\nOptimistic: the record has a version, the client sends back the version it has read, and the update contains the condition on this version. If 0 rows are changed, I answer 412 or 409, and the user decides with both states in view. In JPA @Version does this, but the version of the client must be compared, not the one just loaded. Pessimistic: a lock with SELECT FOR UPDATE, suitable for short operations with frequent conflicts, not across user interactions. Often a relative operation helps too, such as stock = stock - 1 with a check in the same statement.'],
+  ['t', 'Why is storing idempotency keys only in Redis problematic?', 'Redis and the database have no common transaction. If I set the key first and the application crashes before the booking, repetitions are refused, although nothing happened. If I book first and then set the key, a crash leads to a double booking. An expiry time on the key only moves the problem. In addition Redis can lose the last writes in a failover, precisely when many clients repeat.\nThat is why the truth lies in the database that also contains the effect: a table with a unique constraint, in the same transaction. Redis can be useful as a fast filter in front, to answer the most frequent repetitions without the database, or for operations in which a rare double execution is acceptable, such as sending a notification. If the effect itself lies in another system, the key is passed on to it, because only it can guarantee uniqueness.'],
+  ['t', 'What does a 304 save, and when is an ETag not worthwhile?', 'In any case the transmission of the body: important for mobile networks and large responses. Whether the server saves work depends on how the tag arises. If it is calculated from the finished response, as with ShallowEtagHeaderFilter, the queries and the serialisation have already run. If it comes from a version column or a timestamp that a small query supplies, I can answer before the expensive part.\nIt is not worthwhile for small responses, as the request itself costs the round trip; for data that change with each call; and for streams, since the filter would have to buffer them. If data may be a few seconds old, Cache-Control with max-age is better, because then not even a request takes place. For lists the tag has to take into account everything: filter, page, and each element, for example with the maximum version and the number.'],
+  ['t', 'How do you choose between 409, 412, 422 and 428?', '412 Precondition Failed belongs to conditional requests: the client has named a condition such as If-Match, and it does not apply. 428 Precondition Required says that the server insists on such a condition and it is missing. 409 Conflict stands for a contradiction with the current state without a named condition: the order has already been shipped, the e-mail address is taken, or a request with the same idempotency key is still running.\n422 Unprocessable Content means that the request is syntactically right but not processable in content, for example an idempotency key that is used with another body, or a violated business rule, where many teams use 400 or 409. It is more important than the finest distinction that the same case always gives the same status and that the ProblemDetail has a type on which the client can branch.'],
+  ['t', 'How do you handle duplicates with messages from Kafka or RabbitMQ?', 'Brokers deliver at least once: if a consumer crashes after processing and before confirming, the message comes again. So the processing must bear repetition. The simplest way is a naturally idempotent operation, for example “set the status to SHIPPED” or an upsert by a business key. If that is not possible, I use an inbox table: the id of the message is inserted in the same transaction as the effect; a violated unique constraint means already processed.\nThe id must come from the sender and remain the same for repeated sending, so it belongs in the outbox record there. Kafka transactions only provide exactly-once within Kafka, from topic to topic, not for a database or an e-mail. For external effects I pass on an idempotency key. The inbox is cleaned up after a period that is longer than the possible redelivery.'],
+  ['t', 'How do you test idempotency and conditional requests?', 'With MockMvc or an integration test: the same request with the same key twice; expected are the same answer, the replay header, and exactly one booking in the database. Then with a different body 422, without a key 400. A failure in the middle: the mocked provider throws, afterwards nothing is stored, and the repetition succeeds. For the race I start twenty threads with the same key on a real database through Testcontainers and expect one booking and otherwise replays or 409; H2 behaves differently with locks.\nFor ETags: GET gives a tag, GET with the tag gives 304 without a body, after a PUT the tag is a different one. Two PUTs with the same If-Match: the first 204, the second 412, and the content is that of the first. Missing If-Match gives 428. Also simultaneously, as a comparison in the controller passes the sequential test.'],
+  ['t', 'Optimistic or pessimistic locking: what do you choose when?', 'Optimistic locking assumes that conflicts are rare. Nobody waits; the conflict is noticed when writing, by a version. It suits web applications, where minutes lie between reading and saving, because no lock may be held for that long. The price: in case of conflict the work must be repeated or merged, and with many conflicts throughput collapses because of constant repetition.\nPessimistic locking reserves the row when reading, with SELECT FOR UPDATE. It suits short transactions with frequent conflicts on the same row, such as the last seats in a concert, and cases in which a repetition is expensive. Risks are waiting, exhausted connections and deadlocks, so set a lock timeout, keep a fixed order, and never call foreign systems during it. Often a third way is best: a single atomic statement with a condition, UPDATE … SET stock = stock - 1 WHERE stock > 0.'],
+  ['c', 'An idempotency store', 'Write class `Once` with `Once(long keepMs, LongSupplier clock)` and `String run(String user, String key, String body, Supplier<String> action)`. New: run the action, store and return the result. Known: the same result with the suffix `" (replayed)"`. Known with another `body`: `"422"`. While the action is running (called again from within the action): `"409"`. If the action throws, the exception goes on and nothing remains stored. After `keepMs` the key counts as new. Keys apply per user.', `import java.util.*;
+import java.util.function.*;
+class Once {
+  private final Map<String, String> done = new HashMap<>();
+  Once(long keepMs, LongSupplier clock) { }
+  String run(String user, String key, String body, Supplier<String> action) {
+    if (done.containsKey(key)) return done.get(key);
+    String r = action.get();
+    done.put(key, r);
+    return r;
+  }
+}`, `long[] now = {0}; int[] n = {0};
+Once o = new Once(1000, () -> now[0]);
+Supplier<String> pay = () -> "receipt " + ++n[0];
+checkEq("receipt 1", o.run("asha", "k1", "500", pay), "new");
+checkEq("receipt 1 (replayed)", o.run("asha", "k1", "500", pay), "repeated");
+checkEq("receipt 1 (replayed)", o.run("asha", "k1", "500", pay), "suffix only once");
+checkEq("422", o.run("asha", "k1", "900", pay), "other body");
+checkEq("receipt 2", o.run("ravi", "k1", "500", pay), "other user");
+checkEq("receipt 3", o.run("a", "b/c", "x", pay), "user a, key b/c");
+checkEq("receipt 4", o.run("a/b", "c", "x", pay), "no collision when joining");
+String[] inner = {""};
+o.run("asha", "k2", "1", () -> { inner[0] = o.run("asha", "k2", "1", pay); return "x"; });
+checkEq("409", inner[0], "still running");
+boolean thrown = false;
+try { o.run("asha", "k3", "1", () -> { throw new IllegalStateException("bank down"); }); } catch (IllegalStateException e) { thrown = true; }
+check(thrown, "exception goes on");
+checkEq("receipt 5", o.run("asha", "k3", "1", pay), "may be repeated");
+now[0] = 999; checkEq("receipt 1 (replayed)", o.run("asha", "k1", "500", pay), "still stored");
+now[0] = 1000; checkEq("receipt 6", o.run("asha", "k1", "500", pay), "expired");`, `import java.util.*;
+import java.util.function.*;
+class Once {
+  private record Id(String user, String key) { }
+  private record Entry(String body, String result, long at) { }
+  private final Map<Id, Entry> entries = new HashMap<>();
+  private final long keepMs;
+  private final LongSupplier clock;
+  Once(long keepMs, LongSupplier clock) { this.keepMs = keepMs; this.clock = clock; }
+
+  String run(String user, String key, String body, Supplier<String> action) {
+    Id id = new Id(user, key);
+    long now = clock.getAsLong();
+    synchronized (this) {
+      entries.values().removeIf(e -> e.result() != null && now - e.at() >= keepMs);
+      Entry old = entries.putIfAbsent(id, new Entry(body, null, now));
+      if (old != null) {
+        if (!old.body().equals(body)) return "422";
+        return old.result() == null ? "409" : old.result() + " (replayed)";
+      }
+    }
+    try {
+      String result = action.get();                       // outside the lock: others may work meanwhile
+      synchronized (this) { entries.put(id, new Entry(body, result, now)); }
+      return result;
+    } catch (RuntimeException | Error e) {
+      synchronized (this) { entries.remove(id); }
+      throw e;
+    }
+  }
+}`],
+  ['c', 'Conditional requests', 'Write class `Resource` with `Resource(String body)`, `Answer get(String ifNoneMatch)` and `Answer put(String ifMatch, String body)`; `record Answer(int status, String etag, String body)`. The ETag is `"v<n>"` with quotation marks, n starts at 1 and grows with every successful `put`. `get`: null → 200; the header is a list with commas, tags may be weak (`W/"v1"`), `*` always matches → 304 with body null. `put`: null → 428; only strong tags count, list and `*` allowed; no match → 412 with the **current** tag and body null; success: 204 with the new tag, body null.', `record Answer(int status, String etag, String body) { }
+class Resource {
+  private String body; private int version = 1;
+  Resource(String body) { this.body = body; }
+  Answer get(String ifNoneMatch) { return new Answer(200, "v" + version, body); }
+  Answer put(String ifMatch, String body) { this.body = body; version++; return new Answer(204, "v" + version, null); }
+}`, `Resource r = new Resource("a");
+checkEq("Answer[status=200, etag=\\"v1\\", body=a]", r.get(null).toString(), "first reading");
+checkEq("Answer[status=304, etag=\\"v1\\", body=null]", r.get("\\"v1\\"").toString(), "unchanged");
+checkEq(304, r.get("W/\\"v1\\"").status(), "weak is sufficient for reading");
+checkEq(304, r.get("\\"v0\\" , W/\\"v1\\"").status(), "list");
+checkEq(304, r.get("*").status(), "star");
+checkEq(200, r.get("\\"v11\\"").status(), "exact comparison");
+checkEq("Answer[status=428, etag=\\"v1\\", body=null]", r.put(null, "x").toString(), "condition missing");
+checkEq("Answer[status=204, etag=\\"v2\\", body=null]", r.put("\\"v1\\"", "asha").toString(), "first one wins");
+checkEq("Answer[status=412, etag=\\"v2\\", body=null]", r.put("\\"v1\\"", "ravi").toString(), "second one is too late");
+checkEq("asha", r.get(null).body(), "nothing overwritten");
+checkEq(412, r.put("W/\\"v2\\"", "x").status(), "weak is not sufficient for writing");
+checkEq(204, r.put("\\"v9\\",\\"v2\\"", "b").status(), "list when writing");
+checkEq("Answer[status=204, etag=\\"v4\\", body=null]", r.put("*", "c").toString(), "star when writing");
+checkEq(200, r.get("\\"v1\\"").status(), "old state");`, `import java.util.*;
+record Answer(int status, String etag, String body) { }
+class Resource {
+  private String body; private int version = 1;
+  Resource(String body) { this.body = body; }
+
+  synchronized Answer get(String ifNoneMatch) {
+    return matches(ifNoneMatch, true) ? new Answer(304, tag(), null) : new Answer(200, tag(), body);
+  }
+  synchronized Answer put(String ifMatch, String body) {
+    if (ifMatch == null) return new Answer(428, tag(), null);
+    if (!matches(ifMatch, false)) return new Answer(412, tag(), null);
+    this.body = body;
+    version++;
+    return new Answer(204, tag(), null);
+  }
+  private String tag() { return "\\"v" + version + "\\""; }
+
+  private boolean matches(String header, boolean weakAllowed) {
+    if (header == null) return false;
+    return Arrays.stream(header.split(",")).map(String::strip)
+        .map(t -> weakAllowed && t.startsWith("W/") ? t.substring(2) : t)
+        .anyMatch(t -> t.equals("*") || t.equals(tag()));
+  }
+}`],
+  ['c', 'An inbox for messages', 'Write class `Account` with `boolean apply(String messageId, int cents)`, `int balance()` and `int seen()`. Each message has an effect at most once (`false` = duplicate). A booking that would make the balance negative throws `IllegalStateException("not covered")` and must **not** mark the message as processed, so that it can succeed later. Only the last 1000 message ids are kept. The class must be usable by several threads.', `import java.util.*;
+class Account {
+  private final Set<String> ids = new HashSet<>();
+  private int balance;
+  boolean apply(String messageId, int cents) {
+    ids.add(messageId);
+    if (balance + cents < 0) throw new IllegalStateException("not covered");
+    balance += cents;
+    return true;
+  }
+  int balance() { return balance; }
+  int seen() { return ids.size(); }
+}`, `Account a = new Account();
+check(a.apply("m1", 100), "new");
+check(!a.apply("m1", 100), "duplicate");
+checkEq(100, a.balance(), "only once");
+String msg = "";
+try { a.apply("m2", -150); } catch (IllegalStateException e) { msg = e.getMessage(); }
+checkEq("not covered", msg, "refused");
+checkEq(100, a.balance(), "unchanged");
+a.apply("m3", 80);
+check(a.apply("m2", -150), "succeeds later");
+checkEq(30, a.balance(), "balance");
+for (int i = 0; i < 2000; i++) a.apply("x" + i, 1);
+checkEq(1000, a.seen(), "limited");
+check(!a.apply("x1999", 1), "new ids are known");
+check(!a.apply("x1000", 1), "the oldest one still kept");
+checkEq(2030, a.balance(), "sum");
+Account b = new Account();
+var threads = new ArrayList<Thread>();
+for (int t = 0; t < 4; t++) { Thread th = new Thread(() -> { for (int i = 0; i < 500; i++) b.apply("y" + i, 1); }); threads.add(th); th.start(); }
+for (Thread th : threads) th.join();
+checkEq(500, b.balance(), "four threads, the same messages");`, `import java.util.*;
+class Account {
+  private static final int KEEP = 1000;
+  private final LinkedHashSet<String> ids = new LinkedHashSet<>();
+  private int balance;
+
+  synchronized boolean apply(String messageId, int cents) {
+    if (ids.contains(messageId)) return false;
+    if (balance + cents < 0) throw new IllegalStateException("not covered");   // before anything is changed
+    balance += cents;
+    ids.add(messageId);
+    if (ids.size() > KEEP) ids.removeFirst();
+    return true;
+  }
+  synchronized int balance() { return balance; }
+  synchronized int seen() { return ids.size(); }
+}`],
+],
 };

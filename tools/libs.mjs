@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 export const DIR = join(dirname(fileURLToPath(import.meta.url)), '.libs');
 const SPRING = '7.1.1', TOMCAT = '11.0.30', BOOT = '4.2.1';
 // Extra folders, added to the class path only when the `lib` text matches (see pick): .libs/boot for 'Spring Boot' and
-// 'Spring MVC', .libs/actuator, .libs/mapstruct, .libs/xml, .libs/logback.
+// 'Spring MVC', .libs/data for 'Spring Data', .libs/jdbc for 'JDBC' or 'JPA', .libs/jpa for 'JPA', .libs/openapi for 'springdoc', .libs/actuator, .libs/mapstruct, .libs/xml, .libs/logback.
 export const EXTRA = {
   boot: [
     ...['autoconfigure', 'webmvc', 'tomcat', 'jackson', 'servlet', 'web-server', 'http-converter', 'http-client', 'restclient', 'validation',
@@ -16,7 +16,7 @@ export const EXTRA = {
       .map(a => `org.springframework.boot:spring-boot-${a}:${BOOT}`),
     `org.springframework:spring-webmvc:${SPRING}`, `org.springframework:spring-test:${SPRING}`,
     'tools.jackson.core:jackson-databind:3.1.9', 'tools.jackson.core:jackson-core:3.1.9', 'com.fasterxml.jackson.core:jackson-annotations:2.21',
-    'org.yaml:snakeyaml:2.7', 'org.assertj:assertj-core:3.27.7', `org.springframework.boot:spring-boot-loader-tools:${BOOT}`, 'org.apache.commons:commons-compress:1.27.1', 'commons-io:commons-io:2.16.1', 'org.apache.commons:commons-lang3:3.18.0',
+    'org.yaml:snakeyaml:2.7', 'org.hamcrest:hamcrest:3.0', 'org.assertj:assertj-core:3.27.7', `org.springframework.boot:spring-boot-loader-tools:${BOOT}`, 'org.apache.commons:commons-compress:1.27.1', 'commons-io:commons-io:2.16.1', 'org.apache.commons:commons-lang3:3.18.0',
   ],
   actuator: [
     ...['actuator', 'actuator-autoconfigure', 'health', 'micrometer-metrics', 'micrometer-observation'].map(a => `org.springframework.boot:spring-boot-${a}:${BOOT}`),
@@ -24,9 +24,20 @@ export const EXTRA = {
   ],
   mapstruct: ['org.mapstruct:mapstruct:1.6.3', 'org.mapstruct:mapstruct-processor:1.6.3'],
   xml: ['tools.jackson.dataformat:jackson-dataformat-xml:3.1.9', 'org.codehaus.woodstox:stax2-api:4.2.2', 'com.fasterxml.woodstox:woodstox-core:7.1.1'],
+  data: ['org.springframework.data:spring-data-commons:4.2.1', `org.springframework:spring-tx:${SPRING}`],
+  jdbc: [`org.springframework:spring-jdbc:${SPRING}`, `org.springframework:spring-tx:${SPRING}`, 'com.h2database:h2:2.5.252'],
+  jpa: ['org.springframework.data:spring-data-jpa:4.2.1', `org.springframework:spring-orm:${SPRING}`, 'org.hibernate.orm:hibernate-core:7.4.18.Final',
+    'jakarta.persistence:jakarta.persistence-api:3.2.0', 'jakarta.transaction:jakarta.transaction-api:2.0.1', 'org.hibernate.models:hibernate-models:1.1.2',
+    'net.bytebuddy:byte-buddy:1.18.17', 'jakarta.xml.bind:jakarta.xml.bind-api:4.0.4', 'org.glassfish.jaxb:jaxb-runtime:4.0.7', 'org.glassfish.jaxb:jaxb-core:4.0.7',
+    'org.glassfish.jaxb:txw2:4.0.7', 'com.sun.istack:istack-commons-runtime:4.1.2', 'jakarta.activation:jakarta.activation-api:2.1.4',
+    'org.antlr:antlr4-runtime:4.13.2', 'org.aspectj:aspectjweaver:1.9.27'],
+  openapi: ['webmvc-api', 'common'].map(a => `org.springdoc:springdoc-openapi-starter-${a}:3.3.0`).concat(
+    ['core', 'annotations', 'models'].map(a => `io.swagger.core.v3:swagger-${a}:3.0.0`),
+    ['tools.jackson.dataformat:jackson-dataformat-yaml:3.1.9', 'org.snakeyaml:snakeyaml-engine:3.0.1',
+      'jakarta.xml.bind:jakarta.xml.bind-api:4.0.4', 'jakarta.activation:jakarta.activation-api:2.1.4']),
   logback: ['ch.qos.logback:logback-classic:1.6.8', 'ch.qos.logback:logback-core:1.6.8'],
 };
-const WHEN = { boot: /Spring Boot|Spring MVC|MapStruct|Actuator/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, logback: /Logback/ };
+const WHEN = { boot: /Spring Boot|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, logback: /Logback/ };
 // The jars for one `lib` text (slf4j-nop gives way to Logback).
 export function pick(lib) {
   const list = d => (existsSync(d) ? readdirSync(d) : []).filter(f => f.endsWith('.jar')).map(f => join(d, f));

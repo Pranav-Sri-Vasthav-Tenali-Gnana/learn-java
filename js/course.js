@@ -348,13 +348,13 @@ export const MODULES = [
     ['dtos-mapping', 'DTOs, Records & MapStruct', 'DTOs, records, MapStruct, layering'],
     ['validation', 'Bean Validation in Spring MVC', 'Bean Validation, @Valid vs @Validated, custom & cross-field constraints, groups, method validation'],
     ['error-handling', 'Error Handling & ProblemDetail', '@ExceptionHandler, @RestControllerAdvice, ProblemDetail (RFC 9457)'],
-    ['pagination-sorting', 'Pagination Sorting', 'Pageable, Slice, keyset pagination'],
+    ['pagination-sorting', 'Pagination & Sorting', 'Pageable, Slice, keyset pagination'],
     ['api-versioning', 'API Versioning', 'Spring Framework 7 API versioning'],
-    ['filters-interceptors', 'Filters Interceptors', 'Filters vs HandlerInterceptors vs argument resolvers vs AOP'],
-    ['cors-multipart-async', 'CORS Multipart Async', 'CORS config, file upload/download, async requests, SSE'],
+    ['filters-interceptors', 'Filters, Interceptors & Argument Resolvers', 'Filters vs HandlerInterceptors vs argument resolvers vs AOP'],
+    ['cors-multipart-async', 'CORS, Files, Async & SSE', 'CORS config, file upload/download, async requests, SSE'],
     ['http-clients', 'HTTP Clients', 'RestTemplate (legacy), RestClient, WebClient, HTTP interface clients'],
-    ['openapi-springdoc', 'Openapi Springdoc', 'springdoc-openapi, Swagger UI'],
-    ['idempotency-etags', 'Idempotency Etags', 'Idempotency keys, ETags, conditional requests'] ] },
+    ['openapi-springdoc', 'OpenAPI & springdoc', 'springdoc-openapi, Swagger UI'],
+    ['idempotency-etags', 'Idempotency Keys & ETags', 'Idempotency keys, ETags, conditional requests'] ] },
   { g: 'Spring', id: 'm43', t: 'Spring Data, Transactions, Caching & Migrations', c: '#4ade80', lv: 'Spring', d: 'Spring Data Repositories, Query Methods, Specifications Auditing and more.', ls: [
     ['spring-data-repositories', 'Spring Data Repositories', 'CrudRepository vs JpaRepository, PagingAndSorting, repository proxies'],
     ['query-methods', 'Query Methods', 'Derived queries, @Query, native, @Modifying, projections (interface, class, dynamic)'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
