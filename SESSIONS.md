@@ -33,7 +33,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S14** · O · M28–M29 JIT/profiling/troubleshooting, reflection/annotations/proxies/modules (13) · done 2026-12-19
 - [x] **S15** · O · M39–M40 Servlets & Jakarta EE, Spring Core & IoC (15) · done 2026-12-19
 - [x] **S16** · O · M41 + M42 lessons 1–7 Spring Boot, Spring MVC part 1 (14) · done 2026-12-19
-- [ ] **S17** · O · M42 lessons 8–14 + M43 Spring MVC part 2, Spring Data & transactions (16)
+- [ ] **S17** · O · M42 lessons 8–14 + M43 Spring MVC part 2, Spring Data & transactions (16) · ⏸ partial: M42 done 2026-12-20; remaining M43 (all 9 lessons)
 - [ ] **S18** · O · M44 Spring Security & identity (11)
 - [ ] **S19** · O · M45–M46 AOP/events/scheduling/async, testing Spring (13)
 - [ ] **S20** · O · M59–M60 Spring AI, LangChain4j & agents (13)
