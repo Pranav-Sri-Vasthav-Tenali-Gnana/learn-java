@@ -214,12 +214,12 @@ export const MODULES = [
     ['method-handles', 'MethodHandles, VarHandles & ServiceLoader', 'MethodHandles, VarHandles, ServiceLoader'],
     ['jpms-modules', 'The Module System (JPMS)', 'module-info, requires/exports/opens, --add-opens, jlink'],
     ['agents-ffm', 'Java Agents & the FFM API', 'Java agents & instrumentation, FFM API (22) vs JNI'] ] },
-  { g: 'Engineering Practice', id: 'm30', t: 'Build Tools & Dependencies', c: '#34d399', lv: 'Practice', d: 'Maven Basics, Maven Dependencies, Maven Advanced and more.', ls: [
+  { g: 'Engineering Practice', id: 'm30', t: 'Build Tools & Dependencies', c: '#34d399', lv: 'Practice', d: 'Maven, Gradle and a trustworthy supply chain.', ls: [
     ['maven-basics', 'Maven Basics', 'POM, coordinates, lifecycle, phases vs goals, mvn clean install'],
-    ['maven-dependencies', 'Maven Dependencies', 'Scopes, transitive deps, exclusions, conflicts, BOMs, dependencyManagement'],
-    ['maven-advanced', 'Maven Advanced', 'Plugins, profiles, multi-module, settings.xml, repositories, Artifactory/Nexus'],
+    ['maven-dependencies', 'Maven Dependencies', 'Scopes, transitive deps, exclusions, conflicts, BOMs'],
+    ['maven-advanced', 'Maven Advanced', 'Plugins, profiles, multi-module, settings.xml, Nexus'],
     ['gradle', 'Gradle', 'Kotlin DSL, tasks, configurations, wrapper, build cache'],
-    ['supply-chain', 'Supply Chain', 'Reproducible builds, dependency locking, SBOM, OWASP dependency-check, signing'] ] },
+    ['supply-chain', 'Supply Chain Security', 'Reproducible builds, locking, SBOM, CVE scans, signing'] ] },
   { g: 'Engineering Practice', id: 'm31', t: 'Testing', c: '#f87171', lv: 'Practice', d: 'Test Pyramid, Junit5, Assertj and more.', ls: [
     ['test-pyramid', 'Test Pyramid', 'Unit/integration/system/acceptance, what each proves'],
     ['junit5', 'Junit5', 'Lifecycle, assertions, parameterized, nested, dynamic tests, extensions'],
@@ -228,11 +228,11 @@ export const MODULES = [
     ['tdd', 'TDD', 'Red-green-refactor on a real feature, test data builders, Object Mother'],
     ['coverage-mutation', 'Coverage Mutation', 'JaCoCo, PIT mutation testing, ArchUnit, property-based (jqwik)'],
     ['testing-hard-things', 'Testing Hard Things', 'Time, randomness, files, concurrency, flaky-test hunting'] ] },
-  { g: 'Engineering Practice', id: 'm32', t: 'Clean Code & SOLID', c: '#38bdf8', lv: 'Practice', d: 'SOLID, Design Principles, Code Smells Refactoring and more.', ls: [
+  { g: 'Engineering Practice', id: 'm32', t: 'Clean Code & SOLID', c: '#38bdf8', lv: 'Practice', d: 'SOLID, design principles, code smells and refactoring, clean and hexagonal architecture.', ls: [
     ['solid', 'SOLID', 'SRP, OCP, LSP, ISP, DIP with Java refactors'],
-    ['design-principles', 'Design Principles', 'DRY, KISS, YAGNI, separation of concerns, Effective Java highlights'],
-    ['code-smells-refactoring', 'Code Smells Refactoring', 'Smells catalogue and refactoring moves'],
-    ['clean-hexagonal', 'Clean Hexagonal', 'Layered, clean and hexagonal architecture in Java packages'] ] },
+    ['design-principles', 'Design Principles', 'DRY, KISS, YAGNI, coupling, Effective Java highlights'],
+    ['code-smells-refactoring', 'Code Smells & Refactoring', 'Smells catalogue and safe refactoring moves'],
+    ['clean-hexagonal', 'Layered, Clean & Hexagonal', 'Ports and adapters in Java packages, dependency rule, ArchUnit'] ] },
   { g: 'Engineering Practice', id: 'm33a', t: 'Design Patterns in Java: Creational', c: '#fb923c', lv: 'Practice', d: 'Singleton, Factory Method, Abstract Factory, Builder and Prototype.', ls: [
     ['dp-singleton', 'Singleton', 'Six implementations, volatile and DCL, enum, attacks, DI'],
     ['dp-factory-method', 'Factory Method', 'Creator hooks, static and simple factories, Supplier registry'],
@@ -254,15 +254,15 @@ export const MODULES = [
     ['dp-iterator', 'Iterator', 'Iterable contract, look-ahead, trees, lazy pages, fail-fast'],
     ['dp-mediator', 'Mediator', 'Star instead of web, typed events, update loops, orchestration'],
     ['dp-memento', 'Memento', 'Opaque snapshots, undo history, shallow-copy bug, rollback'] ] },
-  { g: 'Engineering Practice', id: 'm33d', t: 'Design Patterns in Java: Behavioural II', c: '#4ade80', lv: 'Practice', d: 'DP Observer, DP State, DP Strategy and more.', ls: [
-    ['dp-observer', 'DP Observer', ''],
-    ['dp-state', 'DP State', ''],
-    ['dp-strategy', 'DP Strategy', ''],
-    ['dp-template-method', 'DP Template Method', ''],
-    ['dp-visitor', 'DP Visitor', ''] ] },
-  { g: 'Engineering Practice', id: 'm33e', t: 'Design Patterns in Java: Enterprise & JDK', c: '#f59e0b', lv: 'Practice', d: 'DP Enterprise, DP in JDK Spring.', ls: [
-    ['dp-enterprise', 'DP Enterprise', 'Repository, Unit of Work, DTO, Service Layer, Specification, Front Controller'],
-    ['dp-in-jdk-spring', 'DP in JDK Spring', 'where the JDK and Spring use each pattern'] ] },
+  { g: 'Engineering Practice', id: 'm33d', t: 'Design Patterns in Java: Behavioural II', c: '#4ade80', lv: 'Practice', d: 'Observer, State, Strategy, Template Method and Visitor.', ls: [
+    ['dp-observer', 'Observer', 'Typed events, subscriptions, leaks, Flow, Spring events'],
+    ['dp-state', 'State', 'Transition tables, enum and sealed machines, races'],
+    ['dp-strategy', 'Strategy', 'Lambdas, registries, strategy enum, injected maps'],
+    ['dp-template-method', 'Template Method', 'Final frame, hooks, constructor trap, JdbcTemplate style'],
+    ['dp-visitor', 'Visitor', 'Double dispatch, sealed types and switch, file trees'] ] },
+  { g: 'Engineering Practice', id: 'm33e', t: 'Design Patterns in Java: Enterprise & JDK', c: '#f59e0b', lv: 'Practice', d: 'Repository to Front Controller, and where the JDK and Spring use each pattern.', ls: [
+    ['dp-enterprise', 'Enterprise Patterns', 'Repository, Unit of Work, DTO, Service Layer, Specification, Front Controller'],
+    ['dp-in-jdk-spring', 'Patterns in the JDK & Spring', 'Where the JDK and Spring use each pattern'] ] },
   { g: 'Engineering Practice', id: 'm34a', t: 'Data Structures & Algorithms in Java: Foundations', c: '#2dd4bf', lv: 'Practice', d: 'Big O, Arrays Hashing, Two Pointers and more.', ls: [
     ['big-o', 'Big O', ''],
     ['arrays-hashing', 'Arrays Hashing', ''],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
