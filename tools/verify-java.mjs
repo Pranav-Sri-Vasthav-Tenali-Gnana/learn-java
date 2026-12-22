@@ -43,7 +43,7 @@ async function exec(src, { jdk = 21, extra = [], main, stdin = '', preview = fal
   const prep = prepare(src, extra);
   for (const f of prep.files) writeFileSync(join(dir, f.name), f.src);
   const rel = preview ? ['--enable-preview', '--release', String(J.feature)] : ['--release', String(jdk)];
-  const c = await sh(join(J.bin, 'javac'), ['-encoding', 'UTF-8', '-nowarn', '-Xlint:-options', ...(lib ? ['-parameters', /MapStruct/.test(lib) ? '-proc:full' : '-proc:none', '-cp', jars.join(delimiter)] : []), ...rel, '-d', join(dir, 'out'), ...prep.files.map(f => join(dir, f.name))]);
+  const c = await sh(join(J.bin, 'javac'), ['-J-XX:TieredStopAtLevel=1', '-J-XX:+UseSerialGC', '-encoding', 'UTF-8', '-nowarn', '-Xlint:-options', ...(lib ? ['-parameters', /MapStruct/.test(lib) ? '-proc:full' : '-proc:none', '-cp', jars.join(delimiter)] : []), ...rel, '-d', join(dir, 'out'), ...prep.files.map(f => join(dir, f.name))]);
   if (c.code) return { ok: false, compileErr: c.out };
   const of = join(dir, 'stdout.txt'), fd = openSync(of, 'w');
   const code = await new Promise(res => {
