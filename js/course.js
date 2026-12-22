@@ -263,17 +263,17 @@ export const MODULES = [
   { g: 'Engineering Practice', id: 'm33e', t: 'Design Patterns in Java: Enterprise & JDK', c: '#f59e0b', lv: 'Practice', d: 'Repository to Front Controller, and where the JDK and Spring use each pattern.', ls: [
     ['dp-enterprise', 'Enterprise Patterns', 'Repository, Unit of Work, DTO, Service Layer, Specification, Front Controller'],
     ['dp-in-jdk-spring', 'Patterns in the JDK & Spring', 'Where the JDK and Spring use each pattern'] ] },
-  { g: 'Engineering Practice', id: 'm34a', t: 'Data Structures & Algorithms in Java: Foundations', c: '#2dd4bf', lv: 'Practice', d: 'Big O, Arrays Hashing, Two Pointers and more.', ls: [
-    ['big-o', 'Big O', ''],
-    ['arrays-hashing', 'Arrays Hashing', ''],
-    ['two-pointers', 'Two Pointers', ''],
-    ['sliding-window', 'Sliding Window', ''],
-    ['prefix-sums', 'Prefix Sums', ''],
-    ['binary-search', 'Binary Search', ''],
-    ['sorting-algorithms', 'Sorting Algorithms', 'bubble, selection, insertion, merge, quick, heap, counting'],
-    ['linked-lists', 'Linked Lists', ''],
-    ['stacks-queues-monotonic', 'Stacks Queues Monotonic', ''],
-    ['recursion', 'Recursion', ''] ] },
+  { g: 'Engineering Practice', id: 'm34a', t: 'Data Structures & Algorithms in Java: Foundations', c: '#2dd4bf', lv: 'Practice', d: 'Big O, the core array techniques, sorting, lists, stacks and recursion, with the problems interviewers ask.', ls: [
+    ['big-o', 'Big O & Complexity', 'Counting steps, growth, amortised cost, memory, what n allows'],
+    ['arrays-hashing', 'Arrays & Hashing', 'Seen sets, frequency maps, grouping keys, two sum'],
+    ['two-pointers', 'Two Pointers', 'From both ends, fast and slow, partition, 3Sum'],
+    ['sliding-window', 'Sliding Window', 'Fixed and variable windows, longest and shortest, exactly k'],
+    ['prefix-sums', 'Prefix Sums', 'Range sums, prefix plus map, difference arrays, Kadane'],
+    ['binary-search', 'Binary Search', 'Lower bound, rotated arrays, searching the answer'],
+    ['sorting-algorithms', 'Sorting Algorithms Compared', 'Bubble, selection, insertion, merge, quick, heap, counting'],
+    ['linked-lists', 'Linked Lists', 'Dummy node, reversal, cycles, merging, LRU cache'],
+    ['stacks-queues-monotonic', 'Stacks, Queues & Monotonic Stacks', 'Brackets, next greater element, histogram, window maximum'],
+    ['recursion', 'Recursion', 'Base case and trust, call tree and cost, memo, explicit stack'] ] },
   { g: 'Engineering Practice', id: 'm34b', t: 'Data Structures & Algorithms in Java: Advanced', c: '#f472b6', lv: 'Practice', d: 'Trees BST, Heaps Top K, Tries and more.', ls: [
     ['trees-bst', 'Trees BST', ''],
     ['heaps-top-k', 'Heaps Top K', ''],
@@ -480,10 +480,10 @@ export const MODULES = [
     ['langchain4j-rag', 'LangChain4j RAG', 'Ingestion, retrievers, reranking'],
     ['java-agents', 'Agents in Java', 'Agent loops, workflows vs agents, multi-agent, human-in-the-loop in Java → ai (agents)'],
     ['ai-assisted-dev', 'AI-assisted Development', 'Using AI coding tools responsibly: review, tests, verifying claimed APIs'] ] },
-  { g: 'Design & Architecture', id: 'm61', t: 'Low-Level Design in Java: Foundations', c: '#34d399', lv: 'Design', d: 'LLD Approach, Uml Java, LLD Concurrency Java.', ls: [
-    ['lld-approach', 'LLD Approach', 'Requirements → entities → relationships → class diagram → code'],
-    ['uml-java', 'Uml Java', 'Class, sequence, state, activity diagrams mapped to Java'],
-    ['lld-concurrency-java', 'LLD Concurrency Java', 'Thread-safe components: LRU cache, rate limiter, thread pool, logger, pub-sub in Java'] ] },
+  { g: 'Design & Architecture', id: 'm61', t: 'Low-Level Design in Java: Foundations', c: '#34d399', lv: 'Design', d: 'From a vague request to classes, the UML you need, and thread-safe components.', ls: [
+    ['lld-approach', 'The LLD Approach', 'Requirements → entities → relationships → class diagram → code'],
+    ['uml-java', 'UML for Java', 'Class, sequence, state, activity diagrams mapped to Java'],
+    ['lld-concurrency-java', 'Thread-Safe Components', 'LRU cache, rate limiter, thread pool, logger, pub-sub in Java'] ] },
   { g: 'Design & Architecture', id: 'm62', t: 'LLD Case Studies in Java', c: '#f87171', lv: 'Design', d: 'Tic-tac-toe, Chess, Snake & Ladders and more.', ls: [
     ['lld-tic-tac-toe', 'Tic-tac-toe', 'Full Java design and implementation of Tic-tac-toe, with tests.'],
     ['lld-chess', 'Chess', 'Full Java design and implementation of Chess, with tests.'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
