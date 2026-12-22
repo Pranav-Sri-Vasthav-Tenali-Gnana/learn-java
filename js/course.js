@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

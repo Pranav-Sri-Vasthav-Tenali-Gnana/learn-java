@@ -39,6 +39,13 @@ export const EXTRA = {
   liquibase: ['org.liquibase:liquibase-core:5.0.5', 'com.opencsv:opencsv:5.12.0', 'org.apache.commons:commons-lang3:3.18.0', 'commons-io:commons-io:2.16.1', 'org.yaml:snakeyaml:2.7', 'javax.xml.bind:jaxb-api:2.3.1'],
   caffeine: ['com.github.ben-manes.caffeine:caffeine:3.3.1', `org.springframework:spring-context-support:${SPRING}`],
   jcache: ['org.hibernate.orm:hibernate-jcache:7.4.18.Final', 'javax.cache:cache-api:1.1.1', 'com.github.ben-manes.caffeine:jcache:3.3.1', 'com.github.ben-manes.caffeine:caffeine:3.3.1', 'com.typesafe:config:1.4.3'],
+  jedis: ['redis.clients:jedis:8.1.0', 'org.apache.commons:commons-pool2:2.13.1', 'org.json:json:20260814', 'com.google.code.gson:gson:2.15.0', 'redis.clients.authentication:redis-authx-core:0.2.0',
+    'com.github.fppt:jedis-mock:1.1.22', 'org.luaj:luaj-jse:3.0.1'],
+  mongoserver: ['core', 'memory-backend'].map(a => `de.bwaldvogel:mongo-java-server-${a}:1.47.0`)
+    .concat(['common', 'buffer', 'resolver', 'transport', 'transport-native-unix-common', 'codec-base', 'handler'].map(a => `io.netty:netty-${a}:4.2.2.Final`)),
+  lucene: ['core', 'analysis-common'].map(a => `org.apache.lucene:lucene-${a}:10.6.1`),
+  elastic: ['co.elastic.clients:elasticsearch-java:9.6.0', 'co.elastic.clients:elasticsearch-rest5-client:9.6.0', 'jakarta.json:jakarta.json-api:2.1.3', 'org.eclipse.parsson:parsson:1.1.9',
+    'tools.jackson.core:jackson-databind:3.1.9', 'tools.jackson.core:jackson-core:3.1.9', 'com.fasterxml.jackson.core:jackson-annotations:2.21'],
   hikari: ['com.zaxxer:HikariCP:7.1.0'],
   redis: ['org.springframework.data:spring-data-redis:4.2.1', 'org.springframework.data:spring-data-keyvalue:4.2.1', 'io.lettuce:lettuce-core:7.8.0.RELEASE', `org.springframework:spring-context-support:${SPRING}`,
     `org.springframework:spring-tx:${SPRING}`, 'org.springframework.data:spring-data-commons:4.2.1', 'tools.jackson.core:jackson-databind:3.1.9', 'tools.jackson.core:jackson-core:3.1.9', 'com.fasterxml.jackson.core:jackson-annotations:2.21'],
@@ -82,7 +89,7 @@ export const EXTRA = {
   pgjdbc: ['org.postgresql:postgresql:42.7.15'],
   logback: ['ch.qos.logback:logback-classic:1.6.8', 'ch.qos.logback:logback-core:1.6.8'],
 };
-const WHEN = { jcache: /JCache/, boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, aspectj: /AspectJ/, quartz: /Quartz/, shedlock: /ShedLock/, modulith: /Modulith/, springretry: /Spring Retry/, mockito: /Mockito/, jsonpath: /JsonPath/, slices: /Test Slices/, wiremock: /WireMock/, springai: /Spring AI/, mcp: /MCP/, langchain4j: /LangChain4j/, assertj: /AssertJ/, jqwik: /jqwik/, archunit: /ArchUnit/, jacoco: /JaCoCo/, jooq: /jOOQ/, mybatis: /MyBatis/, datajdbc: /Spring Data JDBC/, pgjdbc: /pgjdbc/, logback: /Logback/ };
+const WHEN = { jedis: /Jedis/, mongoserver: /mongo-java-server/, lucene: /Lucene/, elastic: /Elasticsearch/, jcache: /JCache/, boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, aspectj: /AspectJ/, quartz: /Quartz/, shedlock: /ShedLock/, modulith: /Modulith/, springretry: /Spring Retry/, mockito: /Mockito/, jsonpath: /JsonPath/, slices: /Test Slices/, wiremock: /WireMock/, springai: /Spring AI/, mcp: /MCP/, langchain4j: /LangChain4j/, assertj: /AssertJ/, jqwik: /jqwik/, archunit: /ArchUnit/, jacoco: /JaCoCo/, jooq: /jOOQ/, mybatis: /MyBatis/, datajdbc: /Spring Data JDBC/, pgjdbc: /pgjdbc/, logback: /Logback/ };
 // The jars for one `lib` text (slf4j-nop gives way to Logback).
 export function pick(lib) {
   const list = d => (existsSync(d) ? readdirSync(d) : []).filter(f => f.endsWith('.jar')).map(f => join(d, f));
