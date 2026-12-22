@@ -37,7 +37,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S18** · O · M44 Spring Security & identity (11) · done 2026-12-22
 - [x] **S19** · O · M45–M46 AOP/events/scheduling/async, testing Spring (13) · done 2026-12-22
 - [x] **S20** · O · M59–M60 Spring AI, LangChain4j & agents (13) · done 2026-12-22
-- [ ] **S21** · S · M33a–c Design patterns: creational, structural, behavioural I (18) · ⏸ partial: M33c (dp-chain, dp-command, dp-interpreter, dp-iterator, dp-mediator, dp-memento); M33a–b done 2026-12-22
+- [x] **S21** · S · M33a–c Design patterns: creational, structural, behavioural I (18) · done 2026-12-22
 - [ ] **S22** · S · M33d–e + M32 + M30 Behavioural II & enterprise patterns, SOLID, Maven/Gradle (16)
 - [ ] **S23** · S · M35 + M65 Classic coding questions, interview mastery (14)
 

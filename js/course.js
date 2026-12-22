@@ -247,13 +247,13 @@ export const MODULES = [
     ['dp-facade', 'Facade', 'One simple entry to a subsystem, services, module exports'],
     ['dp-flyweight', 'Flyweight', 'Shared intrinsic state, Integer cache, String pool, interning'],
     ['dp-proxy', 'Proxy', 'Virtual, protection, remote, caching; JDK proxies and CGLIB'] ] },
-  { g: 'Engineering Practice', id: 'm33c', t: 'Design Patterns in Java: Behavioural I', c: '#c084fc', lv: 'Practice', d: 'DP Chain, DP Command, DP Interpreter and more.', ls: [
-    ['dp-chain', 'DP Chain', ''],
-    ['dp-command', 'DP Command', ''],
-    ['dp-interpreter', 'DP Interpreter', ''],
-    ['dp-iterator', 'DP Iterator', ''],
-    ['dp-mediator', 'DP Mediator', ''],
-    ['dp-memento', 'DP Memento', ''] ] },
+  { g: 'Engineering Practice', id: 'm33c', t: 'Design Patterns in Java: Behavioural I', c: '#c084fc', lv: 'Practice', d: 'Chain of Responsibility, Command, Interpreter, Iterator, Mediator and Memento.', ls: [
+    ['dp-chain', 'Chain of Responsibility', 'First match or pipeline, servlet filters, Spring Security, order and end'],
+    ['dp-command', 'Command', 'Requests as objects, undo and redo, macros, queues, command bus'],
+    ['dp-interpreter', 'Interpreter', 'Grammar as classes, recursive descent, sealed trees, SpEL safety'],
+    ['dp-iterator', 'Iterator', 'Iterable contract, look-ahead, trees, lazy pages, fail-fast'],
+    ['dp-mediator', 'Mediator', 'Star instead of web, typed events, update loops, orchestration'],
+    ['dp-memento', 'Memento', 'Opaque snapshots, undo history, shallow-copy bug, rollback'] ] },
   { g: 'Engineering Practice', id: 'm33d', t: 'Design Patterns in Java: Behavioural II', c: '#4ade80', lv: 'Practice', d: 'DP Observer, DP State, DP Strategy and more.', ls: [
     ['dp-observer', 'DP Observer', ''],
     ['dp-state', 'DP State', ''],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
