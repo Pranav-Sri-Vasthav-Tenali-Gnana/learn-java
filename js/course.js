@@ -285,13 +285,13 @@ export const MODULES = [
     ['dynamic-programming', 'Dynamic Programming', '1-D, 2-D, knapsack, LIS, LCS'],
     ['greedy-intervals', 'Greedy Intervals', ''],
     ['applied-structures', 'Applied Structures', 'LRU, rate limiter, ring buffer, consistent hashing'] ] },
-  { g: 'Engineering Practice', id: 'm35', t: 'Classic Java Coding Questions', c: '#60a5fa', lv: 'Practice', d: 'Coding Numbers, Coding Number Systems, Coding Arrays and more.', ls: [
-    ['coding-numbers', 'Coding Numbers', 'Palindrome, prime, Armstrong, perfect, strong, automorphic, Harshad, abundant, GCD/LCM, factorial, Fibonacci, power, digits …'],
-    ['coding-number-systems', 'Coding Number Systems', 'Binary/octal/decimal conversions, number to words'],
-    ['coding-arrays', 'Coding Arrays', 'Smallest/largest, second largest, rotate (block swap), frequency, duplicates, equilibrium, symmetric pairs, rank replace, sort by frequency …'],
-    ['coding-strings', 'Coding Strings', 'Reverse, anagram, vowels, frequency, non-repeating, wildcard match, duplicates, largest word, reverse words …'],
-    ['coding-sorting', 'Coding Sorting', 'Bubble, selection, insertion, quick, merge from scratch'],
-    ['coding-with-streams', 'Coding with Streams', 'The same problems solved with streams (interview favourite)'] ] },
+  { g: 'Engineering Practice', id: 'm35', t: 'Classic Java Coding Questions', c: '#60a5fa', lv: 'Practice', d: 'The number, array, string and sorting tasks that open most Java interviews, by hand and with streams.', ls: [
+    ['coding-numbers', 'Number Questions', 'Palindrome, prime, Armstrong, perfect, strong, automorphic, Harshad, abundant, GCD/LCM, factorial, Fibonacci, power, digits …'],
+    ['coding-number-systems', 'Number Systems & Words', 'Binary/octal/decimal/hex conversions, negative numbers, number to words, Roman numerals'],
+    ['coding-arrays', 'Array Questions', 'Smallest/largest, second largest, rotate (block swap), frequency, duplicates, equilibrium, symmetric pairs, rank replace, sort by frequency …'],
+    ['coding-strings', 'String Questions', 'Reverse, anagram, vowels, frequency, non-repeating, wildcard match, duplicates, largest word, reverse words …'],
+    ['coding-sorting', 'Sorting from Scratch', 'Bubble, selection, insertion, quick, merge from scratch'],
+    ['coding-with-streams', 'The Same with Streams', 'The same problems solved with streams (interview favourite)'] ] },
   { g: 'Data Access', id: 'm36', t: 'Databases from Java', c: '#a78bfa', lv: 'Backend', d: 'Db Fundamentals Recap, JDBC Deep, JDBC Transactions Batch and more.', ls: [
     ['db-fundamentals-recap', 'Db Fundamentals Recap', 'RDBMS, keys, normalization, ACID: quick recap'],
     ['jdbc-deep', 'JDBC Deep', 'DriverManager vs DataSource, Connection/Statement/PreparedStatement/CallableStatement, ResultSet types, metadata'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm35', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
