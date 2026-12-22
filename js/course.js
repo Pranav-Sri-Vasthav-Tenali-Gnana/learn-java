@@ -517,18 +517,18 @@ export const MODULES = [
     ['kotlin-interop', 'Kotlin Interop', 'Kotlin on the JVM and Java interop'],
     ['netty-vertx', 'Netty Vertx', 'Low-level async networking'],
     ['reports-desktop', 'Reports Desktop', 'Apache POI, JasperReports, JavaFX/Swing awareness'] ] },
-  { g: 'Ecosystem & Interview Mastery', id: 'm65', t: 'Java Interview Mastery', c: '#facc15', lv: 'Mastery', d: 'Interview Core Java, Interview Collections Concurrency, Interview JVM and more.', ls: [
-    ['interview-core-java', 'Interview Core Java', '150 rapid-fire core Java Q&As'],
-    ['interview-collections-concurrency', 'Interview Collections Concurrency', 'Collections + multithreading Q&As'],
-    ['interview-jvm', 'Interview JVM', 'JVM, GC, memory Q&As'],
-    ['interview-spring', 'Interview Spring', 'Spring/Boot/Data/Security Q&As'],
-    ['interview-tricky-output', 'Interview Tricky Output', '100 predict-the-output puzzles'],
-    ['interview-microservices-system', 'Interview Microservices System', 'Microservices & design Q&As'],
-    ['interview-cs-core', 'Interview Cs Core', 'OS, CN, DBMS questions'],
-    ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
+  { g: 'Ecosystem & Interview Mastery', id: 'm65', t: 'Java Interview Mastery', c: '#facc15', lv: 'Mastery', d: 'Rapid-fire answers for every interview round, 100 output puzzles, and the evidence that gets you invited.', ls: [
+    ['interview-core-java', 'Core Java Interview', '150 rapid-fire core Java Q&As'],
+    ['interview-collections-concurrency', 'Collections & Concurrency Interview', 'Collections + multithreading Q&As'],
+    ['interview-jvm', 'JVM Interview', 'JVM, GC, memory Q&As'],
+    ['interview-spring', 'Spring Interview', 'Spring/Boot/Data/Security Q&As'],
+    ['interview-tricky-output', '100 Tricky Outputs', '100 predict-the-output puzzles'],
+    ['interview-microservices-system', 'Microservices & System Design Interview', 'Microservices & design Q&As'],
+    ['interview-cs-core', 'CS Core Interview: OS, Networks, DBMS', 'OS, CN, DBMS questions'],
+    ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm35', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm35', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

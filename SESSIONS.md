@@ -39,7 +39,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S20** · O · M59–M60 Spring AI, LangChain4j & agents (13) · done 2026-12-22
 - [x] **S21** · S · M33a–c Design patterns: creational, structural, behavioural I (18) · done 2026-12-22
 - [x] **S22** · S · M33d–e + M32 + M30 Behavioural II & enterprise patterns, SOLID, Maven/Gradle (16) · done 2026-12-22
-- [ ] **S23** · S · M35 + M65 Classic coding questions, interview mastery (14)
+- [x] **S23** · S · M35 + M65 Classic coding questions, interview mastery (14) · done 2026-12-22
 
 ## Tier 2: everything else (about 2–3 weeks)
 - [ ] **S24** · S · M31 + M36 Testing, databases from Java/JDBC (13)
