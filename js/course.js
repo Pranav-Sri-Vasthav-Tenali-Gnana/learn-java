@@ -377,20 +377,20 @@ export const MODULES = [
     ['mfa-passkeys', 'MFA, One-Time Tokens & Passkeys', 'MFA, one-time tokens, passkeys/WebAuthn (Spring Security 6.4+/7)'],
     ['security-testing', 'Testing Security', '@WithMockUser, testing JWT and method security'],
     ['owasp-java', 'OWASP Top 10 in Spring', 'OWASP Top 10 in Spring apps, secrets (Vault), rate limiting (Bucket4j)'] ] },
-  { g: 'Spring', id: 'm45', t: 'Spring AOP, Events, Scheduling & Async', c: '#2dd4bf', lv: 'Spring', d: 'AOP Concepts, AOP Proxies, AOP Real Uses and more.', ls: [
-    ['aop-concepts', 'AOP Concepts', 'Aspects, join points, pointcuts, advice types'],
-    ['aop-proxies', 'AOP Proxies', 'JDK vs CGLIB proxies, self-invocation, AspectJ weaving'],
-    ['aop-real-uses', 'AOP Real Uses', 'Logging, auditing, metrics, custom annotations'],
-    ['scheduling', 'Scheduling', '@Scheduled, cron, fixed rate/delay, TaskScheduler, Quartz, ShedLock'],
-    ['async', 'Async', '@Async, executors, CompletableFuture, error handling, virtual threads in Boot'],
-    ['events', 'Events', 'ApplicationEvents, @TransactionalEventListener, Spring Modulith events'],
-    ['retry-resilience-spring', 'Retry Resilience Spring', 'Spring Framework 7 @Retryable/@ConcurrencyLimit, Spring Retry, backoff'] ] },
-  { g: 'Spring', id: 'm46', t: 'Testing Spring Applications', c: '#f472b6', lv: 'Spring', d: 'Spring Test Basics, Test Slices, Mockmvc Clients and more.', ls: [
-    ['spring-test-basics', 'Spring Test Basics', '@SpringBootTest, context caching, @MockitoBean (replaces @MockBean)'],
+  { g: 'Spring', id: 'm45', t: 'Spring AOP, Events, Scheduling & Async', c: '#2dd4bf', lv: 'Spring', d: 'Aspects and proxies, scheduled jobs, async work, events and retries.', ls: [
+    ['aop-concepts', 'AOP: Aspects, Pointcuts & Advice', 'Aspects, join points, pointcuts, advice types'],
+    ['aop-proxies', 'Proxies & Self-invocation', 'JDK vs CGLIB proxies, self-invocation, AspectJ weaving'],
+    ['aop-real-uses', 'AOP in Practice', 'Logging, auditing, metrics, custom annotations'],
+    ['scheduling', 'Scheduled Jobs', '@Scheduled, cron, fixed rate/delay, TaskScheduler, Quartz, ShedLock'],
+    ['async', '@Async & Executors', '@Async, executors, CompletableFuture, error handling, virtual threads in Boot'],
+    ['events', 'Application Events', 'ApplicationEvents, @TransactionalEventListener, Spring Modulith events'],
+    ['retry-resilience-spring', 'Retries & Resilience', 'Spring Framework 7 @Retryable/@ConcurrencyLimit, Spring Retry, backoff'] ] },
+  { g: 'Spring', id: 'm46', t: 'Testing Spring Applications', c: '#f472b6', lv: 'Spring', d: 'Context tests, slices, MockMvc and clients, Testcontainers, WireMock, contracts and load tests.', ls: [
+    ['spring-test-basics', '@SpringBootTest & Context Caching', '@SpringBootTest, context caching, @MockitoBean (replaces @MockBean)'],
     ['test-slices', 'Test Slices', '@WebMvcTest, @DataJpaTest, @JsonTest, @RestClientTest'],
-    ['mockmvc-clients', 'Mockmvc Clients', 'MockMvc, MockMvcTester, WebTestClient, RestTestClient'],
+    ['mockmvc-clients', 'MockMvc & Test Clients', 'MockMvc, MockMvcTester, WebTestClient, RestTestClient'],
     ['testcontainers', 'Testcontainers', 'Postgres, Kafka, Redis, service connections'],
-    ['wiremock-contracts', 'Wiremock Contracts', 'WireMock, Spring Cloud Contract, Pact'],
+    ['wiremock-contracts', 'WireMock & Contract Tests', 'WireMock, Spring Cloud Contract, Pact'],
     ['performance-tests', 'Performance Tests', 'JMeter, Gatling, k6'] ] },
   { g: 'Spring', id: 'm47', t: 'Reactive Spring', c: '#60a5fa', lv: 'Spring', d: 'Reactive Streams, Reactor Operators, Schedulers Context and more.', ls: [
     ['reactive-streams', 'Reactive Streams', 'Publisher/Subscriber/Subscription, backpressure, Flow API (9)'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

@@ -52,9 +52,18 @@ export const EXTRA = {
   bucket4j: ['com.bucket4j:bucket4j_jdk17-core:8.23.0'],
   pkix: ['org.bouncycastle:bcprov-jdk18on:1.87', 'org.bouncycastle:bcpkix-jdk18on:1.87', 'org.bouncycastle:bcutil-jdk18on:1.87'],
   junit: [...['api', 'params', 'engine'].map(a => `org.junit.jupiter:junit-jupiter-${a}:6.1.3`), ...['commons', 'engine', 'launcher'].map(a => `org.junit.platform:junit-platform-${a}:6.1.3`), 'org.opentest4j:opentest4j:1.3.0', 'org.apiguardian:apiguardian-api:1.1.2'],
+  aspectj: ['org.aspectj:aspectjweaver:1.9.27'],
+  quartz: ['org.quartz-scheduler:quartz:2.5.2', `org.springframework:spring-context-support:${SPRING}`, `org.springframework:spring-tx:${SPRING}`],
+  shedlock: ['spring', 'core', 'provider-inmemory', 'sql-support', 'provider-jdbc-template'].map(a => `net.javacrumbs.shedlock:shedlock-${a}:7.13.0`),
+  modulith: ['api', 'core', 'events-api', 'events-core'].map(a => `org.springframework.modulith:spring-modulith-${a}:2.2.0`),
+  springretry: ['org.springframework.retry:spring-retry:2.0.13'],
+  mockito: ['org.mockito:mockito-core:5.25.0', 'net.bytebuddy:byte-buddy:1.18.17', 'net.bytebuddy:byte-buddy-agent:1.18.17', 'org.objenesis:objenesis:3.6'],
+  jsonpath: ['com.jayway.jsonpath:json-path:3.0.0', 'org.skyscreamer:jsonassert:1.5.3', 'com.vaadin.external.google:android-json:0.0.20131108.vaadin1', 'net.minidev:json-smart:2.6.1', 'net.minidev:accessors-smart:2.6.1', 'org.ow2.asm:asm:9.9.1'],
+  slices: ['restclient-test', 'data-jpa', 'data-jpa-test', 'jpa', 'jpa-test', 'jdbc', 'jdbc-test', 'hibernate', 'persistence', 'transaction', 'data-commons', 'sql', 'resttestclient'].map(a => `org.springframework.boot:spring-boot-${a}:${BOOT}`),
+  wiremock: ['org.wiremock:wiremock-standalone:3.13.3'],
   logback: ['ch.qos.logback:logback-classic:1.6.8', 'ch.qos.logback:logback-core:1.6.8'],
 };
-const WHEN = { boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, logback: /Logback/ };
+const WHEN = { boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, aspectj: /AspectJ/, quartz: /Quartz/, shedlock: /ShedLock/, modulith: /Modulith/, springretry: /Spring Retry/, mockito: /Mockito/, jsonpath: /JsonPath/, slices: /Test Slices/, wiremock: /WireMock/, logback: /Logback/ };
 // The jars for one `lib` text (slf4j-nop gives way to Logback).
 export function pick(lib) {
   const list = d => (existsSync(d) ? readdirSync(d) : []).filter(f => f.endsWith('.jar')).map(f => join(d, f));

@@ -30,6 +30,10 @@ const quiet = join(root, 'logging.properties'); writeFileSync(quiet, '.level = O
 let n = 0;
 const sh = (cmd, a, opt) => new Promise(res => execFile(cmd, a, { timeout: 60000, ...opt }, (e, so, se) => res({ code: e ? (e.code ?? 1) : 0, out: so + se })));
 
+// Library programs are start-up heavy: C1 only and the serial collector start them faster. Mockito needs its agent on the
+// command line, otherwise it attaches itself and the JVM prints warnings into the output.
+const fast = (lib, jars) => ['-XX:TieredStopAtLevel=1', '-XX:+UseSerialGC', ...(/Mockito/.test(lib) ? [`-javaagent:${jars.find(f => /mockito-core/.test(f))}`, '-XX:-PrintWarnings'] : [])];
+
 // Compile + run one program; returns { ok, out, compileErr } with stdout and stderr interleaved as a terminal shows them.
 async function exec(src, { jdk = 21, extra = [], main, stdin = '', preview = false, vm = [], lib } = {}) {
   const jars = lib && haveLibs ? pick(lib) : [];
@@ -43,7 +47,7 @@ async function exec(src, { jdk = 21, extra = [], main, stdin = '', preview = fal
   if (c.code) return { ok: false, compileErr: c.out };
   const of = join(dir, 'stdout.txt'), fd = openSync(of, 'w');
   const code = await new Promise(res => {
-    const p = spawn(join(J.bin, 'java'), [...(preview ? ['--enable-preview'] : []), ...vm, ...(lib ? [`-Djava.util.logging.config.file=${quiet}`, '-Dspring.main.banner-mode=off', ...(/Logback/.test(lib) ? [] : ['-Dorg.springframework.boot.logging.LoggingSystem=none'])] : []), '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', [join(dir, 'out'), ...(lib ? jars : [])].join(delimiter), main || prep.main], { stdio: ['pipe', fd, fd] });
+    const p = spawn(join(J.bin, 'java'), [...(preview ? ['--enable-preview'] : []), ...vm, ...(lib ? [...fast(lib, jars), `-Djava.util.logging.config.file=${quiet}`, '-Dspring.main.banner-mode=off', ...(/Logback/.test(lib) ? [] : ['-Dorg.springframework.boot.logging.LoggingSystem=none'])] : []), '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', [join(dir, 'out'), ...(lib ? jars : [])].join(delimiter), main || prep.main], { stdio: ['pipe', fd, fd] });
     const t = setTimeout(() => p.kill(), 20000);
     p.stdin.end(stdin); p.on('close', k => { clearTimeout(t); res(k); });
   });
