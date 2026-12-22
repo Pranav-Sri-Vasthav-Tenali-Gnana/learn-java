@@ -259,4 +259,227 @@ GET /items/7 -> Response[status=401, body=login first]` }],
   quiz: [['Which class of Spring MVC is the Front Controller?', ['`@RestController`', '`DispatcherServlet`', '`ViewResolver`'], 1, 'It receives all requests and finds the handler.'], ['Why is `save` not needed for a loaded JPA entity in a transaction?', ['The persistence context is a unit of work with dirty checking', 'Hibernate saves after each setter', 'The database watches the object'], 0, 'At the flush changed entities are compared with their snapshot.'], ['Where does the rule “no overdraft” belong?', ['In the controller', 'In the DTO', 'In `Account.withdraw`'], 2, 'There it holds for every caller.']],
   cheat: ['Repository: collection of aggregates; interface in the domain. DAO: one per table.', 'Unit of Work: new / dirty / removed, one commit. JPA: `EntityManager`.', 'Identity Map: one object per row per unit of work (first-level cache).', 'Service Layer: use case, transaction, authorisation; rules live in the entity.', 'DTO: record per request/response; never expose entities (leaks, mass assignment).', 'Specification: combinable conditions, translated to SQL by Spring Data.', 'Front Controller: `DispatcherServlet`.', 'Data Mapper (JPA) vs Active Record (`account.save()`).', 'Repositories never commit.'],
 }),
+'dp-in-jdk-spring': lesson({
+  min: 22,
+  learn: ['Name one JDK and one Spring example for each of the 23 patterns', 'Recognise a pattern by its signature: what it takes, holds and returns', 'Explain what a Spring bean, a proxy and a template have to do with patterns', 'Tell apart the examples that are often confused in interviews', 'Judge when naming a pattern helps and when it is only decoration'],
+  met: ['Patterns seen', 'JDK examples', 'Spring examples'],
+  boxes: [['you', 'Your code', 'user', 'calls and implements'], ['jdk', 'JDK', 'layers', 'collections, I/O, concurrency'], ['spring', 'Spring', 'sparkle', 'container, proxies, templates'], ['sig', 'The signature', 'search', 'how to recognise it']],
+  extra: { mem: { k: 'chips', x: 500, y: 320, w: 860, l: 'THE 23', c: ['5 creational', '7 structural', '11 behavioural'] } },
+  steps: [
+    { tag: 'SETUP', n: 'The question', h: '“Which patterns have you used?”',
+      p: ['It is one of the most frequent questions in Java interviews, and the usual answer is “Singleton and Factory”. Yet everyone who has read a file with `new BufferedReader(new InputStreamReader(in))`, sorted a list and written `@Transactional` has used Decorator, Adapter, Strategy and Proxy in one morning. They only did not have the names at hand.',
+        'This lesson is the map: all 23 patterns with the places where you have met them. The aim is not a list to learn by heart. You should be able to look at a method signature and say what is going on. A class that takes an interface in its constructor and **implements the same interface** is a wrapper; what remains is the question which kind.'],
+      c: ['key', 'You have used most of the 23 patterns. Learn to recognise them by their signature.'], on: ['you'], dim: ['jdk', 'spring'], note: 'new BufferedReader(new InputStreamReader(System.in)).lines().sorted(byLength).forEach(…)', m: ['2 of 23', '?', '?'], hub: [['py', 'dp-intro'], ['sys', 'lld-interview-framework']] },
+    { tag: 'CONCEPT', n: 'Creational', h: 'Creational: who calls `new`?',
+      p: ['**Factory Method** in the strict sense is a method that a subclass overrides: `Collection.iterator()`, `ThreadFactory.newThread`. **Static factories** such as `List.of`, `Optional.of` or `LocalDate.of` are a relative with the same benefit: a name, a cached or a hidden class. **Abstract Factory** creates a family of matching objects: `Connection` creates `Statement`, `PreparedStatement` and `Blob` of the same driver.',
+        '**Builder**: `HttpRequest.newBuilder().uri(…).build()`, `Stream.builder()`; `StringBuilder` is a builder in the wider sense. **Prototype**: `Object.clone()`, `ArrayList` copy constructors. **Singleton**: `Runtime.getRuntime()`, `Collections.emptyList()` (always the same object). `Calendar.getInstance()` in contrast creates a new object at every call, whatever its name suggests.'],
+      table: [['Pattern', 'JDK', 'Spring'], ['Singleton', '`Runtime.getRuntime()`', 'singleton scope (per container)'], ['Factory Method', '`Collection.iterator()`', '`FactoryBean.getObject()`, `@Bean`'], ['Abstract Factory', '`java.sql.Connection`', '`BeanFactory` (in a wider sense)'], ['Builder', '`HttpRequest.newBuilder()`', '`UriComponentsBuilder`, `RestClient.builder()`'], ['Prototype', '`Object.clone()`', 'prototype scope (name only)']],
+      c: ['warn', '`Calendar.getInstance()` is a factory and not a singleton.'], on: ['jdk', 'spring'], note: 'Runtime.getRuntime() == Runtime.getRuntime()  → true     Calendar.getInstance() == …  → false', m: ['5', '5', '5'], hub: [['py', 'creational-patterns']] },
+    { tag: 'CONCEPT', n: 'Structural', h: 'Structural: what wraps what?',
+      p: ['**Adapter** changes the interface: `InputStreamReader` makes a `Reader` from an `InputStream`, `Arrays.asList` a `List` from an array. **Decorator** keeps the interface and adds something: `BufferedInputStream`, `Collections.synchronizedList`. **Proxy** keeps the interface and controls access: `java.lang.reflect.Proxy`, RMI stubs. **Facade** offers a simple entry to something large: `HttpClient`, `Files`.',
+        '**Composite** treats part and whole alike: a Swing `Container` is a `Component`; `Path` or a `CompletableFuture.allOf` have traits of it. **Bridge** separates an abstraction from the implementation: JDBC API and driver, SLF4J and Logback. **Flyweight** shares immutable values: `Integer.valueOf(127)`, the string pool, `Boolean.TRUE`.'],
+      table: [['Pattern', 'JDK', 'Spring'], ['Adapter', '`InputStreamReader`, `Arrays.asList`', '`HandlerAdapter`'], ['Bridge', 'JDBC API ↔ driver', '`PlatformTransactionManager` ↔ JPA, JDBC'], ['Composite', '`java.awt.Container`', '`CompositeCacheManager`'], ['Decorator', '`BufferedInputStream`', '`ContentCachingRequestWrapper`'], ['Facade', '`Files`, `HttpClient`', '`JdbcTemplate`, Boot starters'], ['Flyweight', '`Integer.valueOf`, string pool', '—'], ['Proxy', '`java.lang.reflect.Proxy`', '`@Transactional`, `@Async`, `@Cacheable`']],
+      c: ['key', 'New interface: Adapter. Same interface + more: Decorator. Same interface + control: Proxy.'], on: ['jdk', 'spring'], note: 'Reader r = new BufferedReader(          // Decorator\n    new InputStreamReader(in, UTF_8));  // Adapter', m: ['12', '12', '11'], hub: [['py', 'structural-patterns']] },
+    { tag: 'CONCEPT', n: 'Behavioural 1', h: 'Behavioural: passing requests and hiding traversal',
+      p: ['**Chain of Responsibility**: servlet filters, parent handlers of `java.util.logging`, class loaders. **Command**: `Runnable` and `Callable`, handed to an `ExecutorService`. **Iterator**: every collection, `Scanner`, `ResultSet` in its own dialect. **Interpreter**: `java.util.regex.Pattern`; in Spring the expression language SpEL.',
+        '**Mediator**: an `ExecutorService` stands between those who submit tasks and the threads, and the `DispatcherServlet` between the web components. **Memento**: a serialised object, `HttpSession` persistence, a database savepoint: `Savepoint sp = con.setSavepoint(); con.rollback(sp)`. The caller holds the `Savepoint` and can do nothing with it except give it back, which is exactly the role of the caretaker.'],
+      table: [['Pattern', 'JDK', 'Spring'], ['Chain', 'servlet filters, JUL', '`FilterChainProxy`, interceptors'], ['Command', '`Runnable`, `Callable`', '`@Async` tasks, `CommandLineRunner`'], ['Interpreter', '`regex.Pattern`', 'SpEL'], ['Iterator', '`Iterator`, `Spliterator`', '`CompositeIterator`'], ['Mediator', '`ExecutorService`', '`DispatcherServlet`'], ['Memento', '`Savepoint`', '`TransactionStatus.createSavepoint()`']],
+      c: ['tip', 'JDBC `Savepoint` is the cleanest Memento in the JDK: opaque and only useful to its creator.'], on: ['jdk', 'spring'], note: 'Savepoint sp = con.setSavepoint();   …   con.rollback(sp);', m: ['18', '18', '17'], hub: [['py', 'behavioural-patterns']] },
+    { tag: 'CONCEPT', n: 'Behavioural 2', h: 'Behavioural: exchanging, reacting, filling in',
+      p: ['**Observer**: `Flow.Subscriber`, `PropertyChangeListener`, Swing listeners; in Spring `@EventListener`. **State**: `Thread.State`, `CompletableFuture` inside, a JPA entity. **Strategy**: `Comparator`, `RejectedExecutionHandler`, `PasswordEncoder`. **Template Method**: `AbstractList`, `HttpServlet.service`, `OncePerRequestFilter`.',
+        '**Visitor**: `FileVisitor`, `ElementVisitor`; in Spring `BeanDefinitionVisitor`. With that all eleven behavioural patterns are placed. If you must choose one example per pattern for an interview, take one whose *code you can write down*, for the next question will be “show me”.'],
+      table: [['Pattern', 'JDK', 'Spring'], ['Observer', '`Flow`, `PropertyChangeSupport`', '`@EventListener`'], ['State', '`Thread.State`', 'Spring Statemachine'], ['Strategy', '`Comparator`', '`PasswordEncoder`, `CacheManager`'], ['Template Method', '`AbstractList`, `HttpServlet`', '`OncePerRequestFilter`, `AbstractApplicationContext`'], ['Visitor', '`FileVisitor`', '`BeanDefinitionVisitor`']],
+      c: ['key', 'Prepare one example per pattern that you can write from memory.'], on: ['jdk', 'spring'], note: 'list.sort(byAge)  ·  Files.walkFileTree(p, visitor)  ·  publisher.subscribe(subscriber)', m: ['23', '23', '22'], hub: [['py', 'behavioural-patterns-2']] },
+    { tag: 'SOLUTION', n: 'Signatures', h: 'Recognising a pattern by its signature',
+      p: ['You can often name a pattern without knowing the documentation. Ask three questions. What does the **constructor** take? What does the class **implement**? What does the method **return**? `class X implements Reader` with a constructor `X(Reader r)`: wrapper with the same type. `X implements Reader`, constructor `X(InputStream in)`: adapter.',
+        'Methods speak as well. `T create()` in an interface: factory. All methods return `this` or the builder type, and one is called `build()`: builder. A parameter of a functional interface that is called **now**: strategy; one that is **stored** and called at each change: observer; one that is stored and called **once later**: command. An abstract class with a `final` method that calls abstract ones: template method.'],
+      table: [['You see', 'It is probably'], ['implements A, constructor takes A', 'Decorator or Proxy'], ['implements A, constructor takes B', 'Adapter'], ['implements A, holds `List<A>`', 'Composite'], ['method takes a function, calls it now', 'Strategy'], ['method stores a function, calls it often', 'Observer'], ['`final` method calls abstract ones', 'Template Method'], ['`accept(Visitor)`', 'Visitor']],
+      c: ['tip', 'Look at constructor, `implements` and return type. That identifies most patterns in seconds.'], on: ['sig', 'jdk'], f: [['sig', 'jdk', 'good', 'read the types']], note: 'public BufferedReader(Reader in)        public InputStreamReader(InputStream in)', m: ['23', '23', '22'] },
+    { tag: 'CASE', n: 'java.io', h: 'One line of `java.io`, three patterns',
+      p: ['`new BufferedReader(new InputStreamReader(new GZIPInputStream(Files.newInputStream(p)), UTF_8))`. From inside to outside: `Files.newInputStream` is a **static factory** in a **facade** and returns a hidden class. `GZIPInputStream` is a **decorator**, a stream from a stream. `InputStreamReader` is the **adapter** from bytes to characters. `BufferedReader` is a decorator again, now in the world of characters.',
+        '`InputStream` itself contains the **template method**: `read(byte[])` calls the abstract `read()`. This also explains the well-known weakness of the design: the decorators have to be combined by hand in the right order, and a forgotten buffer costs a system call for each byte. That is why Java 11 added `Files.readString` and `Files.newBufferedReader`, a facade for the normal case.'],
+      c: ['key', 'Decorators give flexibility, the facade gives the normal case. Good libraries offer both.'], on: ['jdk'], o: { mem: { c: ['BufferedReader: Decorator', 'InputStreamReader: Adapter', 'GZIPInputStream: Decorator', 'Files.newInputStream: Factory'], hl: [1] } }, note: 'Files.readString(p)   // Facade over all of it', m: ['5 in one line', '5', '0'] },
+    { tag: 'CASE', n: 'Collections', h: 'The collections: a pattern museum',
+      p: ['`Collections.unmodifiableList(l)` is a **decorator** (some say protection proxy) that refuses writing; `synchronizedList` adds locking. `Arrays.asList(array)` is an **adapter**: writing goes through to the array, and `add` fails, because an array cannot grow. `List.of()` returns the same empty object each time, a **flyweight**. `AbstractList` is the **template method**, `iterator()` the **factory method** that creates an **iterator**.',
+        '`Collections.sort` uses a **strategy**. `subList` and `keySet` are views, that is adapters on a part of the original. `EnumSet.of` is a **static factory** that chooses between two hidden classes according to the size of the enum: up to 64 constants `RegularEnumSet` with a `long`, above that `JumboEnumSet`. The caller learns nothing about this, which was the purpose.'],
+      c: ['tip', '`EnumSet.of` returns one of two hidden classes: the best argument for factories.'], on: ['jdk'], note: 'EnumSet.of(MONDAY).getClass().getSimpleName()  → RegularEnumSet', m: ['8', '8', '0'] },
+    { tag: 'CASE', n: 'Container', h: 'The Spring container: factory, singleton, registry',
+      p: ['`ApplicationContext` is first of all a **factory** with a registry of singletons: `getBean(X.class)` creates on demand and returns the same object. But a Spring **singleton** is one object *per container and bean name*, not per class loader. Two `@Bean` methods of the same type give two objects, and nobody prevents `new`. The class stays testable, and that is why this singleton is harmless and the one from the book is not.',
+        'The **prototype** scope copies nothing in spite of its name: each request simply creates a new object. `FactoryBean<T>` is a bean that produces another one; `getBean("x")` returns its product, `getBean("&x")` the factory. `BeanPostProcessor` may replace each bean after its creation, and at that point the proxies are born.'],
+      c: ['warn', 'Spring’s singleton: one per container and bean name. Not one per JVM.'], on: ['spring', 'you'], f: [['you', 'spring', 'good', 'getBean'], ['spring', 'you', 'good', 'same object']], note: '@Bean Clock utc() {…}   @Bean Clock local() {…}   // two “singletons” of type Clock', m: ['4', '0', '4'] },
+    { tag: 'CASE', n: 'Proxies', h: '`@Transactional` is the Proxy pattern',
+      p: ['For a bean with `@Transactional`, `@Cacheable`, `@Async` or `@PreAuthorize`, Spring puts a **proxy** in the container instead of your object. The proxy has the same type (CGLIB creates a subclass, a JDK proxy implements the interface), runs a **chain** of interceptors and then calls your method. Each interceptor is an *around* link: open the transaction, `proceed()`, commit.',
+        'Knowing the pattern explains the behaviour. `this.save()` inside the class goes past the proxy, so no transaction starts. `private` and `final` methods cannot be overridden and are not intercepted. And in the debugger the class is called `OrderService$$SpringCGLIB$$0`. Who says “Spring does magic” has not recognised the proxy.'],
+      c: ['key', 'Annotation + proxy + interceptor chain. A self-call does not go through the proxy.'], on: ['spring', 'you'], f: [['you', 'spring', 'good', 'proxy.save()'], ['spring', 'you', 'good', 'target.save()']], note: 'proxy → TransactionInterceptor → CacheInterceptor → target', m: ['2', '0', '2'] },
+    { tag: 'CASE', n: 'Spring MVC', h: 'A request passes nine patterns',
+      p: ['Servlet filters (**Chain**) → `DispatcherServlet` (**Front Controller**, **Mediator**) → `HandlerMapping` (**Strategy**) → `HandlerAdapter` (**Adapter**, because handlers can be methods, servlets or functions) → argument resolvers and message converters (**Strategy**, chosen by a **Chain**) → your controller, which calls a **Proxy** of the service → repository (**Repository**, generated through a **Proxy**).',
+        'On the way back a view may be found by `ViewResolver` (**Strategy**), and exceptions go through a list of `HandlerExceptionResolver`s (**Chain**). `HttpServlet.service` below it all is the **Template Method**. If you can draw this route on a whiteboard with the names, you have answered three interview questions at once.'],
+      c: ['tip', 'Draw the request route with the pattern names. It answers MVC and pattern questions together.'], on: ['you', 'spring'], note: 'Filter chain → DispatcherServlet → HandlerMapping → HandlerAdapter → controller → @Transactional proxy → repository', m: ['9', '1', '8'] },
+    { tag: 'PROBLEM', n: 'Mix-ups', h: 'Popular wrong answers',
+      p: ['“`StringBuilder` is the Builder pattern.” Only in the wide sense: it builds step by step, but there is no separation of director and representation; `HttpRequest.newBuilder` is the better example. “`Calendar.getInstance` is a singleton”: no, a factory. “`Collections.unmodifiableList` makes a copy”: no, it is a decorator around the original, whose changes remain visible; `List.copyOf` copies.',
+        '“`@Autowired` is a pattern.” Dependency injection is a principle for wiring, a form of inversion of control, and not one of the 23. “Integer caching means that `==` works”: only from −128 to 127 (flyweight), and nobody should rely on it. “MVC is a GoF pattern”: it is older (Smalltalk, 1979) and itself consists of Observer, Strategy and Composite.'],
+      c: ['warn', '`unmodifiableList` is a view: changes to the original show through. `List.copyOf` is a copy.'], bad: ['you'], on: ['jdk'], note: 'var view = Collections.unmodifiableList(l);  l.add("x");  view.contains("x")  → true', m: ['23', '–', '–'] },
+    { tag: 'TRADE-OFF', n: 'Names', h: 'When the name helps and when it is decoration',
+      p: ['A pattern name is worth its price in **conversation**: “make it a decorator” replaces five minutes of explanation. In class names it is useful when it tells the reader something: `RetryingClient` is better than `ClientDecorator`, and `OrderStateFactoryManager` says nothing at all. The JDK writes `Comparator`, not `ComparisonStrategy`.',
+        'Several patterns have almost vanished in the language. Strategy, Command and Template Method are often a lambda, Iterator is the for-each loop, Visitor a `switch` over sealed types, Singleton an enum or a bean. That does not make the knowledge useless: the **forces** behind them, what varies and what should remain stable, are the same. Patterns are answers. Always name the question first.'],
+      c: ['key', 'Name the problem first, then the pattern. Without a problem a pattern is only extra code.'], on: ['you', 'sig'], v: 'Java 21', table: [['Pattern', 'Today often'], ['Strategy, Command', 'lambda'], ['Iterator', 'for-each, Stream'], ['Visitor', 'sealed + `switch`'], ['Singleton', 'enum, Spring bean'], ['Observer', '`@EventListener`, Reactor'], ['Prototype', 'record + `with`-style copy']], note: 'RetryingClient  ✓     AbstractClientDecoratorFactory  ✗', m: ['23', '–', '–'] },
+    { tag: 'INTERVIEW', n: 'Interview', h: 'An answer that does not sound memorised',
+      p: ['For “which patterns do you use?”, take three from your own project and tell each in three sentences: problem, pattern, consequence. “We had five payment providers with different SDKs. Each has an adapter to our `PaymentGateway`, and a map selects one by country. A sixth provider was one class and no change in the checkout.” Adapter and Strategy, without a definition.',
+        'Follow-ups test the borders: Decorator or Proxy? Strategy or State? Factory Method or Abstract Factory? Answer by **intent**, since the diagrams are often the same. And have one example where a pattern was wrong: “we had a visitor for two operations on three types and replaced it by a `switch`”. That shows judgement, which is what the question is about.'],
+      c: ['tip', 'Problem, pattern, consequence: three sentences per example from your own project.'], on: ['you', 'jdk', 'spring', 'sig'], note: '“five SDKs → Adapter + Strategy map → sixth provider = one class”', m: ['3 of your own', '1 each', '1 each'] },
+    { tag: 'RECAP', n: 'Rules', h: 'Patterns in the JDK and Spring: the map',
+      p: ['Read signatures: same interface in and out means wrapper, a foreign one means adapter, a function called now is a strategy, a function kept is an observer or a command.',
+        'Spring in one sentence: a factory creates singletons, post-processors wrap them in proxies, templates run the fixed course, and strategies are injected as beans.'],
+      table: [['Pattern', 'Remember'], ['Decorator', '`BufferedInputStream`'], ['Adapter', '`InputStreamReader`'], ['Proxy', '`@Transactional`'], ['Strategy', '`Comparator`'], ['Template Method', '`AbstractList`, `JdbcTemplate` (callback)'], ['Flyweight', '`Integer.valueOf`'], ['Memento', '`Savepoint`'], ['Chain', '`FilterChainProxy`']],
+      c: ['key', 'One example per pattern that you can write down beats a list of 23 names.'], on: ['you', 'jdk', 'spring', 'sig'], note: 'constructor + implements + return type = pattern', m: ['23', '23', '22'] },
+  ],
+  code: { title: 'JAVA', name: 'JdkPatterns.java', note: 'Small proofs for claims about the JDK: view or copy, shared or new, adapter or decorator.', src: `import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
+import java.util.*;
+
+public class JdkPatterns {
+    static void show(String what, Object value) { System.out.printf("%-34s %s%n", what, value); }
+
+    public static void main(String[] args) throws IOException {
+        // Singleton or factory?
+        show("Runtime: always the same", Runtime.getRuntime() == Runtime.getRuntime());
+        show("Calendar.getInstance: the same", Calendar.getInstance() == Calendar.getInstance());
+
+        // Flyweight
+        show("valueOf(127) shared", Integer.valueOf(127) == Integer.valueOf(127));
+        show("valueOf(128) shared", Integer.valueOf(128) == Integer.valueOf(128));
+        show("List.of() shared", List.of() == List.of());
+
+        // Factory with hidden classes
+        show("EnumSet.of(MONDAY)", EnumSet.of(DayOfWeek.MONDAY).getClass().getSimpleName());
+
+        // Adapter: a List interface over an array
+        String[] array = {"b", "a"};
+        List<String> adapter = Arrays.asList(array);
+        adapter.set(0, "z");
+        show("asList writes through", array[0]);
+        try { adapter.add("x"); } catch (UnsupportedOperationException e) { show("asList cannot grow", "refused"); }
+
+        // Decorator (a view) against a copy
+        List<String> original = new ArrayList<>(List.of("one"));
+        List<String> view = Collections.unmodifiableList(original), copy = List.copyOf(original);
+        original.add("two");
+        show("view / copy after add", view.size() + " / " + copy.size());
+
+        // Decorator + adapter in java.io
+        byte[] bytes = "h\\u00e9llo\\nworld".getBytes(StandardCharsets.UTF_8);
+        try (BufferedReader in = new BufferedReader(                       // decorator: Reader -> Reader
+                new InputStreamReader(                                     // adapter: InputStream -> Reader
+                    new ByteArrayInputStream(bytes), StandardCharsets.UTF_8))) {
+            show("bytes / chars in line 1", 6 + " / " + in.readLine().length());
+        }
+    }
+}
+`, out: `Runtime: always the same           true
+Calendar.getInstance: the same     false
+valueOf(127) shared                true
+valueOf(128) shared                false
+List.of() shared                   true
+EnumSet.of(MONDAY)                 RegularEnumSet
+asList writes through              z
+asList cannot grow                 refused
+view / copy after add              2 / 1
+bytes / chars in line 1            6 / 5` },
+  codes: [{ title: 'JAVA', name: 'Recogniser.java', note: 'The signature test as a program: constructor parameter against implemented types.', src: `import java.io.*;
+import java.util.*;
+
+public class Recogniser {
+    /** Looks for a public constructor whose first parameter is a supertype of the class, or another stream-like type. */
+    static String classify(Class<?> c) {
+        boolean adapter = false;
+        for (var k : c.getConstructors()) {
+            if (k.getParameterCount() == 0) continue;
+            Class<?> p = k.getParameterTypes()[0];
+            if (p.isPrimitive() || p.isArray() || p == String.class || p == File.class) continue;
+            if (p.isAssignableFrom(c)) return "wrapper: takes and is a " + p.getSimpleName();
+            if (p == InputStream.class || p == OutputStream.class || p == Reader.class) adapter = true;
+        }
+        return adapter ? "adapter: takes a foreign type" : "neither";
+    }
+    public static void main(String[] args) {
+        for (Class<?> c : List.of(BufferedReader.class, InputStreamReader.class, OutputStreamWriter.class,
+                BufferedInputStream.class, PushbackReader.class, StringReader.class))
+            System.out.printf("%-20s %s%n", c.getSimpleName(), classify(c));
+    }
+}
+`, out: `BufferedReader       wrapper: takes and is a Reader
+InputStreamReader    adapter: takes a foreign type
+OutputStreamWriter   adapter: takes a foreign type
+BufferedInputStream  wrapper: takes and is a InputStream
+PushbackReader       wrapper: takes and is a Reader
+StringReader         neither` },
+  { title: 'JAVA', name: 'SpringPatterns.java', lib: 'Spring Framework 7.1', note: 'Singleton per bean name, FactoryBean with &, and a proxy that a self-call goes past.', src: `import java.util.*;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.factory.FactoryBean;
+import org.springframework.context.annotation.*;
+import org.aopalliance.intercept.MethodInterceptor;
+
+class Greeting {
+    final String text;
+    Greeting(String t) { text = t; }
+}
+class GreetingFactory implements FactoryBean<Greeting> {
+    public Greeting getObject() { return new Greeting("from the factory"); }
+    public Class<?> getObjectType() { return Greeting.class; }
+}
+class Orders {
+    public String place()     { return "placed, " + this.audit(); }        // self-call
+    public String audit()     { return "audited"; }
+}
+
+@Configuration
+class Config {
+    @Bean Greeting morning() { return new Greeting("good morning"); }
+    @Bean Greeting evening() { return new Greeting("good evening"); }
+    @Bean GreetingFactory made() { return new GreetingFactory(); }
+    @Bean @Scope("prototype") Orders orders() {
+        ProxyFactory pf = new ProxyFactory(new Orders());                  // what a BeanPostProcessor does for you
+        pf.setProxyTargetClass(true);
+        pf.addAdvice((MethodInterceptor) call -> {
+            System.out.println("  > " + call.getMethod().getName());
+            Object result = call.proceed();
+            System.out.println("  < " + call.getMethod().getName());
+            return result;
+        });
+        return (Orders) pf.getProxy();
+    }
+}
+
+public class SpringPatterns {
+    public static void main(String[] args) {
+        try (var ctx = new AnnotationConfigApplicationContext(Config.class)) {
+            System.out.println("same name, same object: " + (ctx.getBean("morning") == ctx.getBean("morning")));
+            System.out.println("beans of type Greeting: " + new TreeSet<>(ctx.getBeansOfType(Greeting.class).keySet()));
+            System.out.println("made:  " + ctx.getBean("made").getClass().getSimpleName());
+            System.out.println("&made: " + ctx.getBean("&made").getClass().getSimpleName());
+            System.out.println("prototype, new object: " + (ctx.getBean("orders") != ctx.getBean("orders")));
+            Orders o = ctx.getBean(Orders.class);
+            System.out.println("proxy: " + AopUtils.isCglibProxy(o) + ", still an Orders: " + (o instanceof Orders));
+            System.out.println(o.place());                                 // audit is not intercepted
+            System.out.println(o.audit());
+        }
+    }
+}
+`, out: `same name, same object: true
+beans of type Greeting: [evening, made, morning]
+made:  Greeting
+&made: GreetingFactory
+prototype, new object: true
+proxy: true, still an Orders: true
+  > place
+  < place
+placed, audited
+  > audit
+  < audit
+audited` }],
+  quiz: [['A class implements `Reader` and takes an `InputStream`. Which pattern?', ['Decorator', 'Adapter', 'Composite'], 1, 'The type goes in as one interface and comes out as another.'], ['Which pattern is behind `@Transactional`?', ['Proxy', 'Prototype', 'Memento'], 0, 'With a chain of interceptors inside the proxy.'], ['What is a Spring singleton?', ['One object per JVM', 'One object per class', 'One object per container and bean name'], 2, 'Two bean definitions of one type give two objects.']],
+  cheat: ['Same interface in and out: Decorator (adds) or Proxy (controls). Foreign in: Adapter.', 'Function called now: Strategy. Kept and called often: Observer. Kept and called once: Command.', '`java.io`: Decorator + Adapter; `Files` is the Facade.', '`Integer.valueOf` −128…127: Flyweight. `Calendar.getInstance`: factory, not singleton.', '`unmodifiableList` = view; `List.copyOf` = copy.', 'Spring: factory + singletons per name, proxies by post-processors, templates with callbacks, strategies as beans.', '`FactoryBean`: `getBean("x")` = product, `getBean("&x")` = factory.', 'Interview: problem, pattern, consequence from your own project.'],
+}),
 };
