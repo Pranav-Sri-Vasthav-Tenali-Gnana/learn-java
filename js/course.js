@@ -465,21 +465,21 @@ export const MODULES = [
     ['jca-crypto', 'JCA Crypto', 'JCA/JCE: hashing, HMAC, AES-GCM, RSA/EC, KeyStore, SecureRandom, PQC (27)'],
     ['secrets-supply-chain', 'Secrets Supply Chain', 'Secrets handling, dependency scanning, SBOM, signing'],
     ['threat-modelling', 'Threat Modelling', 'STRIDE, trust boundaries, Zero Trust, RBAC/ABAC, audit trails'] ] },
-  { g: 'AI for Java Developers (concepts → ai course)', id: 'm59', t: 'Spring AI', c: '#60a5fa', lv: 'AI', d: 'LLM Basics for Java, Chatclient, Structured Output and more.', ls: [
+  { g: 'AI for Java Developers (concepts → ai course)', id: 'm59', t: 'Spring AI', c: '#60a5fa', lv: 'AI', d: 'LLM basics, ChatClient, structured output, tools, RAG, MCP and evaluation.', ls: [
     ['llm-basics-for-java', 'LLM Basics for Java', 'Tokens, context, embeddings, temperature: just enough → ai (LLM foundations)'],
-    ['chatclient', 'Chatclient', 'ChatModel, ChatClient, prompts, templates, providers (OpenAI, Anthropic, Bedrock, Ollama)'],
+    ['chatclient', 'ChatClient', 'ChatModel, ChatClient, prompts, templates, providers (OpenAI, Anthropic, Bedrock, Ollama)'],
     ['structured-output', 'Structured Output', 'Entity mapping, JSON schema, validation'],
-    ['advisors-memory', 'Advisors Memory', 'Advisors, chat memory, conversation history'],
+    ['advisors-memory', 'Advisors & Chat Memory', 'Advisors, chat memory, conversation history'],
     ['tool-calling', 'Tool Calling', '@Tool, tool permissions, human approval'],
-    ['embeddings-vectorstore', 'Embeddings Vectorstore', 'EmbeddingModel, VectorStore, pgvector, document readers/transformers'],
-    ['rag-spring-ai', 'RAG Spring AI', 'RAG pipeline with citations, access control, evaluation → ai (RAG core)'],
-    ['mcp-java', 'MCP Java', 'MCP Java SDK, Spring AI MCP server & client'],
-    ['ai-observability-eval', 'AI Observability Eval', 'Observability, token/cost tracking, evaluators, guardrails, prompt-injection defence → ai (security/eval)'] ] },
-  { g: 'AI for Java Developers (concepts → ai course)', id: 'm60', t: 'LangChain4j & Agents in Java', c: '#a78bfa', lv: 'AI', d: 'Langchain4j Basics, Langchain4j RAG, Java Agents and more.', ls: [
-    ['langchain4j-basics', 'Langchain4j Basics', 'AiServices, chat memory, tools'],
-    ['langchain4j-rag', 'Langchain4j RAG', 'Ingestion, retrievers, reranking'],
-    ['java-agents', 'Java Agents', 'Agent loops, workflows vs agents, multi-agent, human-in-the-loop in Java → ai (agents)'],
-    ['ai-assisted-dev', 'AI Assisted Dev', 'Using AI coding tools responsibly: review, tests, verifying claimed APIs'] ] },
+    ['embeddings-vectorstore', 'Embeddings & Vector Stores', 'EmbeddingModel, VectorStore, pgvector, document readers/transformers'],
+    ['rag-spring-ai', 'RAG with Spring AI', 'RAG pipeline with citations, access control, evaluation → ai (RAG core)'],
+    ['mcp-java', 'MCP in Java', 'MCP Java SDK, Spring AI MCP server & client'],
+    ['ai-observability-eval', 'AI Observability & Evaluation', 'Observability, token/cost tracking, evaluators, guardrails, prompt-injection defence → ai (security/eval)'] ] },
+  { g: 'AI for Java Developers (concepts → ai course)', id: 'm60', t: 'LangChain4j & Agents in Java', c: '#a78bfa', lv: 'AI', d: 'AI services, RAG, agents and workflows in Java, and AI-assisted development.', ls: [
+    ['langchain4j-basics', 'LangChain4j Basics', 'AiServices, chat memory, tools'],
+    ['langchain4j-rag', 'LangChain4j RAG', 'Ingestion, retrievers, reranking'],
+    ['java-agents', 'Agents in Java', 'Agent loops, workflows vs agents, multi-agent, human-in-the-loop in Java → ai (agents)'],
+    ['ai-assisted-dev', 'AI-assisted Development', 'Using AI coding tools responsibly: review, tests, verifying claimed APIs'] ] },
   { g: 'Design & Architecture', id: 'm61', t: 'Low-Level Design in Java: Foundations', c: '#34d399', lv: 'Design', d: 'LLD Approach, Uml Java, LLD Concurrency Java.', ls: [
     ['lld-approach', 'LLD Approach', 'Requirements → entities → relationships → class diagram → code'],
     ['uml-java', 'Uml Java', 'Class, sequence, state, activity diagrams mapped to Java'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

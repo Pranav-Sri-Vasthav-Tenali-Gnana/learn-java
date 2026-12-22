@@ -36,7 +36,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S17** · O · M42 lessons 8–14 + M43 Spring MVC part 2, Spring Data & transactions (16) · done 2026-12-22
 - [x] **S18** · O · M44 Spring Security & identity (11) · done 2026-12-22
 - [x] **S19** · O · M45–M46 AOP/events/scheduling/async, testing Spring (13) · done 2026-12-22
-- [ ] **S20** · O · M59–M60 Spring AI, LangChain4j & agents (13)
+- [x] **S20** · O · M59–M60 Spring AI, LangChain4j & agents (13) · done 2026-12-22
 - [ ] **S21** · S · M33a–c Design patterns: creational, structural, behavioural I (18)
 - [ ] **S22** · S · M33d–e + M32 + M30 Behavioural II & enterprise patterns, SOLID, Maven/Gradle (16)
 - [ ] **S23** · S · M35 + M65 Classic coding questions, interview mastery (14)

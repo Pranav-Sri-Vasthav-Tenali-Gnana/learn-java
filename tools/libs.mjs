@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export const DIR = join(dirname(fileURLToPath(import.meta.url)), '.libs');
-const SPRING = '7.1.1', SEC = '7.2.1', TOMCAT = '11.0.30', BOOT = '4.2.1';
+const SPRING = '7.1.1', SEC = '7.2.1', TOMCAT = '11.0.30', BOOT = '4.2.1', AI = '2.1.1';
 // Extra folders, added to the class path only when the `lib` text matches (see pick): .libs/boot for 'Spring Boot' and
 // 'Spring MVC', .libs/data for 'Spring Data', .libs/jdbc for 'JDBC' or 'JPA', .libs/jpa for 'JPA', .libs/openapi for 'springdoc', .libs/actuator, .libs/mapstruct, .libs/xml, .libs/logback.
 export const EXTRA = {
@@ -61,9 +61,19 @@ export const EXTRA = {
   jsonpath: ['com.jayway.jsonpath:json-path:3.0.0', 'org.skyscreamer:jsonassert:1.5.3', 'com.vaadin.external.google:android-json:0.0.20131108.vaadin1', 'net.minidev:json-smart:2.6.1', 'net.minidev:accessors-smart:2.6.1', 'org.ow2.asm:asm:9.9.1'],
   slices: ['restclient-test', 'data-jpa', 'data-jpa-test', 'jpa', 'jpa-test', 'jdbc', 'jdbc-test', 'hibernate', 'persistence', 'transaction', 'data-commons', 'sql', 'resttestclient'].map(a => `org.springframework.boot:spring-boot-${a}:${BOOT}`),
   wiremock: ['org.wiremock:wiremock-standalone:3.13.3'],
+  springai: [...['client-chat', 'model', 'commons', 'template-st', 'vector-store', 'vector-store-advisor', 'rag', 'retry', 'markdown-document-reader', 'autoconfigure-model-chat-client', 'autoconfigure-model-tool', 'autoconfigure-model-chat-memory', 'tool-search-advisor', 'session', 'session-advisor', 'autoconfigure-model-session', 'test']
+      .map(a => `org.springframework.ai:spring-ai-${a}:${AI}`),
+    ...['jsonschema-generator', 'jsonschema-module-swagger-2', 'jsonschema-module-jackson'].map(a => `com.github.victools:${a}:5.0.0`),
+    'com.networknt:json-schema-validator:3.0.8', 'com.ethlo.time:itu:1.14.0', 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.38', 'io.projectreactor:reactor-core:3.9.1', 'org.reactivestreams:reactive-streams:1.0.4',
+    'com.knuddels:jtokkit:1.1.0', `org.springframework:spring-messaging:${SPRING}`, 'org.antlr:ST4:4.3.4', 'org.antlr:antlr-runtime:3.5.3', 'org.antlr:antlr4-runtime:4.13.1', 'org.commonmark:commonmark:0.27.1',
+    'tools.jackson.core:jackson-databind:3.1.9', 'tools.jackson.core:jackson-core:3.1.9', 'com.fasterxml.jackson.core:jackson-annotations:2.21', 'tools.jackson.dataformat:jackson-dataformat-yaml:3.1.9', 'org.snakeyaml:snakeyaml-engine:3.0.1',
+    'io.micrometer:micrometer-core:1.18.1', 'io.micrometer:context-propagation:1.2.1', 'org.hdrhistogram:HdrHistogram:2.2.2'],
+  mcp: [...['mcp', 'mcp-core', 'mcp-json-jackson3'].map(a => `io.modelcontextprotocol.sdk:${a}:2.2.1`), ...['mcp', 'mcp-annotations'].map(a => `org.springframework.ai:spring-ai-${a}:${AI}`)],
+  langchain4j: ['dev.langchain4j:langchain4j:1.25.0', 'dev.langchain4j:langchain4j-core:1.25.0', 'dev.langchain4j:langchain4j-agentic:1.25.0-beta35', 'com.fasterxml.jackson.core:jackson-annotations:2.23',
+    'com.fasterxml.jackson.core:jackson-core:2.23.0', 'com.fasterxml.jackson.core:jackson-databind:2.23.0', 'org.apache.opennlp:opennlp-tools:2.5.13', 'io.smallrye.reactive:mutiny-zero:1.3.1'],
   logback: ['ch.qos.logback:logback-classic:1.6.8', 'ch.qos.logback:logback-core:1.6.8'],
 };
-const WHEN = { boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, aspectj: /AspectJ/, quartz: /Quartz/, shedlock: /ShedLock/, modulith: /Modulith/, springretry: /Spring Retry/, mockito: /Mockito/, jsonpath: /JsonPath/, slices: /Test Slices/, wiremock: /WireMock/, logback: /Logback/ };
+const WHEN = { boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, aspectj: /AspectJ/, quartz: /Quartz/, shedlock: /ShedLock/, modulith: /Modulith/, springretry: /Spring Retry/, mockito: /Mockito/, jsonpath: /JsonPath/, slices: /Test Slices/, wiremock: /WireMock/, springai: /Spring AI/, mcp: /MCP/, langchain4j: /LangChain4j/, logback: /Logback/ };
 // The jars for one `lib` text (slf4j-nop gives way to Logback).
 export function pick(lib) {
   const list = d => (existsSync(d) ? readdirSync(d) : []).filter(f => f.endsWith('.jar')).map(f => join(d, f));
