@@ -30,14 +30,21 @@ export const EXTRA = {
     'jakarta.persistence:jakarta.persistence-api:3.2.0', 'jakarta.transaction:jakarta.transaction-api:2.0.1', 'org.hibernate.models:hibernate-models:1.1.2',
     'net.bytebuddy:byte-buddy:1.18.17', 'jakarta.xml.bind:jakarta.xml.bind-api:4.0.4', 'org.glassfish.jaxb:jaxb-runtime:4.0.7', 'org.glassfish.jaxb:jaxb-core:4.0.7',
     'org.glassfish.jaxb:txw2:4.0.7', 'com.sun.istack:istack-commons-runtime:4.1.2', 'jakarta.activation:jakarta.activation-api:2.1.4',
-    'org.antlr:antlr4-runtime:4.13.2', 'org.aspectj:aspectjweaver:1.9.27'],
+    'org.antlr:antlr4-runtime:4.13.2', 'org.aspectj:aspectjweaver:1.9.27', `org.springframework:spring-aspects:${SPRING}`],
   openapi: ['webmvc-api', 'common'].map(a => `org.springdoc:springdoc-openapi-starter-${a}:3.3.0`).concat(
     ['core', 'annotations', 'models'].map(a => `io.swagger.core.v3:swagger-${a}:3.0.0`),
     ['tools.jackson.dataformat:jackson-dataformat-yaml:3.1.9', 'org.snakeyaml:snakeyaml-engine:3.0.1',
       'jakarta.xml.bind:jakarta.xml.bind-api:4.0.4', 'jakarta.activation:jakarta.activation-api:2.1.4']),
+  flyway: ['org.flywaydb:flyway-core:12.11.0', 'tools.jackson.core:jackson-databind:3.1.9', 'tools.jackson.core:jackson-core:3.1.9', 'com.fasterxml.jackson.core:jackson-annotations:2.21'],
+  liquibase: ['org.liquibase:liquibase-core:5.0.5', 'com.opencsv:opencsv:5.12.0', 'org.apache.commons:commons-lang3:3.18.0', 'commons-io:commons-io:2.16.1', 'org.yaml:snakeyaml:2.7', 'javax.xml.bind:jaxb-api:2.3.1'],
+  caffeine: ['com.github.ben-manes.caffeine:caffeine:3.3.1', `org.springframework:spring-context-support:${SPRING}`],
+  hikari: ['com.zaxxer:HikariCP:7.1.0'],
+  redis: ['org.springframework.data:spring-data-redis:4.2.1', 'org.springframework.data:spring-data-keyvalue:4.2.1', 'io.lettuce:lettuce-core:7.8.0.RELEASE', `org.springframework:spring-context-support:${SPRING}`,
+    `org.springframework:spring-tx:${SPRING}`, 'org.springframework.data:spring-data-commons:4.2.1', 'tools.jackson.core:jackson-databind:3.1.9', 'tools.jackson.core:jackson-core:3.1.9', 'com.fasterxml.jackson.core:jackson-annotations:2.21'],
+  mongo: ['org.springframework.data:spring-data-mongodb:5.2.1', 'org.mongodb:mongodb-driver-sync:5.13.0', 'org.mongodb:mongodb-driver-core:5.13.0', 'org.mongodb:bson:5.13.0', 'org.mongodb:bson-record-codec:5.13.0'],
   logback: ['ch.qos.logback:logback-classic:1.6.8', 'ch.qos.logback:logback-core:1.6.8'],
 };
-const WHEN = { boot: /Spring Boot|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, logback: /Logback/ };
+const WHEN = { boot: /Spring Boot|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, logback: /Logback/ };
 // The jars for one `lib` text (slf4j-nop gives way to Logback).
 export function pick(lib) {
   const list = d => (existsSync(d) ? readdirSync(d) : []).filter(f => f.endsWith('.jar')).map(f => join(d, f));

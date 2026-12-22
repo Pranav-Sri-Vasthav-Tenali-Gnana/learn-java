@@ -355,16 +355,16 @@ export const MODULES = [
     ['http-clients', 'HTTP Clients', 'RestTemplate (legacy), RestClient, WebClient, HTTP interface clients'],
     ['openapi-springdoc', 'OpenAPI & springdoc', 'springdoc-openapi, Swagger UI'],
     ['idempotency-etags', 'Idempotency Keys & ETags', 'Idempotency keys, ETags, conditional requests'] ] },
-  { g: 'Spring', id: 'm43', t: 'Spring Data, Transactions, Caching & Migrations', c: '#4ade80', lv: 'Spring', d: 'Spring Data Repositories, Query Methods, Specifications Auditing and more.', ls: [
+  { g: 'Spring', id: 'm43', t: 'Spring Data, Transactions, Caching & Migrations', c: '#4ade80', lv: 'Spring', d: 'Repositories and queries, @Transactional in depth, schema migrations, several databases, caching, Redis and MongoDB.', ls: [
     ['spring-data-repositories', 'Spring Data Repositories', 'CrudRepository vs JpaRepository, PagingAndSorting, repository proxies'],
-    ['query-methods', 'Query Methods', 'Derived queries, @Query, native, @Modifying, projections (interface, class, dynamic)'],
-    ['specifications-auditing', 'Specifications Auditing', 'Specifications, Querydsl, Query by Example, auditing'],
-    ['transactional-deep', 'Transactional Deep', '@Transactional: propagation (7 kinds), isolation, rollback rules, readOnly, timeouts'],
+    ['query-methods', 'Query Methods & Projections', 'Derived queries, @Query, native, @Modifying, projections (interface, class, dynamic)'],
+    ['specifications-auditing', 'Specifications & Auditing', 'Specifications, Querydsl, Query by Example, auditing'],
+    ['transactional-deep', '@Transactional in Depth', '@Transactional: propagation (7 kinds), isolation, rollback rules, readOnly, timeouts'],
     ['transaction-pitfalls', 'Transaction Pitfalls', 'Proxy self-invocation, private methods, checked exceptions, transaction boundaries, open-session-in-view'],
-    ['migrations', 'Migrations', 'Flyway and Liquibase, expand-contract migrations'],
-    ['multiple-datasources', 'Multiple Datasources', 'Multiple DataSources, read/write routing, multi-tenancy'],
+    ['migrations', 'Migrations: Flyway & Liquibase', 'Flyway and Liquibase, expand-contract migrations'],
+    ['multiple-datasources', 'Multiple DataSources & Tenants', 'Multiple DataSources, read/write routing, multi-tenancy'],
     ['spring-cache', 'Spring Cache', '@Cacheable/@CachePut/@CacheEvict, Caffeine & Redis back ends, key design → sys caching'],
-    ['spring-data-redis-mongo', 'Spring Data Redis Mongo', 'Spring Data Redis & MongoDB'] ] },
+    ['spring-data-redis-mongo', 'Spring Data Redis & MongoDB', 'Spring Data Redis & MongoDB'] ] },
   { g: 'Spring', id: 'm44', t: 'Spring Security & Identity', c: '#f59e0b', lv: 'Spring', d: 'Security Architecture, Authentication, Authorization and more.', ls: [
     ['security-architecture', 'Security Architecture', 'DelegatingFilterProxy, FilterChainProxy, SecurityFilterChain, SecurityContext'],
     ['authentication', 'Authentication', 'AuthenticationManager, providers, UserDetailsService, PasswordEncoder (bcrypt/argon2)'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42', 'm43']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
