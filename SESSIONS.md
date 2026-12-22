@@ -43,7 +43,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 
 ## Tier 2: everything else (about 2–3 weeks)
 - [x] **S24** · S · M31 + M36 Testing, databases from Java/JDBC (13) · done 2026-12-22
-- [ ] **S25** · O · M37–M38 JPA & Hibernate, NoSQL/cache/search from Java (14)
+- [ ] **S25** · O · M37–M38 JPA & Hibernate, NoSQL/cache/search from Java (14) · ⏸ partial: M38 (5 lessons)
 - [ ] **S26** · S · M34a + M61 DSA foundations, LLD foundations (13)
 - [ ] **S27** · S · M34b + M63 DSA advanced, HLD for Java engineers (14)
 - [ ] **S28** · S · M62 LLD case studies 1–10 (10)

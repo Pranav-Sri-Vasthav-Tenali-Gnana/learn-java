@@ -299,22 +299,22 @@ export const MODULES = [
     ['connection-pooling', 'Connection Pooling', 'HikariCP internals, pool sizing formula, leak detection'],
     ['postgres-mysql-for-java', 'PostgreSQL & MySQL for Java', 'PostgreSQL vs MySQL differences that matter to Java (JSONB, MVCC, locking, sequences, types)'],
     ['jooq-mybatis-jdbc-client', 'JdbcClient, jOOQ & MyBatis', 'Alternatives: Spring JdbcClient, jOOQ, MyBatis, Spring Data JDBC'] ] },
-  { g: 'Data Access', id: 'm37', t: 'JPA & Hibernate', c: '#34d399', lv: 'Backend', d: 'JPA Entities, Persistence Context, Relationships and more.', ls: [
+  { g: 'Data Access', id: 'm37', t: 'JPA & Hibernate', c: '#34d399', lv: 'Backend', d: 'Entities, persistence context, relationships, fetching, N+1, queries, inheritance, locking, performance.', ls: [
     ['jpa-entities', 'JPA Entities', 'Entities, ids & generators, column mapping, embeddables'],
-    ['persistence-context', 'Persistence Context', 'EntityManager, lifecycle states (transient, managed, detached, removed), dirty checking, flush vs commit'],
+    ['persistence-context', 'The Persistence Context', 'EntityManager, lifecycle states (transient, managed, detached, removed), dirty checking, flush vs commit'],
     ['relationships', 'Relationships', '1:1, 1:N, N:1, M:N, owning vs inverse side, mappedBy, join tables'],
-    ['cascade-orphan-fetch', 'Cascade Orphan Fetch', 'Cascade types, orphanRemoval, LAZY vs EAGER, proxies, LazyInitializationException'],
-    ['n-plus-one', 'N Plus One', 'N+1 detection and fixes: join fetch, entity graphs, batch size, DTO projections'],
-    ['querying', 'Querying', 'JPQL, HQL, Criteria API, native queries, projections, pagination'],
+    ['cascade-orphan-fetch', 'Cascades, Orphans & Fetching', 'Cascade types, orphanRemoval, LAZY vs EAGER, proxies, LazyInitializationException'],
+    ['n-plus-one', 'The N+1 Problem', 'N+1 detection and fixes: join fetch, entity graphs, batch size, DTO projections'],
+    ['querying', 'JPQL, Criteria & Native Queries', 'JPQL, HQL, Criteria API, native queries, projections, pagination'],
     ['inheritance-mapping', 'Inheritance Mapping', 'SINGLE_TABLE, JOINED, TABLE_PER_CLASS, @MappedSuperclass'],
-    ['caching-locking', 'Caching Locking', 'L1/L2 cache, query cache, optimistic (@Version) vs pessimistic locks'],
+    ['caching-locking', 'Caching & Locking', 'L1/L2 cache, query cache, optimistic (@Version) vs pessimistic locks'],
     ['hibernate-performance', 'Hibernate Performance', 'Batching, statement logging, stateless sessions, bytecode enhancement, Hibernate 6/7 notes'] ] },
-  { g: 'Data Access', id: 'm38', t: 'NoSQL, Cache & Search from Java', c: '#f87171', lv: 'Backend', d: 'NoSQL Landscape, Redis Java, Mongodb Java and more.', ls: [
+  { g: 'Data Access', id: 'm38', t: 'NoSQL, Cache & Search from Java', c: '#f87171', lv: 'Backend', d: 'NoSQL data models, Redis, MongoDB, Elasticsearch, Cassandra and DynamoDB from Java.', ls: [
     ['nosql-landscape', 'NoSQL Landscape', 'Document, key-value, wide-column, graph (data models)'],
-    ['redis-java', 'Redis Java', 'Data types, TTL, persistence, Lettuce/Jedis/Redisson, caching patterns, stampede, distributed locks, Streams, Pub/Sub'],
-    ['mongodb-java', 'Mongodb Java', 'Documents, BSON, CRUD, aggregation, indexes, Spring Data MongoDB, modelling trade-offs'],
-    ['elasticsearch-java', 'Elasticsearch Java', 'Inverted index, analyzers, relevance, aggregations, Java client'],
-    ['cassandra-dynamodb', 'Cassandra Dynamodb', 'Partition keys, query-first modelling, Java drivers, polyglot persistence'] ] },
+    ['redis-java', 'Redis from Java', 'Data types, TTL, persistence, Lettuce/Jedis/Redisson, caching patterns, stampede, distributed locks, Streams, Pub/Sub'],
+    ['mongodb-java', 'MongoDB from Java', 'Documents, BSON, CRUD, aggregation, indexes, Spring Data MongoDB, modelling trade-offs'],
+    ['elasticsearch-java', 'Elasticsearch from Java', 'Inverted index, analyzers, relevance, aggregations, Java client'],
+    ['cassandra-dynamodb', 'Cassandra & DynamoDB', 'Partition keys, query-first modelling, Java drivers, polyglot persistence'] ] },
   { g: 'Spring', id: 'm39', t: 'Servlets & Jakarta EE', c: '#38bdf8', lv: 'Spring', d: 'Servlet API, Web Containers, Filters Listeners Sessions and more.', ls: [
     ['servlet-api', 'Servlet API', 'HttpServlet, request/response, lifecycle'],
     ['web-containers', 'Web Containers & Threads', 'Tomcat/Jetty/Undertow, embedded vs WAR, thread-per-request model'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
