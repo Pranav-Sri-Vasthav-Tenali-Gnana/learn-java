@@ -71,9 +71,17 @@ export const EXTRA = {
   mcp: [...['mcp', 'mcp-core', 'mcp-json-jackson3'].map(a => `io.modelcontextprotocol.sdk:${a}:2.2.1`), ...['mcp', 'mcp-annotations'].map(a => `org.springframework.ai:spring-ai-${a}:${AI}`)],
   langchain4j: ['dev.langchain4j:langchain4j:1.25.0', 'dev.langchain4j:langchain4j-core:1.25.0', 'dev.langchain4j:langchain4j-agentic:1.25.0-beta35', 'com.fasterxml.jackson.core:jackson-annotations:2.23',
     'com.fasterxml.jackson.core:jackson-core:2.23.0', 'com.fasterxml.jackson.core:jackson-databind:2.23.0', 'org.apache.opennlp:opennlp-tools:2.5.13', 'io.smallrye.reactive:mutiny-zero:1.3.1'],
+  assertj: ['org.assertj:assertj-core:3.27.7', 'net.bytebuddy:byte-buddy:1.18.17'],
+  jqwik: ['net.jqwik:jqwik-api:1.10.2', 'net.jqwik:jqwik-engine:1.10.2', ...['commons', 'engine', 'launcher'].map(a => `org.junit.platform:junit-platform-${a}:1.14.4`), 'org.opentest4j:opentest4j:1.3.0', 'org.apiguardian:apiguardian-api:1.1.2'], // needs JUnit Platform 1.x: never combine with 'JUnit' (6.x)
+  archunit: ['com.tngtech.archunit:archunit:1.5.1'],
+  jacoco: ['org.jacoco:org.jacoco.core:0.8.16', ...['asm', 'asm-commons', 'asm-tree'].map(a => `org.ow2.asm:${a}:9.9.1`)],
+  jooq: ['org.jooq:jooq:3.21.10', 'io.r2dbc:r2dbc-spi:1.0.0.RELEASE', 'org.reactivestreams:reactive-streams:1.0.4', 'com.h2database:h2:2.5.252'],
+  mybatis: ['org.mybatis:mybatis:3.6.0', 'com.h2database:h2:2.5.252'],
+  datajdbc: ['org.springframework.data:spring-data-jdbc:4.2.1', 'org.springframework.data:spring-data-relational:4.2.1'],
+  pgjdbc: ['org.postgresql:postgresql:42.7.15'],
   logback: ['ch.qos.logback:logback-classic:1.6.8', 'ch.qos.logback:logback-core:1.6.8'],
 };
-const WHEN = { boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, aspectj: /AspectJ/, quartz: /Quartz/, shedlock: /ShedLock/, modulith: /Modulith/, springretry: /Spring Retry/, mockito: /Mockito/, jsonpath: /JsonPath/, slices: /Test Slices/, wiremock: /WireMock/, springai: /Spring AI/, mcp: /MCP/, langchain4j: /LangChain4j/, logback: /Logback/ };
+const WHEN = { boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, aspectj: /AspectJ/, quartz: /Quartz/, shedlock: /ShedLock/, modulith: /Modulith/, springretry: /Spring Retry/, mockito: /Mockito/, jsonpath: /JsonPath/, slices: /Test Slices/, wiremock: /WireMock/, springai: /Spring AI/, mcp: /MCP/, langchain4j: /LangChain4j/, assertj: /AssertJ/, jqwik: /jqwik/, archunit: /ArchUnit/, jacoco: /JaCoCo/, jooq: /jOOQ/, mybatis: /MyBatis/, datajdbc: /Spring Data JDBC/, pgjdbc: /pgjdbc/, logback: /Logback/ };
 // The jars for one `lib` text (slf4j-nop gives way to Logback).
 export function pick(lib) {
   const list = d => (existsSync(d) ? readdirSync(d) : []).filter(f => f.endsWith('.jar')).map(f => join(d, f));

@@ -220,14 +220,14 @@ export const MODULES = [
     ['maven-advanced', 'Maven Advanced', 'Plugins, profiles, multi-module, settings.xml, Nexus'],
     ['gradle', 'Gradle', 'Kotlin DSL, tasks, configurations, wrapper, build cache'],
     ['supply-chain', 'Supply Chain Security', 'Reproducible builds, locking, SBOM, CVE scans, signing'] ] },
-  { g: 'Engineering Practice', id: 'm31', t: 'Testing', c: '#f87171', lv: 'Practice', d: 'Test Pyramid, Junit5, Assertj and more.', ls: [
-    ['test-pyramid', 'Test Pyramid', 'Unit/integration/system/acceptance, what each proves'],
-    ['junit5', 'Junit5', 'Lifecycle, assertions, parameterized, nested, dynamic tests, extensions'],
-    ['assertj', 'Assertj', 'Fluent assertions, soft assertions'],
+  { g: 'Engineering Practice', id: 'm31', t: 'Testing', c: '#f87171', lv: 'Practice', d: 'JUnit, AssertJ and Mockito, test-driven development, coverage and mutation testing, and tests for time, threads and randomness.', ls: [
+    ['test-pyramid', 'The Test Pyramid', 'Unit/integration/system/acceptance, what each proves'],
+    ['junit5', 'JUnit', 'Lifecycle, assertions, parameterized, nested, dynamic tests, extensions'],
+    ['assertj', 'AssertJ', 'Fluent assertions, soft assertions'],
     ['mockito', 'Mockito', 'Mocks, stubs, spies, verification, captors, static mocks, when not to mock'],
     ['tdd', 'TDD', 'Red-green-refactor on a real feature, test data builders, Object Mother'],
-    ['coverage-mutation', 'Coverage Mutation', 'JaCoCo, PIT mutation testing, ArchUnit, property-based (jqwik)'],
-    ['testing-hard-things', 'Testing Hard Things', 'Time, randomness, files, concurrency, flaky-test hunting'] ] },
+    ['coverage-mutation', 'Coverage & Mutation Testing', 'JaCoCo, PIT mutation testing, ArchUnit, property-based (jqwik)'],
+    ['testing-hard-things', 'Testing the Hard Things', 'Time, randomness, files, concurrency, flaky-test hunting'] ] },
   { g: 'Engineering Practice', id: 'm32', t: 'Clean Code & SOLID', c: '#38bdf8', lv: 'Practice', d: 'SOLID, design principles, code smells and refactoring, clean and hexagonal architecture.', ls: [
     ['solid', 'SOLID', 'SRP, OCP, LSP, ISP, DIP with Java refactors'],
     ['design-principles', 'Design Principles', 'DRY, KISS, YAGNI, coupling, Effective Java highlights'],
@@ -292,13 +292,13 @@ export const MODULES = [
     ['coding-strings', 'String Questions', 'Reverse, anagram, vowels, frequency, non-repeating, wildcard match, duplicates, largest word, reverse words …'],
     ['coding-sorting', 'Sorting from Scratch', 'Bubble, selection, insertion, quick, merge from scratch'],
     ['coding-with-streams', 'The Same with Streams', 'The same problems solved with streams (interview favourite)'] ] },
-  { g: 'Data Access', id: 'm36', t: 'Databases from Java', c: '#a78bfa', lv: 'Backend', d: 'Db Fundamentals Recap, JDBC Deep, JDBC Transactions Batch and more.', ls: [
-    ['db-fundamentals-recap', 'Db Fundamentals Recap', 'RDBMS, keys, normalization, ACID: quick recap'],
-    ['jdbc-deep', 'JDBC Deep', 'DriverManager vs DataSource, Connection/Statement/PreparedStatement/CallableStatement, ResultSet types, metadata'],
-    ['jdbc-transactions-batch', 'JDBC Transactions Batch', 'Auto-commit, savepoints, isolation from JDBC, batch inserts, generated keys, SQL injection'],
+  { g: 'Data Access', id: 'm36', t: 'Databases from Java', c: '#a78bfa', lv: 'Backend', d: 'JDBC from connection to result, transactions and batches, HikariCP, PostgreSQL and MySQL, jOOQ and MyBatis.', ls: [
+    ['db-fundamentals-recap', 'Database Fundamentals Recap', 'RDBMS, keys, normalization, ACID: quick recap'],
+    ['jdbc-deep', 'JDBC in Depth', 'DriverManager vs DataSource, Connection/Statement/PreparedStatement/CallableStatement, ResultSet types, metadata'],
+    ['jdbc-transactions-batch', 'Transactions, Batches & SQL Injection', 'Auto-commit, savepoints, isolation from JDBC, batch inserts, generated keys, SQL injection'],
     ['connection-pooling', 'Connection Pooling', 'HikariCP internals, pool sizing formula, leak detection'],
-    ['postgres-mysql-for-java', 'Postgres Mysql for Java', 'PostgreSQL vs MySQL differences that matter to Java (JSONB, MVCC, locking, sequences, types)'],
-    ['jooq-mybatis-jdbc-client', 'Jooq Mybatis JDBC Client', 'Alternatives: Spring JdbcClient, jOOQ, MyBatis, Spring Data JDBC'] ] },
+    ['postgres-mysql-for-java', 'PostgreSQL & MySQL for Java', 'PostgreSQL vs MySQL differences that matter to Java (JSONB, MVCC, locking, sequences, types)'],
+    ['jooq-mybatis-jdbc-client', 'JdbcClient, jOOQ & MyBatis', 'Alternatives: Spring JdbcClient, jOOQ, MyBatis, Spring Data JDBC'] ] },
   { g: 'Data Access', id: 'm37', t: 'JPA & Hibernate', c: '#34d399', lv: 'Backend', d: 'JPA Entities, Persistence Context, Relationships and more.', ls: [
     ['jpa-entities', 'JPA Entities', 'Entities, ids & generators, column mapping, embeddables'],
     ['persistence-context', 'Persistence Context', 'EntityManager, lifecycle states (transient, managed, detached, removed), dirty checking, flush vs commit'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm35', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

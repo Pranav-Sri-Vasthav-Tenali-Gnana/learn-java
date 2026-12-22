@@ -42,7 +42,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S23** · S · M35 + M65 Classic coding questions, interview mastery (14) · done 2026-12-22
 
 ## Tier 2: everything else (about 2–3 weeks)
-- [ ] **S24** · S · M31 + M36 Testing, databases from Java/JDBC (13)
+- [x] **S24** · S · M31 + M36 Testing, databases from Java/JDBC (13) · done 2026-12-22
 - [ ] **S25** · O · M37–M38 JPA & Hibernate, NoSQL/cache/search from Java (14)
 - [ ] **S26** · S · M34a + M61 DSA foundations, LLD foundations (13)
 - [ ] **S27** · S · M34b + M63 DSA advanced, HLD for Java engineers (14)
