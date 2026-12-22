@@ -274,17 +274,17 @@ export const MODULES = [
     ['linked-lists', 'Linked Lists', 'Dummy node, reversal, cycles, merging, LRU cache'],
     ['stacks-queues-monotonic', 'Stacks, Queues & Monotonic Stacks', 'Brackets, next greater element, histogram, window maximum'],
     ['recursion', 'Recursion', 'Base case and trust, call tree and cost, memo, explicit stack'] ] },
-  { g: 'Engineering Practice', id: 'm34b', t: 'Data Structures & Algorithms in Java: Advanced', c: '#f472b6', lv: 'Practice', d: 'Trees BST, Heaps Top K, Tries and more.', ls: [
-    ['trees-bst', 'Trees BST', ''],
-    ['heaps-top-k', 'Heaps Top K', ''],
-    ['tries', 'Tries', ''],
-    ['graphs-bfs-dfs', 'Graphs BFS DFS', ''],
-    ['topo-sort-shortest-paths', 'Topo Sort Shortest Paths', ''],
-    ['union-find', 'Union Find', ''],
-    ['backtracking', 'Backtracking', ''],
-    ['dynamic-programming', 'Dynamic Programming', '1-D, 2-D, knapsack, LIS, LCS'],
-    ['greedy-intervals', 'Greedy Intervals', ''],
-    ['applied-structures', 'Applied Structures', 'LRU, rate limiter, ring buffer, consistent hashing'] ] },
+  { g: 'Engineering Practice', id: 'm34b', t: 'Data Structures & Algorithms in Java: Advanced', c: '#f472b6', lv: 'Practice', d: 'Trees, heaps, graphs, backtracking and dynamic programming: the patterns behind most interview problems.', ls: [
+    ['trees-bst', 'Trees & Binary Search Trees', 'Traversals, depth, lowest common ancestor, validating and building trees'],
+    ['heaps-top-k', 'Heaps & Top K', 'PriorityQueue, K largest, merging sorted lists, running median'],
+    ['tries', 'Tries', 'Prefix search, autocomplete, word search on a board'],
+    ['graphs-bfs-dfs', 'Graphs: BFS & DFS', 'Adjacency lists, islands, shortest path in steps, cycles'],
+    ['topo-sort-shortest-paths', 'Topological Sort & Shortest Paths', 'Course schedule, Dijkstra, Bellman–Ford, Floyd–Warshall'],
+    ['union-find', 'Union-Find & Spanning Trees', 'Path compression, connected components, Kruskal and Prim'],
+    ['backtracking', 'Backtracking', 'Subsets, permutations, combinations, N queens, pruning'],
+    ['dynamic-programming', 'Dynamic Programming', '1-D, 2-D, knapsack, LIS, LCS, from recursion to table'],
+    ['greedy-intervals', 'Greedy & Intervals', 'Merging, meeting rooms, jump game, proving a greedy choice'],
+    ['applied-structures', 'Applied Structures', 'LRU and LFU cache, ring buffer, rate limiter, hash ring'] ] },
   { g: 'Engineering Practice', id: 'm35', t: 'Classic Java Coding Questions', c: '#60a5fa', lv: 'Practice', d: 'The number, array, string and sorting tasks that open most Java interviews, by hand and with streams.', ls: [
     ['coding-numbers', 'Number Questions', 'Palindrome, prime, Armstrong, perfect, strong, automorphic, Harshad, abundant, GCD/LCM, factorial, Fibonacci, power, digits …'],
     ['coding-number-systems', 'Number Systems & Words', 'Binary/octal/decimal/hex conversions, negative numbers, number to words, Roman numerals'],
@@ -506,11 +506,11 @@ export const MODULES = [
     ['lld-atm', 'ATM', 'Full Java design and implementation of ATM, with tests.'],
     ['lld-vending-machine', 'Vending machine', 'Full Java design and implementation of Vending machine, with tests.'],
     ['lld-shopping-cart-and', 'Shopping cart &', 'Full Java design and implementation of Shopping cart &, with tests.'] ] },
-  { g: 'Design & Architecture', id: 'm63', t: 'High-Level Design for Java Engineers', c: '#38bdf8', lv: 'Design', d: 'HLD for Java, Building Blocks Java, HLD Roadmap Designs and more.', ls: [
-    ['hld-for-java', 'HLD for Java', 'How HLD components map to Java/Spring tech (→ sys m01–m13)'],
-    ['building-blocks-java', 'Building Blocks Java', 'Consistent hashing, Bloom filter, Snowflake IDs, token bucket implemented in Java'],
-    ['hld-roadmap-designs', 'HLD Roadmap Designs', 'Roadmap HLD list (ticket booking, URL shortener, chat, payment gateway, ad-click aggregator, distributed cache, news feed, rate limiter, webhooks, trending hashtags) → links to sys designs + Java/Spring stack choices'],
-    ['enterprise-architecture', 'Enterprise Architecture', 'Application/data/security architecture, governance → sys (operations & architecture)'] ] },
+  { g: 'Design & Architecture', id: 'm63', t: 'High-Level Design for Java Engineers', c: '#38bdf8', lv: 'Design', d: 'System design with a Java stack: components, building blocks in code, ten classic designs, enterprise view.', ls: [
+    ['hld-for-java', 'HLD Components in Java', 'Every box of a system design with its Spring technology, default traps and failure case'],
+    ['building-blocks-java', 'Building Blocks in Java', 'Hash ring, Bloom filter, Snowflake ids, token bucket, sketches'],
+    ['hld-roadmap-designs', 'Ten HLD Designs', 'Tickets, short URLs, chat, payments, ad clicks, cache, feed, limits, webhooks, trends'],
+    ['enterprise-architecture', 'Enterprise Architecture', 'Domains, integration, data ownership, zero trust, ADRs, legacy modernisation'] ] },
   { g: 'Ecosystem & Interview Mastery', id: 'm64', t: 'Beyond Spring: the Wider Java Ecosystem', c: '#fb923c', lv: 'Mastery', d: 'Quarkus Micronaut Helidon, Lombok Mapstruct, Kotlin Interop and more.', ls: [
     ['quarkus-micronaut-helidon', 'Quarkus Micronaut Helidon', 'Cloud-native frameworks compared'],
     ['lombok-mapstruct', 'Lombok Mapstruct', 'Lombok trade-offs, MapStruct'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

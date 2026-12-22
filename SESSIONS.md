@@ -45,7 +45,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S24** · S · M31 + M36 Testing, databases from Java/JDBC (13) · done 2026-12-22
 - [x] **S25** · O · M37–M38 JPA & Hibernate, NoSQL/cache/search from Java (14) · done 2026-12-22
 - [x] **S26** · S · M34a + M61 DSA foundations, LLD foundations (13) · done 2026-12-22
-- [ ] **S27** · S · M34b + M63 DSA advanced, HLD for Java engineers (14)
+- [x] **S27** · S · M34b + M63 DSA advanced, HLD for Java engineers (14) · done 2026-12-22
 - [ ] **S28** · S · M62 LLD case studies 1–10 (10)
 - [ ] **S29** · S · M62 case studies 11–19 + M47 reactive Spring (15)
 - [ ] **S30** · O · M48–M50 Microservices & DDD, Spring Cloud, messaging (17)
