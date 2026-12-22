@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export const DIR = join(dirname(fileURLToPath(import.meta.url)), '.libs');
-const SPRING = '7.1.1', TOMCAT = '11.0.30', BOOT = '4.2.1';
+const SPRING = '7.1.1', SEC = '7.2.1', TOMCAT = '11.0.30', BOOT = '4.2.1';
 // Extra folders, added to the class path only when the `lib` text matches (see pick): .libs/boot for 'Spring Boot' and
 // 'Spring MVC', .libs/data for 'Spring Data', .libs/jdbc for 'JDBC' or 'JPA', .libs/jpa for 'JPA', .libs/openapi for 'springdoc', .libs/actuator, .libs/mapstruct, .libs/xml, .libs/logback.
 export const EXTRA = {
@@ -42,9 +42,19 @@ export const EXTRA = {
   redis: ['org.springframework.data:spring-data-redis:4.2.1', 'org.springframework.data:spring-data-keyvalue:4.2.1', 'io.lettuce:lettuce-core:7.8.0.RELEASE', `org.springframework:spring-context-support:${SPRING}`,
     `org.springframework:spring-tx:${SPRING}`, 'org.springframework.data:spring-data-commons:4.2.1', 'tools.jackson.core:jackson-databind:3.1.9', 'tools.jackson.core:jackson-core:3.1.9', 'com.fasterxml.jackson.core:jackson-annotations:2.21'],
   mongo: ['org.springframework.data:spring-data-mongodb:5.2.1', 'org.mongodb:mongodb-driver-sync:5.13.0', 'org.mongodb:mongodb-driver-core:5.13.0', 'org.mongodb:bson:5.13.0', 'org.mongodb:bson-record-codec:5.13.0'],
+  security: [...['core', 'config', 'web', 'crypto', 'test'].map(a => `org.springframework.security:spring-security-${a}:${SEC}`),
+    ...['security', 'security-test'].map(a => `org.springframework.boot:spring-boot-${a}:${BOOT}`), 'org.bouncycastle:bcprov-jdk18on:1.87'],
+  oauth: [...['core', 'jose', 'client', 'resource-server', 'authorization-server'].map(a => `org.springframework.security:spring-security-oauth2-${a}:${SEC}`),
+    ...['client', 'resource-server', 'authorization-server'].map(a => `org.springframework.boot:spring-boot-security-oauth2-${a}:${BOOT}`),
+    'com.nimbusds:nimbus-jose-jwt:10.9.1', 'com.nimbusds:oauth2-oidc-sdk:11.38.2', 'com.nimbusds:content-type:2.3', 'com.nimbusds:lang-tag:1.7', 'net.minidev:json-smart:2.6.1', 'net.minidev:accessors-smart:2.6.1', 'org.ow2.asm:asm:9.9.1', 'com.github.stephenc.jcip:jcip-annotations:1.0-1'],
+  ldap: [`org.springframework.security:spring-security-ldap:${SEC}`, 'org.springframework.ldap:spring-ldap-core:4.2.1', 'com.unboundid:unboundid-ldapsdk:7.0.7', `org.springframework:spring-tx:${SPRING}`],
+  webauthn: [`org.springframework.security:spring-security-webauthn:${SEC}`, 'com.webauthn4j:webauthn4j-core:0.31.11.RELEASE', 'tools.jackson.dataformat:jackson-dataformat-cbor:3.1.9'],
+  bucket4j: ['com.bucket4j:bucket4j_jdk17-core:8.23.0'],
+  pkix: ['org.bouncycastle:bcprov-jdk18on:1.87', 'org.bouncycastle:bcpkix-jdk18on:1.87', 'org.bouncycastle:bcutil-jdk18on:1.87'],
+  junit: [...['api', 'params', 'engine'].map(a => `org.junit.jupiter:junit-jupiter-${a}:6.1.3`), ...['commons', 'engine', 'launcher'].map(a => `org.junit.platform:junit-platform-${a}:6.1.3`), 'org.opentest4j:opentest4j:1.3.0', 'org.apiguardian:apiguardian-api:1.1.2'],
   logback: ['ch.qos.logback:logback-classic:1.6.8', 'ch.qos.logback:logback-core:1.6.8'],
 };
-const WHEN = { boot: /Spring Boot|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, logback: /Logback/ };
+const WHEN = { boot: /Spring Boot|Spring Security|Spring MVC|MapStruct|Actuator|springdoc/, actuator: /Actuator/, mapstruct: /MapStruct/, xml: /XML/, data: /Spring Data/, jdbc: /JDBC|JPA/, jpa: /JPA/, openapi: /springdoc/, flyway: /Flyway/, liquibase: /Liquibase/, caffeine: /Caffeine/, hikari: /Hikari/, redis: /Redis/, mongo: /MongoDB/, security: /Spring Security/, oauth: /OAuth2/, ldap: /LDAP/, webauthn: /WebAuthn/, bucket4j: /Bucket4j/, pkix: /Bouncy Castle/, junit: /JUnit/, logback: /Logback/ };
 // The jars for one `lib` text (slf4j-nop gives way to Logback).
 export function pick(lib) {
   const list = d => (existsSync(d) ? readdirSync(d) : []).filter(f => f.endsWith('.jar')).map(f => join(d, f));

@@ -369,14 +369,14 @@ export const MODULES = [
     ['security-architecture', 'Security Architecture', 'DelegatingFilterProxy, FilterChainProxy, SecurityFilterChain, SecurityContext'],
     ['authentication', 'Authentication', 'AuthenticationManager, providers, UserDetailsService, PasswordEncoder (bcrypt/argon2)'],
     ['authorization', 'Authorization', 'URL rules, roles vs authorities, method security (@PreAuthorize), domain object security'],
-    ['sessions-csrf-cors', 'Sessions CSRF CORS', 'Sessions, CSRF, CORS in Security, security headers'],
-    ['jwt-resource-server', 'JWT Resource Server', 'JWT structure, access/refresh tokens, rotation, revocation, resource server'],
-    ['oauth2-oidc', 'OAuth2 OIDC', 'OAuth 2.0 & OIDC, Authorization Code + PKCE, client credentials, OAuth2 login/client'],
+    ['sessions-csrf-cors', 'Sessions, CSRF & CORS', 'Sessions, CSRF, CORS in Security, security headers'],
+    ['jwt-resource-server', 'JWT & Resource Servers', 'JWT structure, access/refresh tokens, rotation, revocation, resource server'],
+    ['oauth2-oidc', 'OAuth 2.0 & OpenID Connect', 'OAuth 2.0 & OIDC, Authorization Code + PKCE, client credentials, OAuth2 login/client'],
     ['authorization-server', 'Authorization Server', 'Spring Authorization Server, Keycloak, SSO'],
-    ['enterprise-auth', 'Enterprise Auth', 'LDAP, Active Directory, SAML 2.0, mTLS service identity'],
-    ['mfa-passkeys', 'MFA Passkeys', 'MFA, one-time tokens, passkeys/WebAuthn (Spring Security 6.4+/7)'],
-    ['security-testing', 'Security Testing', '@WithMockUser, testing JWT and method security'],
-    ['owasp-java', 'Owasp Java', 'OWASP Top 10 in Spring apps, secrets (Vault), rate limiting (Bucket4j)'] ] },
+    ['enterprise-auth', 'LDAP, SAML & mTLS', 'LDAP, Active Directory, SAML 2.0, mTLS service identity'],
+    ['mfa-passkeys', 'MFA, One-Time Tokens & Passkeys', 'MFA, one-time tokens, passkeys/WebAuthn (Spring Security 6.4+/7)'],
+    ['security-testing', 'Testing Security', '@WithMockUser, testing JWT and method security'],
+    ['owasp-java', 'OWASP Top 10 in Spring', 'OWASP Top 10 in Spring apps, secrets (Vault), rate limiting (Bucket4j)'] ] },
   { g: 'Spring', id: 'm45', t: 'Spring AOP, Events, Scheduling & Async', c: '#2dd4bf', lv: 'Spring', d: 'AOP Concepts, AOP Proxies, AOP Real Uses and more.', ls: [
     ['aop-concepts', 'AOP Concepts', 'Aspects, join points, pointcuts, advice types'],
     ['aop-proxies', 'AOP Proxies', 'JDK vs CGLIB proxies, self-invocation, AspectJ weaving'],
@@ -528,7 +528,7 @@ export const MODULES = [
     ['career-portfolio', 'Career Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42', 'm43']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
