@@ -399,26 +399,26 @@ export const MODULES = [
     ['webflux', 'WebFlux & WebClient', 'Event loop, controllers and router functions, streaming, WebClient limits'],
     ['r2dbc', 'R2DBC', 'DatabaseClient, repositories, reactive transactions and the connection pool'],
     ['reactive-vs-virtual-threads', 'Reactive vs Virtual Threads', 'MVC vs WebFlux vs virtual threads: when to use which'] ] },
-  { g: 'Distributed Systems & Integration', id: 'm48', t: 'Microservices & DDD in Java', c: '#a78bfa', lv: 'Distributed', d: 'Distributed Fundamentals, Monolith to Microservices, DDD Tactical Java and more.', ls: [
-    ['distributed-fundamentals', 'Distributed Fundamentals', 'Fallacies, CAP/PACELC, consistency, clocks, consensus → sys (m06–m09 lessons)'],
-    ['monolith-to-microservices', 'Monolith to Microservices', 'Monolith, modular monolith (Spring Modulith), microservices, anti-patterns'],
-    ['ddd-tactical-java', 'DDD Tactical Java', 'Entities, value objects (records), aggregates, domain events, repositories in Java'],
-    ['ddd-strategic', 'DDD Strategic', 'Bounded contexts, context maps, anti-corruption layer, Conway’s law'],
-    ['saga-outbox-cqrs-java', 'Saga Outbox Cqrs Java', 'Saga (orchestration/choreography), outbox, CQRS, event sourcing in Spring'],
-    ['service-contracts', 'Service Contracts', 'Versioning, compatibility, consumer-driven contracts, service mesh awareness'] ] },
-  { g: 'Distributed Systems & Integration', id: 'm49', t: 'Spring Cloud', c: '#34d399', lv: 'Distributed', d: 'API Gateway, Discovery Config, Client Load Balancing and more.', ls: [
-    ['api-gateway', 'API Gateway', 'Spring Cloud Gateway: routes, predicates, filters, rate limiting'],
-    ['discovery-config', 'Discovery Config', 'Eureka/Consul, Config Server, refresh, Kubernetes-native alternatives'],
-    ['client-load-balancing', 'Client Load Balancing', 'Spring Cloud LoadBalancer, OpenFeign vs HTTP interface clients'],
-    ['resilience4j', 'Resilience4j', 'Circuit breaker, retry, timeout, bulkhead, rate limiter, fallbacks'],
-    ['spring-cloud-stream-contract', 'Spring Cloud Stream Contract', 'Spring Cloud Stream, Contract, Kubernetes, Vault'] ] },
-  { g: 'Distributed Systems & Integration', id: 'm50', t: 'Messaging: JMS, RabbitMQ & Kafka', c: '#f87171', lv: 'Distributed', d: 'Messaging Fundamentals, JMS Artemis, Rabbitmq Amqp and more.', ls: [
-    ['messaging-fundamentals', 'Messaging Fundamentals', 'Queues vs topics, competing consumers, acks, redelivery, poison messages, DLQ'],
-    ['jms-artemis', 'JMS Artemis', 'JMS API, ActiveMQ Artemis, Spring JMS'],
-    ['rabbitmq-amqp', 'Rabbitmq Amqp', 'Exchanges (direct/topic/fanout/headers), bindings, quorum queues, streams, Spring AMQP, retries + DLQ'],
-    ['spring-kafka', 'Spring Kafka', 'KafkaTemplate, @KafkaListener, containers, error handlers, retry topics, transactions (internals)'],
-    ['kafka-streams-java', 'Kafka Streams Java', 'Kafka Streams in Java code'],
-    ['choosing-broker', 'Choosing Broker', 'RabbitMQ vs Kafka vs SQS/SNS'] ] },
+  { g: 'Distributed Systems & Integration', id: 'm48', t: 'Microservices & DDD in Java', c: '#a78bfa', lv: 'Distributed', d: 'From the first remote call to sagas and contracts: where to cut a system, and how the pieces stay consistent.', ls: [
+    ['distributed-fundamentals', 'Distributed Fundamentals', 'Partial failure, CAP and PACELC, consistency models, quorums, clocks and consensus'],
+    ['monolith-to-microservices', 'Monolith to Microservices', 'Modular monolith with Spring Modulith, reasons to split, anti-patterns, strangler fig'],
+    ['ddd-tactical-java', 'Tactical DDD in Java', 'Entities, value objects as records, aggregates, repositories and domain events'],
+    ['ddd-strategic', 'Strategic DDD', 'Bounded contexts, context maps, anti-corruption layer and Conway’s law'],
+    ['saga-outbox-cqrs-java', 'Saga, Outbox, CQRS & Event Sourcing', 'Operations across services without a common transaction, and events that never get lost'],
+    ['service-contracts', 'Service Contracts', 'Compatible changes, tolerant readers, consumer-driven contracts and the service mesh'] ] },
+  { g: 'Distributed Systems & Integration', id: 'm49', t: 'Spring Cloud', c: '#34d399', lv: 'Distributed', d: 'Gateway, discovery, configuration, client-side load balancing and Resilience4j, and what Kubernetes makes superfluous.', ls: [
+    ['api-gateway', 'API Gateway', 'Spring Cloud Gateway: routes, predicates, filters, tokens and rate limits'],
+    ['discovery-config', 'Service Discovery & Configuration', 'Eureka, Consul, Config Server, refresh, and what Kubernetes already brings'],
+    ['client-load-balancing', 'Client-Side Load Balancing & HTTP Clients', 'Spring Cloud LoadBalancer, HTTP interface clients and OpenFeign'],
+    ['resilience4j', 'Resilience4j', 'Circuit breaker, retry, time limiter, bulkhead, rate limiter and fallbacks'],
+    ['spring-cloud-stream-contract', 'Stream, Contract, Kubernetes & Vault', 'Functions with binders, generated contract tests, ConfigMaps and dynamic secrets'] ] },
+  { g: 'Distributed Systems & Integration', id: 'm50', t: 'Messaging: JMS, RabbitMQ & Kafka', c: '#f87171', lv: 'Distributed', d: 'Queues, topics and logs from Java: JMS, RabbitMQ and Kafka with Spring, and how to choose.', ls: [
+    ['messaging-fundamentals', 'Messaging Fundamentals', 'Queues and topics, acknowledgements, redelivery, order, poison messages and dead letters'],
+    ['jms-artemis', 'JMS & ActiveMQ Artemis', 'The Jakarta Messaging API, sessions, selectors, durable subscriptions and Spring JMS'],
+    ['rabbitmq-amqp', 'RabbitMQ & Spring AMQP', 'Exchanges and bindings, confirms, prefetch, quorum queues, streams, retries and DLQ'],
+    ['spring-kafka', 'Spring for Apache Kafka', 'KafkaTemplate, @KafkaListener, containers, error handlers, retry topics and transactions'],
+    ['kafka-streams-java', 'Kafka Streams in Java', 'KStream and KTable, windows, joins, state stores and TopologyTestDriver'],
+    ['choosing-broker', 'Choosing a Broker', 'RabbitMQ, Kafka, SQS/SNS, JMS or just the database'] ] },
   { g: 'Distributed Systems & Integration', id: 'm51', t: 'API Styles beyond REST', c: '#38bdf8', lv: 'Distributed', d: 'gRPC Java, GraphQL Spring, Websockets Stomp and more.', ls: [
     ['grpc-java', 'gRPC Java', 'Protobuf, stubs, streaming, deadlines, error model'],
     ['graphql-spring', 'GraphQL Spring', 'Schema, resolvers, DataLoader, pagination, security, federation'],
@@ -526,7 +526,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47', 'm48']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
