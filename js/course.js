@@ -434,19 +434,19 @@ export const MODULES = [
     ['metrics-micrometer', 'Metrics with Micrometer', 'Micrometer, Actuator metrics, Prometheus, Grafana, alerting'],
     ['tracing-otel', 'Tracing with OpenTelemetry', 'OpenTelemetry, Micrometer Tracing, trace/span IDs, Jaeger/Zipkin/Tempo'],
     ['slos-alerting', 'SLOs & Alerting', 'SLI/SLO/SLA, error budgets, burn-rate alerts, runbooks'] ] },
-  { g: 'Production, Cloud & Security', id: 'm54', t: 'Containers & Kubernetes for Java', c: '#c084fc', lv: 'Production', d: 'Dockerize Spring, JVM in Containers, Kubernetes Core and more.', ls: [
-    ['dockerize-spring', 'Dockerize Spring', 'Dockerfile for Boot, layered jars, Jib, Buildpacks'],
+  { g: 'Production, Cloud & Security', id: 'm54', t: 'Containers & Kubernetes for Java', c: '#c084fc', lv: 'Production', d: 'From jar to a small image, a JVM that knows its limits, and Kubernetes from the pod to Helm and RBAC.', ls: [
+    ['dockerize-spring', 'Dockerizing Spring Boot', 'Dockerfile for Boot, layered jars, Jib, Buildpacks'],
     ['jvm-in-containers', 'JVM in Containers', 'Container-aware JVM, MaxRAMPercentage, CPU limits, graceful shutdown'],
     ['kubernetes-core', 'Kubernetes Core', 'Pods, Deployments, ReplicaSets, Services, Ingress/Gateway API, namespaces'],
-    ['kubernetes-config', 'Kubernetes Config', 'ConfigMaps, Secrets, volumes, StatefulSets, Jobs/CronJobs, DaemonSets'],
-    ['probes-scaling', 'Probes Scaling', 'Liveness/readiness/startup probes with Actuator, requests/limits, HPA/VPA'],
-    ['helm-rbac', 'Helm RBAC', 'Helm charts, RBAC, network policies, rolling updates & rollbacks'] ] },
-  { g: 'Production, Cloud & Security', id: 'm55', t: 'CI/CD, IaC & Release Engineering', c: '#4ade80', lv: 'Production', d: 'CI Pipelines, Quality Gates, Deployment Strategies and more.', ls: [
+    ['kubernetes-config', 'Kubernetes: Config & Workloads', 'ConfigMaps, Secrets, volumes, StatefulSets, Jobs/CronJobs, DaemonSets'],
+    ['probes-scaling', 'Probes & Scaling', 'Liveness/readiness/startup probes with Actuator, requests/limits, HPA/VPA'],
+    ['helm-rbac', 'Helm, Rollouts & RBAC', 'Helm charts, RBAC, network policies, rolling updates & rollbacks'] ] },
+  { g: 'Production, Cloud & Security', id: 'm55', t: 'CI/CD, IaC & Release Engineering', c: '#4ade80', lv: 'Production', d: 'Fast pipelines, gates that people respect, releases without fear, and infrastructure from Git.', ls: [
     ['ci-pipelines', 'CI Pipelines', 'GitHub Actions / Jenkins / GitLab for Maven & Gradle, caching, test reports'],
     ['quality-gates', 'Quality Gates', 'SonarQube, static analysis (SpotBugs, PMD, Checkstyle, Error Prone), artifact repos'],
     ['deployment-strategies', 'Deployment Strategies', 'Blue-green, canary, rolling, feature flags, rollback'],
     ['terraform', 'Terraform', 'Providers, resources, state, modules, plan/apply'],
-    ['gitops', 'Gitops', 'Argo CD, Flux'] ] },
+    ['gitops', 'GitOps', 'Argo CD, Flux, sync, prune, self-heal, promotion'] ] },
   { g: 'Production, Cloud & Security', id: 'm56', t: 'AWS for Java Developers', c: '#f59e0b', lv: 'Production', d: 'AWS Foundations, AWS Compute, AWS Data and more.', ls: [
     ['aws-foundations', 'AWS Foundations', 'IAM, VPC, subnets, security groups, regions/AZs'],
     ['aws-compute', 'AWS Compute', 'EC2, ECS/Fargate, EKS, Lambda (Java SnapStart), Elastic Beanstalk'],
@@ -460,10 +460,10 @@ export const MODULES = [
     ['tuning-the-stack', 'Tuning the Stack', 'DB plans, pool sizes, HTTP client pools, caching, batching, compression'],
     ['load-testing-capacity', 'Load Tests & Capacity', 'Load tests, capacity planning, bottleneck analysis'],
     ['production-readiness', 'Production Readiness', 'Health checks, graceful shutdown, timeouts, retries, idempotency, runbooks, incident response'] ] },
-  { g: 'Production, Cloud & Security', id: 'm58', t: 'Security Engineering in Java', c: '#f472b6', lv: 'Production', d: 'Secure Coding, JCA Crypto, Secrets Supply Chain and more.', ls: [
+  { g: 'Production, Cloud & Security', id: 'm58', t: 'Security Engineering in Java', c: '#f472b6', lv: 'Production', d: 'Code that resists attacks, cryptography used correctly, a trustworthy supply chain, and thinking like an attacker.', ls: [
     ['secure-coding', 'Secure Coding', 'Input validation, output encoding, injection, deserialization, SSRF, path traversal'],
-    ['jca-crypto', 'JCA Crypto', 'JCA/JCE: hashing, HMAC, AES-GCM, RSA/EC, KeyStore, SecureRandom, PQC (27)'],
-    ['secrets-supply-chain', 'Secrets Supply Chain', 'Secrets handling, dependency scanning, SBOM, signing'],
+    ['jca-crypto', 'Cryptography with the JCA', 'JCA/JCE: hashing, HMAC, AES-GCM, RSA/EC, KeyStore, SecureRandom, PQC (27)'],
+    ['secrets-supply-chain', 'Secrets & Supply Chain', 'Secrets handling, dependency scanning, SBOM, signing'],
     ['threat-modelling', 'Threat Modelling', 'STRIDE, trust boundaries, Zero Trust, RBAC/ABAC, audit trails'] ] },
   { g: 'AI for Java Developers (concepts → ai course)', id: 'm59', t: 'Spring AI', c: '#60a5fa', lv: 'AI', d: 'LLM basics, ChatClient, structured output, tools, RAG, MCP and evaluation.', ls: [
     ['llm-basics-for-java', 'LLM Basics for Java', 'Tokens, context, embeddings, temperature: just enough → ai (LLM foundations)'],
@@ -526,7 +526,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47', 'm48', 'm49', 'm50', 'm51', 'm52', 'm53', 'm57']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47', 'm48', 'm49', 'm50', 'm51', 'm52', 'm53', 'm57', 'm54', 'm55', 'm58']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
