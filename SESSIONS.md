@@ -51,7 +51,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S30** · O · M48–M50 Microservices & DDD, Spring Cloud, messaging (17) · done 2026-12-23
 - [x] **S31** · S · M51–M53 + M57 API styles, batch & EIP, observability, performance & reliability (16) · done 2026-12-23
 - [x] **S32** · S · M54–M55 + M58 Containers & Kubernetes, CI/CD & IaC, security engineering (15) · done 2026-12-23
-- [ ] **S33** · S · M56 + M64 + M03 AWS, wider ecosystem, Git & Linux (18)
+- [x] **S33** · S · M56 + M64 + M03 AWS, wider ecosystem, Git & Linux (18) · done 2026-12-24
 
 ## Guided projects & finish
 - [ ] **S34** · O · Projects engine + P1 Employee management + P2 Employee REST API

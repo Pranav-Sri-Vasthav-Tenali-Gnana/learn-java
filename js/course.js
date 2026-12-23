@@ -19,12 +19,12 @@ export const MODULES = [
     ['single-file-compact', 'Single-File Launch & Compact Source Files', 'Single-file launch (11), multi-file launch (22), compact source files & instance main (25)'],
     ['ide-debugging', 'IDE Debugging & Remote Debug', 'IntelliJ/VS Code, breakpoints, watches, conditional breakpoints, remote debug (JDWP)'],
     ['jvm-architecture-overview', 'JVM Architecture Overview', 'Class loader → runtime areas → execution engine: the map for Parts F–G'] ] },
-  { g: 'Foundations & Toolchain', id: 'm03', t: 'Git & the Command Line for Java Developers', c: '#f472b6', lv: 'Foundations', d: 'Git Model, Git Branching, Git Undo and more.', ls: [
-    ['git-model', 'Git Model', 'Objects, refs, index, working tree, commits'],
-    ['git-branching', 'Git Branching', 'Branch, merge, fast-forward, rebase, conflicts'],
-    ['git-undo', 'Git Undo', 'reset (soft/mixed/hard), revert, reflog, stash, cherry-pick'],
-    ['git-collaboration', 'Git Collaboration', 'Remotes, PRs, reviews, protected branches, GitFlow vs trunk, conventional & signed commits'],
-    ['git-hygiene', 'Git Hygiene', '.gitignore for Java, secrets, large files, line endings'],
+  { g: 'Foundations & Toolchain', id: 'm03', t: 'Git & the Command Line for Java Developers', c: '#f472b6', lv: 'Foundations', d: 'Git from the inside, so that nothing gets lost: model, branches, undoing, teamwork, a clean repository. And the Linux commands for running Java on a server.', ls: [
+    ['git-model', 'How Git Works: Objects & Pointers', 'Objects, refs, index, working tree, commits'],
+    ['git-branching', 'Branches, Merge & Rebase', 'Branch, merge, fast-forward, rebase, conflicts'],
+    ['git-undo', 'Undoing Things in Git', 'reset (soft/mixed/hard), revert, reflog, stash, cherry-pick'],
+    ['git-collaboration', 'Working Together: Pull Requests & Workflows', 'Remotes, PRs, reviews, protected branches, GitFlow vs trunk, conventional & signed commits'],
+    ['git-hygiene', 'A Clean Repository', '.gitignore for Java, secrets, large files, line endings'],
     ['linux-for-java', 'Linux for Java', 'Running a JAR on Linux, env vars, ps/top/kill/jcmd, logs'] ] },
   { g: 'Core Language', id: 'm04', t: 'Types, Variables & Operators', c: '#60a5fa', lv: 'Core', d: 'Primitive Types, Type Conversion, Operators Precedence and more.', ls: [
     ['primitive-types', 'Primitive Types', '8 primitives, sizes, ranges, defaults, literals (_ separators, hex/binary)'],
@@ -447,14 +447,14 @@ export const MODULES = [
     ['deployment-strategies', 'Deployment Strategies', 'Blue-green, canary, rolling, feature flags, rollback'],
     ['terraform', 'Terraform', 'Providers, resources, state, modules, plan/apply'],
     ['gitops', 'GitOps', 'Argo CD, Flux, sync, prune, self-heal, promotion'] ] },
-  { g: 'Production, Cloud & Security', id: 'm56', t: 'AWS for Java Developers', c: '#f59e0b', lv: 'Production', d: 'AWS Foundations, AWS Compute, AWS Data and more.', ls: [
-    ['aws-foundations', 'AWS Foundations', 'IAM, VPC, subnets, security groups, regions/AZs'],
-    ['aws-compute', 'AWS Compute', 'EC2, ECS/Fargate, EKS, Lambda (Java SnapStart), Elastic Beanstalk'],
-    ['aws-data', 'AWS Data', 'S3, RDS/Aurora, DynamoDB, ElastiCache'],
-    ['aws-messaging', 'AWS Messaging', 'SQS, SNS, EventBridge, MSK'],
-    ['aws-ops-security', 'AWS Ops Security', 'CloudWatch, CloudTrail, Secrets Manager, Parameter Store, KMS'],
-    ['aws-sdk-spring-cloud-aws', 'AWS Sdk Spring Cloud AWS', 'AWS SDK for Java 2.x, Spring Cloud AWS'],
-    ['multi-cloud-awareness', 'Multi Cloud Awareness', 'Azure and GCP equivalents table, HA/DR, cost'] ] },
+  { g: 'Production, Cloud & Security', id: 'm56', t: 'AWS for Java Developers', c: '#f59e0b', lv: 'Production', d: 'The AWS services a Java backend meets: identity and network, compute, data, messaging, operations, the SDK, and what Azure and Google call the same things.', ls: [
+    ['aws-foundations', 'AWS Foundations: IAM, VPC & Regions', 'IAM, VPC, subnets, security groups, regions/AZs'],
+    ['aws-compute', 'AWS Compute: EC2, Fargate, EKS & Lambda', 'EC2, ECS/Fargate, EKS, Lambda (Java SnapStart), Elastic Beanstalk'],
+    ['aws-data', 'AWS Data: S3, RDS & DynamoDB', 'S3, RDS/Aurora, DynamoDB, ElastiCache'],
+    ['aws-messaging', 'AWS Messaging: SQS, SNS & EventBridge', 'SQS, SNS, EventBridge, MSK'],
+    ['aws-ops-security', 'AWS Operations & Security', 'CloudWatch, CloudTrail, Secrets Manager, Parameter Store, KMS'],
+    ['aws-sdk-spring-cloud-aws', 'AWS SDK & Spring Cloud AWS', 'AWS SDK for Java 2.x, Spring Cloud AWS'],
+    ['multi-cloud-awareness', 'Azure, Google Cloud, Recovery & Cost', 'Azure and GCP equivalents table, HA/DR, cost'] ] },
   { g: 'Production, Cloud & Security', id: 'm57', t: 'Performance & Reliability Engineering', c: '#2dd4bf', lv: 'Production', d: 'Finding bottlenecks with a method, tuning the right screw, planning capacity and going live prepared.', ls: [
     ['perf-method', 'A Performance Method', 'Latency, throughput, saturation, tail latency, USE/RED'],
     ['tuning-the-stack', 'Tuning the Stack', 'DB plans, pool sizes, HTTP client pools, caching, batching, compression'],
@@ -509,12 +509,12 @@ export const MODULES = [
     ['building-blocks-java', 'Building Blocks in Java', 'Hash ring, Bloom filter, Snowflake ids, token bucket, sketches'],
     ['hld-roadmap-designs', 'Ten HLD Designs', 'Tickets, short URLs, chat, payments, ad clicks, cache, feed, limits, webhooks, trends'],
     ['enterprise-architecture', 'Enterprise Architecture', 'Domains, integration, data ownership, zero trust, ADRs, legacy modernisation'] ] },
-  { g: 'Ecosystem & Interview Mastery', id: 'm64', t: 'Beyond Spring: the Wider Java Ecosystem', c: '#fb923c', lv: 'Mastery', d: 'Quarkus Micronaut Helidon, Lombok Mapstruct, Kotlin Interop and more.', ls: [
-    ['quarkus-micronaut-helidon', 'Quarkus Micronaut Helidon', 'Cloud-native frameworks compared'],
-    ['lombok-mapstruct', 'Lombok Mapstruct', 'Lombok trade-offs, MapStruct'],
-    ['kotlin-interop', 'Kotlin Interop', 'Kotlin on the JVM and Java interop'],
-    ['netty-vertx', 'Netty Vertx', 'Low-level async networking'],
-    ['reports-desktop', 'Reports Desktop', 'Apache POI, JasperReports, JavaFX/Swing awareness'] ] },
+  { g: 'Ecosystem & Interview Mastery', id: 'm64', t: 'Beyond Spring: the Wider Java Ecosystem', c: '#fb923c', lv: 'Mastery', d: 'What you meet next to Spring: other frameworks, Lombok and MapStruct, Kotlin, Netty and Vert.x, Excel, PDF and desktop applications.', ls: [
+    ['quarkus-micronaut-helidon', 'Quarkus, Micronaut & Helidon', 'Cloud-native frameworks compared'],
+    ['lombok-mapstruct', 'Lombok & MapStruct', 'Lombok trade-offs, MapStruct'],
+    ['kotlin-interop', 'Kotlin for Java Developers', 'Kotlin on the JVM and Java interop'],
+    ['netty-vertx', 'Netty & Vert.x', 'Low-level async networking'],
+    ['reports-desktop', 'Excel, PDF & Desktop', 'Apache POI, JasperReports, JavaFX/Swing awareness'] ] },
   { g: 'Ecosystem & Interview Mastery', id: 'm65', t: 'Java Interview Mastery', c: '#facc15', lv: 'Mastery', d: 'Rapid-fire answers for every interview round, 100 output puzzles, and the evidence that gets you invited.', ls: [
     ['interview-core-java', 'Core Java Interview', '150 rapid-fire core Java Q&As'],
     ['interview-collections-concurrency', 'Collections & Concurrency Interview', 'Collections + multithreading Q&As'],
@@ -526,7 +526,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47', 'm48', 'm49', 'm50', 'm51', 'm52', 'm53', 'm57', 'm54', 'm55', 'm58']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47', 'm48', 'm49', 'm50', 'm51', 'm52', 'm53', 'm57', 'm54', 'm55', 'm58', 'm56', 'm64', 'm03']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
