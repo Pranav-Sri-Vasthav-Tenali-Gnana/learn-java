@@ -484,7 +484,7 @@ export const MODULES = [
     ['lld-approach', 'The LLD Approach', 'Requirements → entities → relationships → class diagram → code'],
     ['uml-java', 'UML for Java', 'Class, sequence, state, activity diagrams mapped to Java'],
     ['lld-concurrency-java', 'Thread-Safe Components', 'LRU cache, rate limiter, thread pool, logger, pub-sub in Java'] ] },
-  { g: 'Design & Architecture', id: 'm62', t: 'LLD Case Studies in Java', c: '#f87171', lv: 'Design', d: 'Tic-tac-toe, Chess, Snake & Ladders and more.', ls: [
+  { g: 'Design & Architecture', id: 'm62', t: 'LLD Case Studies in Java', c: '#f87171', lv: 'Design', d: 'Nineteen classic design questions, from tic-tac-toe to payments, with tested Java code.', ls: [
     ['lld-tic-tac-toe', 'Tic-tac-toe', 'Board, win rule in O(1), undo, and a bot that never loses'],
     ['lld-chess', 'Chess', 'Pieces as strategies, check detection by trial move, castling and undo'],
     ['lld-snake-and-ladders', 'Snake & Ladders', 'Jumps in one map, an injected die, variable rules and a turn queue'],
@@ -495,15 +495,15 @@ export const MODULES = [
     ['lld-flight-booking', 'Flight Booking (MakeMyTrip)', 'Search with stops, fare quotes, PNR and a booking across legs'],
     ['lld-food-ordering', 'Food Ordering (Swiggy/Zomato)', 'Cart, order state machine, price rules and rider assignment'],
     ['lld-cab-booking', 'Cab Booking (Uber)', 'Nearest driver by grid, one driver one trip, fares and surge'],
-    ['lld-notification-service', 'Notification service', 'Full Java design and implementation of Notification service, with tests.'],
-    ['lld-splitwise', 'Splitwise', 'Full Java design and implementation of Splitwise, with tests.'],
-    ['lld-customer-issue', 'Customer Issue Resolution', 'Full Java design and implementation of customer issue resolution, with tests.'],
-    ['lld-order-and-inventory-management', 'Order & inventory management', 'Full Java design and implementation of Order & inventory management, with tests.'],
-    ['lld-meeting-scheduler', 'Meeting scheduler', 'Full Java design and implementation of Meeting scheduler, with tests.'],
-    ['lld-library', 'Library', 'Full Java design and implementation of Library, with tests.'],
-    ['lld-atm', 'ATM', 'Full Java design and implementation of ATM, with tests.'],
-    ['lld-vending-machine', 'Vending machine', 'Full Java design and implementation of Vending machine, with tests.'],
-    ['lld-shopping-cart', 'Shopping Cart & Payments', 'Full Java design and implementation of a shopping cart with payments, with tests.'] ] },
+    ['lld-notification-service', 'Notification Service', 'Channels, templates, preferences, retries with backoff and no double sending'],
+    ['lld-splitwise', 'Splitwise', 'Split rules exact to the cent, balances from expenses and simplified debts'],
+    ['lld-customer-issue', 'Customer Issue Resolution', 'Ticket states, agent assignment by skill and load, deadlines and escalation'],
+    ['lld-order-and-inventory-management', 'Order & Inventory', 'Stock per warehouse, reservations with an end, order states and no overselling'],
+    ['lld-meeting-scheduler', 'Meeting Scheduler', 'Overlaps, the best room, free slots for all and repeating meetings'],
+    ['lld-library', 'Library', 'Title and copy, loans, fines and a fair queue of reservations'],
+    ['lld-atm', 'ATM', 'Session states, notes by dynamic programming, and money when something fails'],
+    ['lld-vending-machine', 'Vending Machine', 'State pattern against a transition table, coins, change and a stuck motor'],
+    ['lld-shopping-cart', 'Shopping Cart & Payments', 'Price rules in order, discounts per line, payment states, webhooks and refunds'] ] },
   { g: 'Design & Architecture', id: 'm63', t: 'High-Level Design for Java Engineers', c: '#38bdf8', lv: 'Design', d: 'System design with a Java stack: components, building blocks in code, ten classic designs, enterprise view.', ls: [
     ['hld-for-java', 'HLD Components in Java', 'Every box of a system design with its Spring technology, default traps and failure case'],
     ['building-blocks-java', 'Building Blocks in Java', 'Hash ring, Bloom filter, Snowflake ids, token bucket, sketches'],
@@ -526,7 +526,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));

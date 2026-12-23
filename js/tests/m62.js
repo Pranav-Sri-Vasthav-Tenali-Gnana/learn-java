@@ -2318,4 +2318,2299 @@ try {
     }
 }`, { local: 'Uses real parallel threads.' }],
 ],
+'lld-notification-service': [
+  ['m', 'Why are event and message two classes?', ['One event can become several messages with their own states', 'Records may not be nested', 'Events must be mutable', 'It saves memory'], 0, 'The email may be sent while the SMS has failed; that needs a state per channel.'],
+  ['m', 'Which key identifies a template?', ['The user', 'Event type, channel and language', 'Only the channel', 'The message id'], 1, 'An SMS and an email about the same event need different texts.'],
+  ['m', 'When should the text of a message be rendered?', ['On every attempt', 'By the provider', 'When the message is created', 'When the user opens it'], 2, 'A retry then sends the same text even if the template was edited.'],
+  ['m', 'What is the right reaction to a missing placeholder value?', ['Send “Hello {name}”', 'Replace it with an empty string silently', 'Retry later', 'Fail before anything is queued'], 3, 'The error belongs to the caller, not to the customer.'],
+  ['m', 'Which pattern hides the API of an SMS provider?', ['Adapter', 'Singleton', 'Memento', 'Visitor'], 0, 'It translates data and errors of the provider into ours.'],
+  ['m', 'Which pattern adds a second provider without changing the first?', ['Builder', 'Decorator', 'Prototype', 'Flyweight'], 1, 'The wrapper is itself a Sender and contains two others.'],
+  ['m', 'Which failure deserves a retry?', ['Unknown address', 'Text too long', 'Timeout of the provider', 'User has blocked us'], 2, 'Only temporary failures can disappear by themselves.'],
+  ['m', 'Why is `Thread.sleep` between attempts a poor idea in the worker?', ['It is inaccurate', 'It throws a checked exception', 'It is deprecated', 'The worker is blocked and cannot send anything else'], 3, 'A later due time in the queue costs no thread.'],
+  ['m', 'What is jitter good for?', ['Failed messages do not all come back at the same moment', 'It encrypts the pause', 'It makes retries faster', 'It sorts the queue'], 0, 'Otherwise the recovering provider is hit by one big wave.'],
+  ['m', 'Why should a message that was not sent because of a preference still be stored?', ['For the backup', 'So that support can explain why nothing arrived', 'To send it later', 'Because maps need values'], 1, 'SUPPRESSED with a reason is an answer, an empty log is not.'],
+  ['m', 'Why is the message id computed instead of random?', ['It is shorter', 'UUIDs are not unique', 'The second delivery of the event produces the same id', 'It hides the user'], 2, 'Then an atomic insert detects the duplicate.'],
+  ['m', 'A worker sends an SMS and crashes before storing `SENT`. What is true?', ['Nothing can go wrong', 'The provider rolls back', 'The JVM repeats the call', 'After the restart nobody knows whether it was sent; an idempotency key helps'], 3, 'The gap between sending and writing cannot be closed on our side alone.'],
+  ['m', 'Which rule should come first?', ['Duplicate check', 'Limit', 'Quiet hours', 'The order does not matter'], 0, 'Otherwise a repeated event uses up a place in the limit.'],
+  ['m', 'An OTP arrives at 23:30, quiet hours are 22:00–07:00. What happens?', ['It is sent at 07:00', 'It is sent at once', 'It is dropped', 'It is sent as a digest'], 1, 'Urgent categories ignore quiet hours; a code at breakfast is useless.'],
+  ['m', 'Whose time zone counts for quiet hours?', ['That of the server', 'UTC', 'That of the user', 'That of the provider'], 2, 'The phone rings next to the user’s bed.'],
+  ['m', 'Why have separate queues with their own workers per priority?', ['Brokers require it', 'It halves the cost', 'It avoids templates', 'A slow newsletter cannot use up the threads for OTPs'], 3, 'This isolation is called a bulkhead.'],
+  ['m', 'Why add a running number to the comparator of the queue?', ['A PriorityQueue does not promise an order for equal elements', 'It is needed for equals', 'It speeds up poll', 'Otherwise it does not compile'], 0, 'With the number, equal priorities are processed first in, first out.'],
+  ['m', 'What is a dead-letter list?', ['Messages with an empty text', 'Messages that failed for good and wait for someone to look at them', 'Deleted users', 'Unread emails'], 1, 'They are neither lost nor retried for ever.'],
+  ['m', 'Why does even the OTP need a limit?', ['The code would repeat', 'Users like it', 'Every SMS costs money, and attackers know that', 'The queue is bounded'], 2, 'Limit per number and per hour.'],
+  ['m', 'What does adding the channel WhatsApp require in this design?', ['A new case in every switch', 'A new service', 'A change in all callers', 'One Sender, its templates and an entry in the preferences'], 3, 'Router, queue and retry stay as they are.'],
+  ['o', `int from = 22, to = 7;
+for (int t : new int[] {21, 22, 3, 7}) {
+    boolean and = t >= from && t < to, or = t >= from || t < to;
+    System.out.print(and + "/" + or + " ");
+}`, ['false/false false/true false/true false/false', 'false/false true/true true/true false/false', 'false/true false/true false/true false/true', 'true/false false/true false/true true/false'], 0, 'With AND the interval over midnight is never hit.'],
+  ['o', `long base = 1, cap = 10;
+StringBuilder sb = new StringBuilder();
+for (int attempt = 1; attempt <= 6; attempt++) sb.append(Math.min(cap, base << (attempt - 1))).append(' ');
+System.out.println(sb.toString().trim());`, ['1 2 3 4 5 6', '1 2 4 8 10 10', '2 4 8 10 10 10', '1 2 4 8 16 32'], 1, 'The pause doubles until it reaches the cap.'],
+  ['o', `Map<String, String> log = new LinkedHashMap<>();
+for (String id : List.of("e1/ana/EMAIL", "e1/ana/SMS", "e1/ana/EMAIL"))
+    System.out.print((log.putIfAbsent(id, "QUEUED") == null ? "new" : "known") + " ");
+System.out.println(log.size());`, ['new new new 3', 'new known known 1', 'new new known 2', 'known known new 2'], 2, 'putIfAbsent returns null only for the first insert.'],
+  ['o', `String text = "Hello {name}, order {order}";
+for (var e : new TreeMap<>(Map.of("order", "A-17")).entrySet()) text = text.replace("{" + e.getKey() + "}", e.getValue());
+System.out.println(text + " | " + text.contains("{"));`, ['Hello , order A-17 | false', 'Hello null, order A-17 | false', 'Hello {name}, order {order} | true', 'Hello {name}, order A-17 | true'], 3, 'The remaining brace reveals the missing value.'],
+  ['o', `Deque<Integer> times = new ArrayDeque<>();
+int max = 2, window = 24;
+for (int now : new int[] {1, 5, 20, 25, 28}) {
+    while (!times.isEmpty() && times.peekFirst() <= now - window) times.pollFirst();
+    boolean ok = times.size() < max;
+    if (ok) times.addLast(now);
+    System.out.print(ok ? "Y" : "n");
+}`, ['YYnYn', 'YYnnY', 'YYYYY', 'YYnYY'], 0, 'At 25 the entry 1 has expired; at 28 the entries 5 and 25 still count.'],
+  ['o', `public class Main {
+    enum P { URGENT, NORMAL, LOW }
+    record M(P p, long seq, String name) {}
+    public static void main(String[] args) {
+        var q = new java.util.PriorityQueue<M>(java.util.Comparator.comparing(M::p).thenComparingLong(M::seq));
+        q.add(new M(P.LOW, 1, "sale")); q.add(new M(P.NORMAL, 2, "shipped")); q.add(new M(P.LOW, 3, "news")); q.add(new M(P.URGENT, 4, "otp"));
+        StringBuilder sb = new StringBuilder();
+        while (!q.isEmpty()) sb.append(q.poll().name()).append(' ');
+        System.out.println(sb.toString().trim());
+    }
+}`, ['sale shipped news otp', 'otp shipped sale news', 'otp shipped news sale', 'sale news shipped otp'], 1, 'Enums compare by position; equal priorities by the running number.'],
+  ['o', `int day = 24 * 60;
+for (int now : new int[] {23 * 60 + 30, day + 6 * 60, day + 12 * 60}) {
+    int t = now % day, due = t >= 22 * 60 ? now - t + day + 7 * 60 : t < 7 * 60 ? now - t + 7 * 60 : now;
+    System.out.print(due / 60 + " ");
+}`, ['23 30 36', '7 7 12', '31 31 36', '31 55 36'], 2, 'Both quiet times lead to 07:00 of the second day, which is hour 31.'],
+  ['o', `public class Main {
+    static class Temporary extends RuntimeException {}
+    interface Sender { String send(); }
+    static Sender fallback(Sender a, Sender b) { return () -> { try { return a.send(); } catch (Temporary t) { return b.send(); } }; }
+    public static void main(String[] args) {
+        Sender down = () -> { throw new Temporary(); }, bad = () -> { throw new IllegalArgumentException("address"); }, ok = () -> "ok";
+        System.out.print(fallback(down, ok).send() + " " + fallback(down, fallback(down, ok)).send() + " ");
+        try { System.out.println(fallback(bad, ok).send()); } catch (RuntimeException e) { System.out.println(e.getMessage()); }
+    }
+}`, ['ok ok ok', 'ok null address', 'null ok address', 'ok ok address'], 3, 'Decorators can be nested; the permanent error passes through.'],
+  ['o', `Map<String, Set<String>> prefs = Map.of("ORDERS", Set.of());
+Set<String> defaults = Set.of("EMAIL");
+System.out.println(prefs.getOrDefault("ORDERS", defaults).size() + " " + prefs.getOrDefault("SECURITY", defaults).size());`, ['0 1', '1 1', '0 0', '1 0'], 0, 'An empty set is a decision of the user; only a missing entry gives the default.'],
+  ['o', `public class Main {
+    sealed interface D permits Allow, Drop, Later {}
+    record Allow() implements D {}
+    record Drop(String why) implements D {}
+    record Later(int hour) implements D {}
+    static String show(D d) {
+        return switch (d) { case Allow a -> "send"; case Drop(String why) -> "drop:" + why; case Later(int h) when h > 24 -> "tomorrow"; case Later l -> "today " + l.hour(); };
+    }
+    public static void main(String[] args) {
+        System.out.println(show(new Allow()) + " " + show(new Later(31)) + " " + show(new Later(9)) + " " + show(new Drop("limit")));
+    }
+}`, ['send today 31 today 9 drop:limit', 'send tomorrow today 9 drop:limit', 'send tomorrow tomorrow drop:limit', 'send tomorrow today 9 drop:Drop[why=limit]'], 1, 'The guarded case is checked before the general one.'],
+  ['o', `int fails = 2, attempts = 0, max = 4;
+String status = "QUEUED";
+while (status.equals("QUEUED")) {
+    attempts++;
+    if (attempts > fails) status = "SENT";
+    else if (attempts == max) status = "FAILED";
+}
+System.out.println(status + " " + attempts);`, ['FAILED 4', 'SENT 2', 'SENT 3', 'FAILED 2'], 2, 'Two failures, then the third attempt succeeds.'],
+  ['o', `String sms = "x".repeat(161);
+System.out.println((sms.length() + 159) / 160 + " " + (160 + 159) / 160 + " " + (sms.length() + 152) / 153);`, ['1 1 1', '2 2 2', '1 1 2', '2 1 2'], 3, 'Rounding up: 161 characters need two parts; in a split SMS each part holds 153.'],
+  ['t', 'Sketch the classes of a notification service and say what each is responsible for.', 'The entry point takes an Event (id, type, user, data) and returns quickly. A router asks a list of rules whether and when the user may be told on which channel; the answer is allow, suppress with a reason, or delay. Templates turn type, channel and data into text. The result is a Message for one user and one channel with a state.\nMessages wait in a queue ordered by due time and priority. Workers hand them to a Sender per channel, which adapts a provider and reports temporary or permanent failure. A delivery log stores state and attempts. New channels, rules and texts are new objects, so the classes in the middle do not change.'],
+  ['t', 'How do you make sure that a user does not receive the same message twice?', 'Events arrive at least once, so duplicates are normal. The message id is computed from event id, user and channel and inserted atomically, with putIfAbsent or a unique index. The second delivery finds the id and stops. A random id would defeat this, as would a check followed by a separate insert.\nThe remaining gap is between the call to the provider and storing the state SENT. If the process dies there, we cannot know. Passing the message id as an idempotency key lets the provider ignore the repetition; without such a key you must choose between perhaps twice and perhaps never, and for an OTP perhaps twice is better.'],
+  ['t', 'Which errors do you retry, and how?', 'Only temporary ones: timeouts, connection errors, 429 and 503. An unknown address, a rejected text or a blocked user will not change by repeating, so these end as FAILED immediately. The adapter of each provider translates its codes into these two kinds, so that the retry logic is written once.\nThe pause grows, for example 1, 2, 4, 8 minutes with an upper limit, plus a random part so that thousands of messages do not return together. The message gets a later due time and goes back to the queue, no thread sleeps. After the last attempt it goes to a dead-letter list and raises an alarm if there are many.'],
+  ['t', 'Explain how you implement quiet hours, including the traps.', 'Store from, to and the time zone in the user profile. Convert the current instant into the zone and compare the local time. If from is after to, the interval passes midnight and the check must be “at or after from OR before to”; with AND it is never true.\nA message in quiet hours is not dropped but gets the next end of the interval as its due time, calculated in the zone of the user, which also handles a change to summer time. Urgent categories skip the rule. In tests I pass a fixed Clock and check the borders: one minute before, exactly at the start, after midnight and exactly at the end.'],
+  ['t', 'How do you prevent a campaign with a million emails from delaying one-time passwords?', 'With priorities and with separated resources. In one process a ready queue ordered by priority lets the OTP overtake. That is not enough if all workers are busy with slow email calls, so urgent messages get their own queue and their own workers, a bulkhead. With a broker this means one topic or queue per priority, as brokers such as Kafka do not sort.\nThe campaign itself is a job that splits the recipients into pieces and feeds them slowly, limited by what the provider allows. An OTP also has an expiry time: if it could not be sent within a few minutes, it is discarded instead of confusing the user.'],
+  ['t', 'Where do the user preferences belong and how are they modelled?', 'Event types are grouped into a few categories, and the user selects channels per category. The model is a map from category to a set of channels. A missing entry means the default of the category, an empty set means that the user wants nothing; the two must not be confused.\nWhether a category can be switched off and what its default is are properties of the category: security is mandatory, marketing starts empty because it needs consent. The router only reads this data. If the decision is no, a message with the state SUPPRESSED and the reason is stored, so that support can explain it.'],
+  ['t', 'How would you test the notification service without a real provider?', 'All external things are interfaces: senders, clock, storage. A fake sender records what it received and can be told to fail the next n calls, temporarily or permanently. The clock is a variable that the test moves forward, so a backoff of eight minutes takes no time.\nThen I check behaviour: the same event twice gives one message, two timeouts followed by success give one SENT with three attempts, an address error is not retried, 23:30 becomes 07:00, an urgent message overtakes a low one. The rules are tested individually without queue and sender. One contract test per adapter runs against the sandbox of the provider.'],
+  ['t', 'What changes in the design when one machine is no longer enough?', 'The structure stays, the implementations change. The in-memory queue becomes a broker with topics per priority; delayed messages live in a table with a due time that a poller reads, or in delay queues. The log becomes a table with a unique index on the message id, which now guarantees that two machines do not create the same message.\nLimits per user need a shared counter, for instance in Redis with an expiry time. If the order per user matters, partition by user id, but note that retries still break the order. Workers scale independently per channel, because providers have different speeds and limits.'],
+  ['t', 'A product manager wants “7 people liked your photo” instead of seven messages. How do you add this?', 'This is a digest. The rule for the category answers neither send nor drop but “collect”. A small component keeps a group per user and type, for example a list of names, and the time when the group was opened. A timer closes the group after some minutes or when it has enough entries, and then one message with a digest template is created.\nThe id of this message is computed from user, type and the start of the window, so a restart does not send it twice. The groups must be stored if a restart may not lose them. The rest of the service sees an ordinary message, so queue, retry and log need no changes.'],
+  ['t', 'Which design patterns appear in the service, and are they justified?', 'Strategy: one Sender per channel, chosen from a map, since channels really are added over time. Adapter: each provider has its own API and error codes. Decorator: fallback, metrics or rate limiting around a sender without changing it. Chain of responsibility: the rules in a fixed order, each testable alone. Observer in the large: other services publish events and do not know who listens.\nThey are justified because each marks a place that has changed in practice. I would not add a factory hierarchy for messages or an abstract base class for all notifications; a record and a map are enough there. Naming the pattern saves explanation, but the reason is the expected change.'],
+  ['c', 'Retry queue with due times', 'Write `class RetryQueue` with constructor `RetryQueue(int maxAttempts, long base)`; `void add(String id, long now)`: due immediately; `String next(long now)`: the due message with the smallest due time (ties: added or returned earlier first), removed from the queue, or `null`; `boolean failed(String id, long now)`: reports a temporary failure of a message taken with `next`; after attempt k it is due again at `now + base * 2^(k-1)`, returns `true`; after attempt `maxAttempts` it goes to the dead letters, returns `false`; `java.util.List<String> dead()`.', `class RetryQueue {
+    private final java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>();
+    RetryQueue(int maxAttempts, long base) {}
+    void add(String id, long now) { q.add(id); }
+    String next(long now) { return q.poll(); }
+    boolean failed(String id, long now) { q.add(id); return true; }
+    java.util.List<String> dead() { return java.util.List.of(); }
+}`, `RetryQueue q = new RetryQueue(3, 10);
+q.add("a", 0); q.add("b", 0);
+checkEq("a", q.next(0), "first in, first out");
+check(q.failed("a", 0), "retry 1");
+checkEq("b", q.next(0), "a is not due");
+checkEq(null, q.next(9), "still not due");
+checkEq("a", q.next(10), "due after base");
+check(q.failed("a", 10), "retry 2");
+checkEq(null, q.next(29), "pause has doubled");
+q.add("c", 29);
+checkEq("c", q.next(30), "smaller due time first");
+checkEq("a", q.next(30), "due after 20");
+check(!q.failed("a", 30), "third attempt was the last");
+checkEq(List.of("a"), q.dead(), "dead letters");
+checkEq(null, q.next(100000), "a never comes back");
+RetryQueue one = new RetryQueue(1, 5);
+one.add("x", 3);
+checkEq(null, one.next(2), "not before it was added");
+checkEq("x", one.next(3), "now");
+check(!one.failed("x", 3), "only one attempt");`, `class RetryQueue {
+    private record Item(String id, long due, long seq) {}
+    private final java.util.PriorityQueue<Item> q = new java.util.PriorityQueue<>(java.util.Comparator.comparingLong(Item::due).thenComparingLong(Item::seq));
+    private final java.util.Map<String, Integer> attempts = new java.util.HashMap<>();
+    private final java.util.List<String> dead = new java.util.ArrayList<>();
+    private final int maxAttempts;
+    private final long base;
+    private long seq;
+
+    RetryQueue(int maxAttempts, long base) { this.maxAttempts = maxAttempts; this.base = base; }
+    void add(String id, long now) { q.add(new Item(id, now, seq++)); }
+    String next(long now) {
+        if (q.isEmpty() || q.peek().due() > now) return null;
+        String id = q.poll().id();
+        attempts.merge(id, 1, Integer::sum);
+        return id;
+    }
+    boolean failed(String id, long now) {
+        int k = attempts.get(id);
+        if (k >= maxAttempts) { dead.add(id); return false; }
+        q.add(new Item(id, now + (base << (k - 1)), seq++));
+        return true;
+    }
+    java.util.List<String> dead() { return java.util.List.copyOf(dead); }
+}`],
+  ['c', 'Quiet hours', 'Write `class QuietHours` with constructor `QuietHours(LocalTime from, LocalTime to)`, `boolean quiet(LocalTime t)` (from inclusive, to exclusive; the interval may pass midnight; if from equals to, it is never quiet) and `LocalDateTime sendAt(LocalDateTime now)`: `now` if it is not quiet, otherwise the next end of the interval.', `class QuietHours {
+    private final java.time.LocalTime from, to;
+    QuietHours(java.time.LocalTime from, java.time.LocalTime to) { this.from = from; this.to = to; }
+    boolean quiet(java.time.LocalTime t) { return !t.isBefore(from) && t.isBefore(to); }
+    java.time.LocalDateTime sendAt(java.time.LocalDateTime now) { return quiet(now.toLocalTime()) ? now.with(to) : now; }
+}`, `QuietHours night = new QuietHours(LocalTime.of(22, 0), LocalTime.of(7, 0));
+check(!night.quiet(LocalTime.of(21, 59)), "21:59");
+check(night.quiet(LocalTime.of(22, 0)), "22:00");
+check(night.quiet(LocalTime.MIDNIGHT), "midnight");
+check(night.quiet(LocalTime.of(6, 59)), "06:59");
+check(!night.quiet(LocalTime.of(7, 0)), "07:00");
+LocalDate d = LocalDate.of(2026, 12, 31);
+checkEq(LocalDateTime.of(2027, 1, 1, 7, 0), night.sendAt(d.atTime(23, 30)), "next day, next year");
+checkEq(d.atTime(7, 0), night.sendAt(d.atTime(3, 0)), "same morning");
+checkEq(d.atTime(12, 5), night.sendAt(d.atTime(12, 5)), "daytime unchanged");
+QuietHours noon = new QuietHours(LocalTime.of(13, 0), LocalTime.of(14, 0));
+check(noon.quiet(LocalTime.of(13, 30)), "ordinary interval");
+check(!noon.quiet(LocalTime.of(23, 0)), "outside");
+checkEq(d.atTime(14, 0), noon.sendAt(d.atTime(13, 0)), "end of the break");
+check(!new QuietHours(LocalTime.NOON, LocalTime.NOON).quiet(LocalTime.NOON), "empty interval");`, `class QuietHours {
+    private final java.time.LocalTime from, to;
+    QuietHours(java.time.LocalTime from, java.time.LocalTime to) { this.from = from; this.to = to; }
+    boolean quiet(java.time.LocalTime t) {
+        if (from.equals(to)) return false;
+        return from.isBefore(to) ? !t.isBefore(from) && t.isBefore(to) : !t.isBefore(from) || t.isBefore(to);
+    }
+    java.time.LocalDateTime sendAt(java.time.LocalDateTime now) {
+        if (!quiet(now.toLocalTime())) return now;
+        java.time.LocalDateTime end = now.toLocalDate().atTime(to);
+        return end.isAfter(now) ? end : end.plusDays(1);
+    }
+}`],
+  ['c', 'Strict templates', 'Write `class Template` with constructor `Template(String text)` and `String render(java.util.Map<String, String> data)`. Placeholders look like `{name}` (letters, digits, `_`). A missing value: `IllegalArgumentException` whose message is the name. Values are inserted **as they are**: a value that itself contains `{x}`, `$1` or `\\\\` is not interpreted. `java.util.Set<String> names()`: all placeholders in order of appearance.', `class Template {
+    private final String text;
+    Template(String text) { this.text = text; }
+    String render(java.util.Map<String, String> data) {
+        String s = text;
+        for (var e : data.entrySet()) s = s.replaceAll("\\\\{" + e.getKey() + "}", e.getValue());
+        return s;
+    }
+    java.util.Set<String> names() { return java.util.Set.of(); }
+}`, `Template t = new Template("Hi {name}, {order} costs {price}. Bye {name}");
+checkEq("Hi Ana, A-17 costs 5. Bye Ana", t.render(Map.of("name", "Ana", "order", "A-17", "price", "5")), "simple");
+checkEq(List.of("name", "order", "price"), new ArrayList<>(t.names()), "names in order");
+checkEq("Hi {order}, X costs $1. Bye {order}", t.render(Map.of("name", "{order}", "order", "X", "price", "$1")), "values are not interpreted");
+checkEq("a\\\\b", new Template("{p}").render(Map.of("p", "a\\\\b")), "backslash");
+String msg = null;
+try { t.render(Map.of("name", "Ana", "price", "5")); } catch (IllegalArgumentException e) { msg = e.getMessage(); }
+checkEq("order", msg, "missing value");
+checkEq("no holes", new Template("no holes").render(Map.of("x", "y")), "extra data is fine");`, `class Template {
+    private static final java.util.regex.Pattern HOLE = java.util.regex.Pattern.compile("\\\\{(\\\\w+)}");
+    private final String text;
+    Template(String text) { this.text = text; }
+    String render(java.util.Map<String, String> data) {
+        return HOLE.matcher(text).replaceAll(m -> {
+            String v = data.get(m.group(1));
+            if (v == null) throw new IllegalArgumentException(m.group(1));
+            return java.util.regex.Matcher.quoteReplacement(v);
+        });
+    }
+    java.util.Set<String> names() {
+        java.util.Set<String> all = new java.util.LinkedHashSet<>();
+        HOLE.matcher(text).results().forEach(r -> all.add(r.group(1)));
+        return all;
+    }
+}`],
+],
+'lld-splitwise': [
+  ['m', 'Which invariant must hold for every single expense?', ['The payer eats too', 'The sum of the parts equals the sum paid', 'All parts are equal', 'There is exactly one payer'], 1, 'Only then do the balances of the group add up to zero.'],
+  ['m', 'Why are amounts kept as `long` cents?', ['long is shorter to write', 'Databases require it', 'Comparison with zero and sums are exact', 'It allows negative values'], 2, 'With double tiny remainders stay, and nobody is ever exactly even.'],
+  ['m', '1 000 cents are split equally between 7 people. How many pay 143?', ['6', '7', '1', '0'], 0, '1000 / 7 = 142 remainder 6, so six people pay one cent more.'],
+  ['m', 'Why must the rule for the remaining cent be deterministic?', ['For speed', 'Because of the database', 'So that nobody knows it', 'Calculating again must give the same balances'], 3, 'Otherwise balances change although nothing was bought.'],
+  ['m', 'What does the method of the largest remainder do?', ['Rounds all parts up', 'Rounds down and gives missing cents to the largest cut-off fractions', 'Gives the rest to the payer', 'Uses BigDecimal'], 1, 'Each person is off by less than one cent and the sum is exact.'],
+  ['m', 'What do equal split, percent and shares have in common?', ['They need double', 'They need a payer', 'They are a weighted split', 'Nothing'], 2, 'Equal is the case with all weights 1, percent has weights that add up to 100.'],
+  ['m', 'Why store the rule as well as the resulting amounts?', ['The user wants to edit “12.5 %” later', 'To save memory', 'The amounts are inexact', 'For the heap'], 0, 'From the amounts alone the original input cannot be restored.'],
+  ['m', 'How is `paid` best modelled?', ['As a String', 'As a boolean per member', 'As one User field', 'As a map from member to amount'], 3, 'A single payer is a map with one entry; several payers need no change.'],
+  ['m', 'What is the sum of all net balances in a group?', ['The total of all expenses', 'Always zero', 'The largest debt', 'It depends on the payments'], 1, 'Every cent paid is owed by somebody.'],
+  ['m', 'What is the problem with storing balances and updating them?', ['It is slow', 'It needs more memory', 'Every edit and deletion needs the right counter-booking', 'It is forbidden'], 2, 'One forgotten path makes the balance wrong for ever.'],
+  ['m', 'How is “Bob gave Ana 20 in cash” recorded?', ['Bob in `paid`, Ana in `owed`', 'Ana in `paid`, Bob in `owed`', 'By deleting an expense', 'In a separate balance table only'], 0, 'Bob’s balance rises by 20, Ana’s falls by 20.'],
+  ['m', 'Why are there at most n − 1 payments with greedy?', ['Because of the heap size', 'Everyone pays exactly once', 'The largest creditor pays nothing', 'Each payment brings at least one person to zero, the last one two'], 3, 'The sum stays zero, so the last debtor and creditor finish together.'],
+  ['m', 'What is the running time of greedy with two heaps?', ['O(n²)', 'O(n log n)', 'O(2ⁿ)', 'O(1)'], 1, 'At most n − 1 rounds, each with a few heap operations.'],
+  ['m', 'What is the true minimum number of payments?', ['Always n − 1', 'n / 2', 'n minus the largest number of zero-sum groups', 'The number of creditors'], 2, 'A group of k people with sum zero needs k − 1 payments.'],
+  ['m', 'Why does production use greedy although it may miss the minimum?', ['The exact problem is NP-hard, and one payment more is harmless', 'Greedy is always minimal', 'The exact way loses cents', 'Heaps are required'], 0, 'It is quick, repeatable and easy to explain.'],
+  ['m', 'What may surprise users about simplified debts?', ['They pay more in total', 'The balance changes', 'The sum is not zero', 'They may have to pay somebody with whom they never shared a bill'], 3, 'Therefore it is an option in real apps.'],
+  ['m', 'Two people edit the same expense at the same time. What prevents a lost change?', ['A larger heap', 'A version number that is checked on replacing', 'Sorting by name', 'A TreeMap'], 1, 'The second editor gets a conflict and sees the new state.'],
+  ['m', 'A group uses two currencies. What is right?', ['Convert at today’s rate on every display', 'Add the numbers', 'Net balance per currency, or store the rate with the expense', 'Forbid it always'], 2, 'With a rate at display time balances would change overnight.'],
+  ['m', 'Why does the settlement plan need the name as a second criterion?', ['Equal amounts would otherwise give a plan that may differ between calls', 'For the sum', 'Names are unique', 'It reduces payments'], 0, 'A PriorityQueue makes no promise about equal elements.'],
+  ['m', 'Which test finds most errors in this exercise?', ['A test with one expense', 'A performance test', 'A test of toString', 'Random groups with the three invariants'], 3, 'Parts = total, net = 0, everybody 0 after the payments.'],
+  ['o', `long total = 10_000; int n = 3;
+StringBuilder sb = new StringBuilder();
+long sum = 0;
+for (int i = 0; i < n; i++) { long p = total / n + (i < total % n ? 1 : 0); sb.append(p).append(' '); sum += p; }
+System.out.println(sb + "= " + sum);`, ['3333 3333 3334 = 10000', '3334 3333 3333 = 10000', '3333 3333 3333 = 9999', '3334 3334 3334 = 10002'], 1, 'The remainder is 1, so the first person pays one cent more.'],
+  ['o', `double b = 0;
+for (int i = 0; i < 3; i++) b += 0.1;
+long c = 0;
+for (int i = 0; i < 3; i++) c += 10;
+System.out.println((b == 0.3) + " " + (c == 30));`, ['true true', 'true false', 'false true', 'false false'], 2, 'Three times 0.1 is 0.30000000000000004 in double.'],
+  ['o', `Map<String, Long> net = new TreeMap<>();
+Map<String, Long> paid = Map.of("Ana", 9000L), owed = Map.of("Ana", 3000L, "Bob", 3000L, "Cem", 3000L);
+paid.forEach((m, c) -> net.merge(m, c, Long::sum));
+owed.forEach((m, c) -> net.merge(m, -c, Long::sum));
+System.out.println(net);`, ['{Ana=6000, Bob=-3000, Cem=-3000}', '{Ana=9000, Bob=3000, Cem=3000}', '{Ana=-6000, Bob=3000, Cem=3000}', '{Ana=3000, Bob=-3000, Cem=-3000}'], 0, 'Paid minus owed; the sum is zero.'],
+  ['o', `long total = 999; int[] w = {1, 1, 2};
+long floor = 0;
+StringBuilder sb = new StringBuilder();
+for (int x : w) { floor += total * x / 4; sb.append(total * x % 4).append(' '); }
+System.out.println(floor + " missing " + (total - floor) + " remainders " + sb.toString().trim());`, ['999 missing 0 remainders 0 0 0', '998 missing 1 remainders 3 3 2', '996 missing 3 remainders 3 3 2', '997 missing 2 remainders 3 3 2'], 3, '249 + 249 + 499 = 997; the two missing cents go to the remainders 3 and 3.'],
+  ['o', `long[] net = {60, -20, -40};
+int payments = 0;
+while (true) {
+    int lo = 0, hi = 0;
+    for (int i = 0; i < net.length; i++) { if (net[i] < net[lo]) lo = i; if (net[i] > net[hi]) hi = i; }
+    if (net[lo] == 0) break;
+    long pay = Math.min(-net[lo], net[hi]);
+    net[lo] += pay; net[hi] -= pay; payments++;
+    System.out.print(lo + ">" + hi + ":" + pay + " ");
+}
+System.out.println(payments);`, ['1>0:20 2>0:40 2', '2>0:40 1>0:20 2', '2>0:60 1>0:20 2', '0>2:40 0>1:20 2'], 1, 'The largest debtor (index 2) is served first.'],
+  ['o', `Map<String, Integer> percent = new TreeMap<>(Map.of("a", 5000, "b", 4900));
+int sum = percent.values().stream().mapToInt(i -> i).sum();
+System.out.println(sum == 10_000 ? "ok" : "refused: " + sum / 100.0);`, ['ok', 'refused: 99', 'refused: 99.0', 'refused: 0.99'], 2, 'Basis points avoid fractions; division by 100.0 gives a double for display.'],
+  ['o', `Map<String, Long> net = new TreeMap<>(Map.of("Ana", 2000L, "Bob", -2000L));
+Map.of("Bob", 2500L).forEach((m, c) -> net.merge(m, c, Long::sum));
+Map.of("Ana", 2500L).forEach((m, c) -> net.merge(m, -c, Long::sum));
+System.out.println(net);`, ['{Ana=-500, Bob=500}', '{Ana=0, Bob=0}', '{Ana=4500, Bob=-4500}', '{Ana=500, Bob=-500}'], 0, 'Bob paid 5.00 too much; the balance simply changes its sign.'],
+  ['o', `long[] a = {7, 5, -7, -3, -2};
+int n = a.length, groups = 0;
+for (int mask = 1; mask < 1 << n; mask++) {
+    long s = 0;
+    for (int i = 0; i < n; i++) if ((mask >> i & 1) == 1) s += a[i];
+    if (s == 0) groups++;
+}
+System.out.println(groups);`, ['1', '2', '4', '3'], 3, '{7, −7}, {5, −3, −2} and all five together. Two of them are disjoint, so the minimum is 5 − 2 = 3 payments.'],
+  ['o', `public class Main {
+    record Expense(String id, int version, long cents) {}
+    public static void main(String[] args) {
+        var active = new java.util.HashMap<String, Expense>();
+        active.put("x", new Expense("x", 1, 60));
+        for (long cents : new long[] {66, 70}) {
+            int expected = 1;                              // both editors saw version 1
+            Expense now = active.get("x");
+            if (now.version() != expected) System.out.print("conflict ");
+            else active.put("x", new Expense("x", now.version() + 1, cents));
+        }
+        System.out.println(active.get("x"));
+    }
+}`, ['Expense[id=x, version=3, cents=70]', 'conflict Expense[id=x, version=2, cents=66]', 'conflict Expense[id=x, version=1, cents=60]', 'conflict Expense[id=x, version=2, cents=70]'], 1, 'The second editor still expects version 1 and is refused.'],
+  ['o', `long total = 1;
+int n = 3;
+long[] p = new long[n];
+for (int i = 0; i < n; i++) p[i] = total / n + (i < total % n ? 1 : 0);
+System.out.println(Arrays.toString(p) + " " + Arrays.stream(p).filter(x -> x > 0).count());`, ['[0, 0, 0] 0', '[1, 1, 1] 3', '[1, 0, 0] 1', '[0, 0, 1] 1'], 2, 'One cent cannot be divided; two people owe nothing.'],
+  ['o', `long refund = -1000;
+int n = 3;
+System.out.println(refund / n + " " + refund % n + " " + Math.floorDiv(refund, n) + " " + Math.floorMod(refund, n));`, ['-333 -1 -334 2', '-334 2 -334 2', '-333 1 -333 -1', '-334 -1 -333 2'], 0, 'The remainder % takes the sign of the dividend, so `i < total % n` never holds for a refund.'],
+  ['o', `Map<String, Long> net = new LinkedHashMap<>();
+net.put("Ana", 500L); net.put("Bob", 0L); net.put("Cem", -500L);
+long open = net.values().stream().filter(c -> c != 0).count();
+System.out.println(open + " open, at most " + (open - 1) + " payment, sum " + net.values().stream().mapToLong(c -> c).sum());`, ['3 open, at most 2 payment, sum 0', '2 open, at most 2 payment, sum 0', '3 open, at most 1 payment, sum 1000', '2 open, at most 1 payment, sum 0'], 3, 'Bob is already even and does not count.'],
+  ['t', 'Which classes do you need for Splitwise, and which invariants hold between them?', 'An Expense has an id, a version, a map of who paid how much and a map of who owes how much. A split rule (equal, exact, percent, shares) turns a total into the second map. A Group holds the active expenses and their history. The net balance per member is not stored but calculated; a settlement is a list of payments derived from it.\nInvariants: the parts of an expense add up to the total paid; the net balances of a group add up to zero; after the proposed payments everybody is at zero. These three can be checked with random data and find almost every bug, including the lost cent.'],
+  ['t', 'How do you split 9.99 in the ratio 1 : 1 : 2 without losing a cent?', 'I calculate in whole cents. For each member total × weight / sum of weights is rounded down: 249, 249 and 499, which makes 997, so two cents are missing. They go to the members with the largest cut-off remainders, here the two with remainder 3 of 4, giving 250, 250 and 499.\nThis is the method of the largest remainder. The sum is exact by construction, and nobody is off by a whole cent. For equal remainders a fixed order, for example by name, decides, so that a repeated calculation gives the same result. Rounding every part on its own does not guarantee the sum.'],
+  ['t', 'Why do you derive balances from the ledger instead of storing them?', 'A stored balance is a second copy of the truth. Every way of changing an expense (add, edit, delete, restore, change the members) must then apply exactly the right correction. If one path is forgotten or runs twice, the balance is wrong for ever, and nothing shows when it happened.\nDerived balances have none of these paths: the active entries are added up. For a group with some hundred entries this takes microseconds. If it becomes too slow, I store the sum as a cache or a monthly snapshot plus the entries since then, and it can be rebuilt at any time from the ledger, which remains the truth.'],
+  ['t', 'Explain the greedy simplification and prove the bound.', 'Calculate the net balance of each member. Put creditors and debtors into two heaps ordered by amount. Take the largest of each, let the smaller of the two amounts flow from debtor to creditor, and put back whoever is not yet at zero. Repeat until the heaps are empty.\nEach payment brings at least one person to zero, because the smaller amount flows. The sum of all balances stays zero, so if one debtor remains, the creditors left have exactly the same amount, and the last payment finishes two people. Hence at most n − 1 payments for n people who are not even. With heaps the running time is O(n log n).'],
+  ['t', 'Is the greedy result always the smallest number of payments?', 'No. If the members can be divided into groups that each add up to zero, every group of k people needs only k − 1 payments. The minimum is n minus the largest possible number of such groups. Greedy may connect two groups through one payment and then needs one more than necessary.\nFinding the best division is NP-hard, as deciding whether a zero-sum subset exists is already the subset-sum problem. For up to about 20 people a dynamic program over bit masks is feasible, O(2ⁿ · n). In practice greedy is used, since an extra payment does little harm; matching exactly opposite amounts first is a cheap improvement.'],
+  ['t', 'How do you support a bill that two people paid together?', 'The expense has a map paid, not a single payer. If Ana paid 40 and Bob 20 for a dinner of 60 with three people, paid is {Ana 40, Bob 20} and owed is 20 for each. The net balances follow from the same formula: Ana +20, Bob 0, Cem −20. A single payer is a map with one entry, so there is no special case.\nThe validation compares the sum of paid with the sum of the split. Difficult is only the question “to whom does Cem owe the money?”. With net balances the answer comes from the settlement; if the product needs debts per pair, the part of each eater must be distributed over the payers in proportion, again with whole cents.'],
+  ['t', 'A user edits an old expense after everybody has settled up. What should happen?', 'The edit is allowed. It creates a new version of the expense; the old one stays in the history with author and time, so that the others can see what changed. Since balances are derived from the active versions, they change automatically: if the dinner cost 6 more, the balances are no longer zero, and the app proposes small new payments.\nThe recorded payments remain untouched, since they really took place. If two people edit at the same moment, the version number decides: replacing expects the version that the user saw, and fails otherwise. The members should be notified, as money is involved.'],
+  ['t', 'How would you handle several currencies?', 'An amount without a currency is meaningless, so I wrap both in a record Money that refuses to add different currencies. The simplest honest solution calculates one net balance per currency and shows “you owe 20 EUR and 1 500 INR”.\nIf the group wants a single currency, each expense is converted once, when it is entered, and the rate is stored with it. Converting at display time with the rate of the day would change balances overnight without any purchase. For the conversion I use BigDecimal and round to the smallest unit of the target currency, which is not always two digits: the yen has none.'],
+  ['t', 'Would you model split rules as a sealed interface or as a strategy interface?', 'Both separate the calculation from the expense. A strategy interface with a method split(total) is open: others can add implementations without touching my code. A sealed interface with records and a switch keeps the rules as pure data, is easy to store as JSON, and the compiler reports every switch in which a new rule was forgotten.\nSplitwise has a small closed set of rules that must be stored and edited, so I prefer the sealed variant. If the requirement were that customers bring their own rules, I would take the open interface. In both cases the result is a map from member to cents, and the rest of the program does not know the rule.'],
+  ['t', 'How does the design scale to millions of groups?', 'A group is an independent unit: expenses, balances and settlements never cross its border. So the group id is the partition key, all queries for a group hit one partition, and changes to a group can be serialised with a version number without a global lock. Balances per group are cached and recalculated after a change.\nThe start page needs the total over all groups of a user. That is a sum of small numbers, read from a table with one row per user and group, which is updated by events after each change. It may be a second behind. Heavy parts such as exports, reminders and recurring expenses run asynchronously.'],
+  ['c', 'Weighted split', 'Write `class Split` with `static long[] weighted(long total, int[] weights)`: divides `total` (≥ 0) by weights ≥ 0. Round down, then give one cent each to the largest remainders of `total * w % sum`; ties: smaller index first. If the sum of the weights is 0: `IllegalArgumentException`.', `class Split {
+    static long[] weighted(long total, int[] weights) {
+        int sum = java.util.Arrays.stream(weights).sum();
+        return java.util.Arrays.stream(weights).mapToLong(w -> Math.round((double) total * w / sum)).toArray();
+    }
+}`, `checkEq("[3334, 3333, 3333]", Arrays.toString(Split.weighted(10000, new int[] {1, 1, 1})), "100.00 for three");
+checkEq("[250, 250, 499]", Arrays.toString(Split.weighted(999, new int[] {1, 1, 2})), "largest remainders");
+checkEq("[0, 1]", Arrays.toString(Split.weighted(1, new int[] {0, 5})), "weight 0 gets nothing");
+checkEq("[0, 0]", Arrays.toString(Split.weighted(0, new int[] {1, 2})), "nothing to split");
+boolean refused = false;
+try { Split.weighted(10, new int[] {0, 0}); } catch (IllegalArgumentException e) { refused = true; }
+check(refused, "sum of weights 0");
+Random r = new Random(3);
+for (int i = 0; i < 2000; i++) {
+    int[] w = r.ints(1 + r.nextInt(8), 0, 9).toArray();
+    w[0]++;
+    long total = r.nextInt(1_000_000), sum = Arrays.stream(w).sum();
+    long[] p = Split.weighted(total, w);
+    if (Arrays.stream(p).sum() != total) check(false, "sum differs from the total");
+    for (int k = 0; k < w.length; k++) if (Math.abs(p[k] * sum - total * w[k]) >= sum) check(false, "off by a whole cent");
+}
+check(true, "random splits");`, `class Split {
+    static long[] weighted(long total, int[] weights) {
+        long sum = 0;
+        for (int w : weights) sum += w;
+        if (sum == 0) throw new IllegalArgumentException("sum of weights is 0");
+        long[] parts = new long[weights.length];
+        long[] rest = new long[weights.length];
+        long missing = total;
+        for (int i = 0; i < weights.length; i++) {
+            parts[i] = total * weights[i] / sum;
+            rest[i] = total * weights[i] % sum;
+            missing -= parts[i];
+        }
+        java.util.stream.IntStream.range(0, weights.length).boxed()
+            .sorted(java.util.Comparator.<Integer>comparingLong(i -> -rest[i]).thenComparing(i -> i))
+            .limit(missing).forEach(i -> parts[i]++);
+        return parts;
+    }
+}`],
+  ['c', 'Settle a group', 'Write `class Settle` with `static java.util.List<String> plan(java.util.Map<String, Long> net)`: the greedy plan as strings `"from>to:cents"`. In each round the largest debtor pays the largest creditor (ties: name in alphabetical order). The map must not be changed. If the sum is not 0: `IllegalArgumentException`.', `class Settle {
+    static java.util.List<String> plan(java.util.Map<String, Long> net) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String d : net.keySet())
+            for (String c : net.keySet())
+                if (net.get(d) < 0 && net.get(c) > 0) out.add(d + ">" + c + ":" + Math.min(-net.get(d), net.get(c)));
+        return out;
+    }
+}`, `checkEq(List.of("Cem>Ana:4000", "Bob>Ana:2000"), Settle.plan(Map.of("Ana", 6000L, "Bob", -2000L, "Cem", -4000L)), "example");
+checkEq(List.of(), Settle.plan(Map.of("Ana", 0L)), "even");
+checkEq(List.of("a>c:5", "b>d:5"), Settle.plan(Map.of("d", 5L, "b", -5L, "a", -5L, "c", 5L)), "ties by name");
+boolean refused = false;
+try { Settle.plan(Map.of("a", 5L)); } catch (IllegalArgumentException e) { refused = true; }
+check(refused, "sum is not 0");
+Random r = new Random(11);
+for (int i = 0; i < 1000; i++) {
+    Map<String, Long> net = new TreeMap<>();
+    long sum = 0;
+    int n = 2 + r.nextInt(10);
+    for (int k = 1; k < n; k++) { long v = r.nextInt(-500, 501); net.put("m" + k, v); sum += v; }
+    net.put("m0", -sum);
+    Map<String, Long> after = new TreeMap<>(net);
+    List<String> plan = Settle.plan(Collections.unmodifiableMap(net));
+    for (String p : plan) {
+        String[] x = p.split("[>:]");
+        after.merge(x[0], Long.parseLong(x[2]), Long::sum);
+        after.merge(x[1], -Long.parseLong(x[2]), Long::sum);
+    }
+    if (after.values().stream().anyMatch(v -> v != 0)) check(false, "not everybody is even");
+    if (plan.size() > n - 1) check(false, "too many payments");
+}
+check(true, "random groups");`, `class Settle {
+    private record Side(String name, long cents) {}
+    static java.util.List<String> plan(java.util.Map<String, Long> net) {
+        if (net.values().stream().mapToLong(c -> c).sum() != 0) throw new IllegalArgumentException("sum is not 0");
+        java.util.Comparator<Side> order = java.util.Comparator.comparingLong((Side s) -> -s.cents()).thenComparing(Side::name);
+        var plus = new java.util.PriorityQueue<>(order);
+        var minus = new java.util.PriorityQueue<>(order);
+        net.forEach((m, c) -> { if (c > 0) plus.add(new Side(m, c)); else if (c < 0) minus.add(new Side(m, -c)); });
+        java.util.List<String> out = new java.util.ArrayList<>();
+        while (!minus.isEmpty()) {
+            Side d = minus.poll(), c = plus.poll();
+            long pay = Math.min(d.cents(), c.cents());
+            out.add(d.name() + ">" + c.name() + ":" + pay);
+            if (d.cents() > pay) minus.add(new Side(d.name(), d.cents() - pay));
+            if (c.cents() > pay) plus.add(new Side(c.name(), c.cents() - pay));
+        }
+        return out;
+    }
+}`],
+  ['c', 'Ledger with undo', 'Write `class Ledger` with `void expense(String id, String payer, long cents, java.util.List<String> members)` (equal split, the first `cents % n` members in list order pay one cent more; the same id again **replaces** the expense), `boolean delete(String id)`, `boolean restore(String id)` (brings back the last deleted version; `false` if it is not deleted) and `long net(String member)`.', `class Ledger {
+    private final java.util.Map<String, Long> net = new java.util.HashMap<>();
+    void expense(String id, String payer, long cents, java.util.List<String> members) {
+        net.merge(payer, cents, Long::sum);
+        for (String m : members) net.merge(m, -cents / members.size(), Long::sum);
+    }
+    boolean delete(String id) { return false; }
+    boolean restore(String id) { return false; }
+    long net(String member) { return net.getOrDefault(member, 0L); }
+}`, `Ledger l = new Ledger();
+l.expense("hotel", "Ana", 10000, List.of("Ana", "Bob", "Cem"));
+checkEq(6666L, l.net("Ana"), "Ana: 10000 - 3334");
+checkEq(-3333L, l.net("Bob"), "Bob");
+checkEq(0L, l.net("Ana") + l.net("Bob") + l.net("Cem"), "sum 0");
+l.expense("dinner", "Bob", 500, List.of("Cem"));
+checkEq(-2833L, l.net("Bob"), "the payer did not eat");
+l.expense("hotel", "Ana", 9000, List.of("Ana", "Bob", "Cem"));
+checkEq(6000L, l.net("Ana"), "replaced, not added");
+check(l.delete("hotel"), "deleted");
+check(!l.delete("hotel"), "only once");
+checkEq(0L, l.net("Ana"), "without the hotel");
+check(l.restore("hotel"), "restored");
+check(!l.restore("hotel"), "is active");
+checkEq(6000L, l.net("Ana"), "last version is back");
+check(!l.restore("unknown"), "unknown id");
+checkEq(0L, l.net("Zoe"), "stranger");`, `class Ledger {
+    private record Expense(String payer, long cents, java.util.List<String> members) {}
+    private final java.util.Map<String, Expense> active = new java.util.LinkedHashMap<>(), deleted = new java.util.HashMap<>();
+
+    void expense(String id, String payer, long cents, java.util.List<String> members) {
+        active.put(id, new Expense(payer, cents, java.util.List.copyOf(members)));
+        deleted.remove(id);
+    }
+    boolean delete(String id) {
+        Expense e = active.remove(id);
+        if (e != null) deleted.put(id, e);
+        return e != null;
+    }
+    boolean restore(String id) {
+        Expense e = deleted.remove(id);
+        if (e != null) active.put(id, e);
+        return e != null;
+    }
+    long net(String member) {
+        long sum = 0;
+        for (Expense e : active.values()) {
+            if (e.payer().equals(member)) sum += e.cents();
+            int i = e.members().indexOf(member), n = e.members().size();
+            if (i >= 0) sum -= e.cents() / n + (i < e.cents() % n ? 1 : 0);
+        }
+        return sum;
+    }
+}`],
+],
+'lld-customer-issue': [
+  ['m', 'Why is `Assignment` an entity of its own?', ['An issue may pass through several agents over time, and an agent has many issues', 'It saves memory', 'Enums need it', 'It replaces the queue'], 0, 'n : m over time; both histories are filters on this one list.'],
+  ['m', 'Which two events trigger an assignment?', ['Login and logout of the customer', 'A new issue, and an agent who becomes free', 'Every full hour', 'Closing and deleting'], 1, 'The second one is often forgotten, and issues wait for ever.'],
+  ['m', 'No agent has the skill for the type of an issue at all. What is a sensible reaction?', ['Wait silently', 'Give it to anyone', 'Let it wait and alert the supervisor', 'Delete it'], 2, '“All busy” passes by itself, “nobody qualified” does not.'],
+  ['m', 'Why one waiting queue per type?', ['Queues are limited in size', 'It avoids locks', 'Enums require it', 'The head of the queue always fits an agent with that skill'], 3, 'In a single queue the head may need another skill, and you have to search.'],
+  ['m', 'Who should filter agents by skill?', ['The desk, before the strategy is asked', 'Each strategy itself', 'The customer', 'The agent'], 0, 'Otherwise one strategy will forget it some day.'],
+  ['m', 'What is often enough as an assignment strategy?', ['An abstract class with ten subclasses', 'A `Comparator<Agent>`', 'A thread per agent', 'A regular expression'], 1, 'The strategy only orders the qualified free agents.'],
+  ['m', 'What happens to LOW issues if HIGH always comes first?', ['They become HIGH', 'They are solved sooner', 'They may starve on busy days', 'They are closed'], 2, 'Ageing solves this.'],
+  ['m', 'Why is a heap ordered by `weight + waitingTime` a problem?', ['It needs doubles', 'Heaps only store integers', 'The sum overflows', 'The value changes after insertion, but the heap compares only when inserting and removing'], 3, 'A fixed key, creation time minus a bonus, gives the same order.'],
+  ['m', 'HIGH has a bonus of 120 minutes. A LOW issue was created at 09:00. Which HIGH is served before it?', ['One created at 10:30', 'One created at 11:30', 'Every one', 'None'], 0, '10:30 − 2 h = 08:30, which is before 09:00; 11:30 gives 09:30.'],
+  ['m', 'What is the lost wake-up here?', ['An agent oversleeps', 'An issue is queued and an agent becomes free at the same time without noticing each other', 'A notification to the customer is lost', 'The scheduler is too slow'], 1, 'Each step is correct on its own; both searches must exclude each other.'],
+  ['m', 'Why is a `ConcurrentHashMap` not enough for the desk?', ['It is too slow', 'It cannot store issues', 'The invariant spans agent, issue and queue', 'It has no iterator'], 2, 'Thread-safe parts do not make the combination atomic.'],
+  ['m', 'What does not belong under the lock of the desk?', ['Changing the state', 'Removing from the queue', 'Marking the agent as busy', 'Sending the email'], 3, 'Slow external calls would block all assignments.'],
+  ['m', 'How is a pause of the SLA clock modelled?', ['Used time plus the moment since when it runs', 'A second deadline', 'By deleting the deadline', 'By a sleeping thread'], 0, 'The deadline is then since + (limit − used).'],
+  ['m', 'What is lazy deletion in the heap of deadlines?', ['Deleting at night', 'Outdated entries stay and are ignored when they come out', 'Deleting twice', 'Never deleting anything'], 1, 'Searching in a heap would cost O(n).'],
+  ['m', 'What is an escalation in this design?', ['An exception', 'A new class of issue', 'A higher required level and an ordinary new assignment', 'A second queue system'], 2, 'All mechanisms are already there.'],
+  ['m', 'The scheduler runs twice at the same moment. What prevents escalating twice?', ['A longer interval', 'A second heap', 'Nothing', 'The step is conditional on the level that was seen'], 3, 'Compare and set: only one of them finds the expected level.'],
+  ['m', 'Why does `find` return views instead of `Issue` objects?', ['The caller must not change the state past the desk', 'Records are faster', 'Issues cannot be printed', 'For sorting'], 0, 'The view also hides internal notes from the customer.'],
+  ['m', 'What advantage does a `Filter` record have over a lambda?', ['It is shorter', 'It can come from a request and be translated into SQL', 'It runs in parallel', 'It cannot be null'], 1, 'A lambda can only be executed in memory.'],
+  ['m', 'A customer wants to continue a `CLOSED` issue after a year. What fits the model?', ['Change the enum at run time', 'Set the state by reflection', 'A new issue with a reference to the old one', 'Delete the old one'], 2, 'CLOSED has no way out in the table.'],
+  ['m', 'A reopened issue should go to its previous agent. How do you add this?', ['With a new queue', 'By locking the agent', 'By copying the issue', 'As the first criterion of the comparator'], 3, 'comparing(a -> !a.name.equals(last)) puts the known agent first, since false < true.'],
+  ['o', `public class Main {
+    record Agent(String name, int handled, long freeSince) {}
+    public static void main(String[] args) {
+        var agents = java.util.List.of(new Agent("Ravi", 5, 100), new Agent("Meera", 2, 540), new Agent("Kiran", 2, 480));
+        System.out.println(agents.stream().min(java.util.Comparator.comparingInt(Agent::handled).thenComparingLong(Agent::freeSince)).get().name());
+    }
+}`, ['Ravi', 'Kiran', 'Meera', 'null'], 1, 'Two have handled 2; Kiran has been free for longer.'],
+  ['o', `Map<String, Integer> created = new TreeMap<>(Map.of("low9", 540, "high10", 630 - 120, "high11", 690 - 120));
+System.out.println(created.entrySet().stream().sorted(Map.Entry.comparingByValue()).map(Map.Entry::getKey).toList());`, ['[high10, high11, low9]', '[low9, high10, high11]', '[high10, low9, high11]', '[high11, high10, low9]'], 2, 'Keys 510, 540, 570: the later HIGH does not overtake the old LOW.'],
+  ['o', `System.out.println(Stream.of("Ravi", "Meera", "Kiran").sorted(Comparator.comparing(n -> !n.equals("Kiran"))).toList());`, ['[Kiran, Ravi, Meera]', '[Ravi, Meera, Kiran]', '[Kiran, Meera, Ravi]', '[Meera, Ravi, Kiran]'], 0, 'false comes before true; the sort is stable for the rest.'],
+  ['o', `public class Main {
+    enum S { OPEN, IN_PROGRESS, RESOLVED, CLOSED }
+    public static void main(String[] args) {
+        var next = new java.util.EnumMap<S, java.util.Set<S>>(java.util.Map.of(S.OPEN, java.util.EnumSet.of(S.IN_PROGRESS),
+            S.IN_PROGRESS, java.util.EnumSet.of(S.OPEN, S.RESOLVED), S.RESOLVED, java.util.EnumSet.of(S.CLOSED, S.OPEN), S.CLOSED, java.util.EnumSet.noneOf(S.class)));
+        S s = S.OPEN;
+        for (S to : new S[] {S.RESOLVED, S.IN_PROGRESS, S.RESOLVED, S.OPEN, S.CLOSED})
+            if (next.get(s).contains(to)) s = to; else System.out.print("no ");
+        System.out.println(s);
+    }
+}`, ['no CLOSED', 'OPEN', 'no no no RESOLVED', 'no no OPEN'], 3, 'OPEN → RESOLVED and OPEN → CLOSED are refused; the issue was reopened.'],
+  ['o', `long limit = 240, used = 0;
+Long since = 0L;
+used += 60 - since; since = null;
+System.out.print((since == null ? "paused" : "runs") + " ");
+since = 500L;
+System.out.println(since + limit - used);`, ['paused 740', 'paused 680', 'runs 680', 'paused 240'], 1, '60 minutes are used, 180 remain from minute 500 on.'],
+  ['o', `Deque<String> issues = new ArrayDeque<>(), free = new ArrayDeque<>(List.of("Ravi"));
+StringBuilder sb = new StringBuilder();
+for (String i : List.of("I1", "I2", "I3")) {
+    String a = free.poll();
+    if (a == null) issues.add(i); else sb.append(a).append(':').append(i).append(' ');
+}
+String next = issues.poll();
+sb.append("Ravi:").append(next).append(' ').append(issues);
+System.out.println(sb);`, ['Ravi:I1 Ravi:I3 [I2]', 'Ravi:I1 Ravi:I2 Ravi:I3 []', 'Ravi:I1 Ravi:I2 [I3]', 'Ravi:I1 Ravi:null [I2, I3]'], 2, 'When Ravi becomes free, he takes the oldest waiting issue.'],
+  ['o', `public class Main {
+    record Issue(String type, String state, String customer) {}
+    public static void main(String[] args) {
+        var all = java.util.List.of(new Issue("PAYMENT", "OPEN", "ana"), new Issue("GOLD", "OPEN", "ana"), new Issue("PAYMENT", "CLOSED", "bob"));
+        java.util.function.Predicate<Issue> f = i -> true;
+        f = f.and(i -> i.type().equals("PAYMENT")).and(i -> i.state().equals("OPEN"));
+        System.out.println(all.stream().filter(f).count() + " " + all.stream().filter(f.negate()).count());
+    }
+}`, ['1 2', '2 1', '3 0', '0 3'], 0, 'Predicates are combined with and; negate gives the rest.'],
+  ['o', `public class Main {
+    static int level = 1;
+    static synchronized boolean escalate(int seen) { if (level != seen) return false; level++; return true; }
+    public static void main(String[] args) {
+        System.out.println(escalate(1) + " " + escalate(1) + " " + escalate(2) + " " + level);
+    }
+}`, ['true true true 4', 'true false false 2', 'false false true 2', 'true false true 3'], 3, 'The second call still believes in level 1 and does nothing.'],
+  ['o', `PriorityQueue<long[]> heap = new PriorityQueue<>(Comparator.comparingLong(e -> e[0]));
+Map<Long, Long> deadline = new HashMap<>(Map.of(1L, 680L, 2L, 240L));
+heap.add(new long[] {240, 1}); heap.add(new long[] {240, 2}); heap.add(new long[] {680, 1});
+int late = 0, outdated = 0;
+while (!heap.isEmpty() && heap.peek()[0] <= 300) {
+    long[] e = heap.poll();
+    if (deadline.get(e[1]) == e[0]) late++; else outdated++;
+}
+System.out.println(late + " " + outdated + " " + heap.size());`, ['2 0 1', '1 1 1', '1 0 2', '0 2 1'], 1, 'The old entry of issue 1 is ignored, its new one remains in the heap.'],
+  ['o', `Map<String, Deque<Integer>> queues = new TreeMap<>(Map.of("GOLD", new ArrayDeque<>(), "PAYMENT", new ArrayDeque<>(List.of(3, 5)), "FUND", new ArrayDeque<>(List.of(4))));
+Set<String> skills = new TreeSet<>(Set.of("GOLD", "PAYMENT"));
+System.out.println(skills.stream().map(s -> queues.get(s).peek()).filter(Objects::nonNull).min(Comparator.naturalOrder()));`, ['Optional.empty', 'Optional[4]', 'Optional[3]', 'NullPointerException'], 2, 'The empty queue gives null, which is filtered out; FUND is not a skill of this agent.'],
+  ['o', `List<String[]> assignments = List.of(new String[] {"I1", "Ravi"}, new String[] {"I2", "Meera"}, new String[] {"I1", "Meera"});
+System.out.println(assignments.stream().collect(Collectors.groupingBy(a -> a[1], TreeMap::new, Collectors.mapping(a -> a[0], Collectors.toList()))).toString());`, ['{Meera=[I2, I1], Ravi=[I1]}', '{Ravi=[I1], Meera=[I2, I1]}', '{Meera=[I1], Ravi=[I1]}', '{I1=[Ravi, Meera], I2=[Meera]}'], 0, 'The same list grouped by agent; I1 passed through two hands.'],
+  ['o', `long[] freeSince = {30, 10, 20};
+boolean[] busy = {false, true, false};
+int best = -1;
+for (int i = 0; i < 3; i++) if (!busy[i] && (best < 0 || freeSince[i] < freeSince[best])) best = i;
+System.out.println(best);`, ['0', '1', '-1', '2'], 3, 'Number 1 would be first but is busy.'],
+  ['t', 'Which classes would you use for a customer issue resolution system?', 'An Issue has id, transaction id, type, priority, customer, state and history. An Agent has a name, a set of skills and at most one current issue. Because an issue can pass through several agents and an agent handles many issues, the relation is an entity of its own: Assignment(issue, agent, from, to). The IssueDesk is the entry point and holds a queue of waiting issues per type.\nThe choice of the agent is a strategy, usually just a comparator over the qualified free agents. The states and their allowed transitions are a table that only one method uses. Time comes from a Clock, so that deadlines can be tested. History and statistics are derived from the assignments.'],
+  ['t', 'What exactly happens when an agent resolves an issue?', 'Under the lock of the desk the issue moves to RESOLVED, which the table of transitions must allow, and the assignment gets its end time. Then the agent becomes free, and that is a trigger: the desk compares the heads of the queues for all skills of this agent, takes the most urgent one and starts it with this agent. Only if none waits is the agent marked as free.\nThe same method is called when an agent signs in, hands an issue back, waits for the customer or learns a new skill. After releasing the lock, events are published: the customer receives an email and may reopen the issue for some days, after which it is closed.'],
+  ['t', 'Explain the lost wake-up in this system and how you avoid it.', 'One thread creates an issue, finds no free agent and is about to queue it. Another thread resolves an issue, finds the queue empty and marks its agent as free. Then the first one inserts into the queue. Now an issue waits and an agent is idle, although neither thread made a mistake, and nothing happens until the next event.\nThe cause is that check and action of both sides are interleaved. Thread-safe collections do not help, since the invariant spans several of them. Both operations, “find an agent or queue” and “find an issue or become free”, need the same lock. As a test I check after every operation that there is never a waiting issue together with a free suitable agent.'],
+  ['t', 'How do you combine priority with fairness?', 'Strict priority lets low issues starve when enough urgent ones arrive. With ageing the effective priority grows with the waiting time. The naive implementation, a heap ordered by weight plus waiting time, is broken because the value changes after insertion.\nSince all issues age at the same speed, the order between two of them is constant. So a fixed key is enough: creation time minus a bonus for the priority, a virtual creation time. A HIGH issue behaves as if it had been created two hours earlier; it overtakes newer issues, but not one that has waited for more than two hours longer. A normal PriorityQueue works, and nobody waits for ever.'],
+  ['t', 'How do you implement an SLA that pauses while you wait for the customer?', 'I store the limit, the time already used and the moment since when the clock has been running, or null if it is paused. Moving to WAITING_CUSTOMER adds now − since to the used time and clears since; moving back sets since to now. The deadline while running is since + limit − used.\nA scheduler keeps a heap of deadlines. When an entry comes out, it is compared with the current deadline of the issue; if it was paused or moved, the entry is outdated and ignored. If it is valid, the required level rises by one and the issue is assigned again. Working hours are hidden behind a function that adds minutes to an instant.'],
+  ['t', 'How do you keep the assignment strategy exchangeable?', 'The desk determines the candidates: free, with the right skill and sufficient level. The strategy only orders them, so a Comparator<Agent> passed to the constructor is enough: fewest issues today, longest free, best rating for the type. Comparators can be combined with thenComparing, for example “the previous agent first, then the least busy”.\nThe important division is that mandatory rules stay in the desk. If each strategy had to check the skill, one would forget it. Should a strategy need other information, for example a forecast from a service, I introduce an interface with a method choose(issue, candidates), and the comparator version becomes one implementation of it.'],
+  ['t', 'What would you test, and how do you test with threads?', 'With a fake clock: three issues and one agent, resolving the first starts the second; forbidden transitions are refused; reopening prefers the previous agent; the SLA pauses and escalates exactly once. An old LOW issue is served before a much newer HIGH one.\nWith threads I test invariants instead of sequences. Eight threads create and resolve thousands of issues; after every operation, still under the lock, a check counts violations: an agent with two issues, or a waiting issue next to a free agent. At the end every issue was solved exactly once and the queue is empty. Such a test cannot prove correctness, but it finds the missing lock almost at once.'],
+  ['t', 'The requirement changes: an agent may handle up to three issues. What changes?', 'The boolean “free” becomes a capacity. An agent has a collection of current issues and is a candidate while its size is below the capacity. The strategy should now order by free capacity or load, so that work is spread evenly instead of filling one agent first.\nThe second trigger stays: whenever a place becomes free, the agent looks for the next issue, and on signing in it does so until the places are full or nothing waits. The invariant becomes: never a waiting issue and a suitable agent with a free place. In a database a unique index per agent is no longer enough; a counter with the condition active < capacity takes its place.'],
+  ['t', 'How would you design the search over issues?', 'The caller passes a Filter record with optional fields: customer, type, state, agent, time range. The desk builds one Predicate from the fields that are set, combined with and. This avoids a method for every combination. The record can come from a web request and later be translated into a database query, which a lambda could not.\nThe result is a list of views, not of issues, because the caller must not change states directly, and the view for customers must not contain internal notes. For many issues I add indexes, for instance a map from customer to issues, and pages with a fixed order. Unknown filter fields are an error instead of being ignored.'],
+  ['t', 'A bank outage leads to 5 000 issues about the same problem. What does the design need?', 'A parent issue, an incident. When a new issue arrives, a rule looks for an open incident with the same type and a similar cause and attaches the new one as a child. Children are not assigned to agents, so they do not block the queues; the customer receives the known information immediately.\nWhen the incident is resolved, its children move to RESOLVED together, and each customer is informed through the notification service, spread over time. In the model this needs a field parent and one more check in assignOrQueue; the table of transitions stays. Detecting that 200 similar issues came within five minutes is a counter with a sliding window that suggests an incident to a supervisor.'],
+  ['c', 'Queue with ageing', 'Write `class WaitingList` with `void add(String id, long created, int bonus)`, `String poll()` (the id with the smallest `created - bonus`; ties: added earlier first; `null` if empty), `boolean raise(String id, int extra)` (escalation: raises the bonus of a waiting entry and moves it accordingly; `false` if it is not waiting) and `int size()`. An id returns at most once per `add`.', `class WaitingList {
+    private final java.util.PriorityQueue<String> q = new java.util.PriorityQueue<>();
+    void add(String id, long created, int bonus) { q.add(id); }
+    String poll() { return q.poll(); }
+    boolean raise(String id, int extra) { return q.contains(id); }
+    int size() { return q.size(); }
+}`, `WaitingList w = new WaitingList();
+w.add("low9", 540, 0); w.add("high1030", 630, 120); w.add("high1130", 690, 120);
+checkEq("high1030", w.poll(), "510 first");
+checkEq("low9", w.poll(), "an old LOW is not overtaken");
+checkEq("high1130", w.poll(), "last");
+checkEq(null, w.poll(), "empty");
+w.add("b", 10, 0); w.add("a", 10, 0); w.add("c", 20, 0);
+checkEq(3, w.size(), "three");
+check(w.raise("c", 15), "raised to 5");
+check(!w.raise("x", 15), "unknown");
+checkEq(3, w.size(), "size is unchanged");
+checkEq("c", w.poll(), "raised to the front");
+check(!w.raise("c", 1), "no longer waiting");
+checkEq("b", w.poll(), "ties: order of adding");
+checkEq("a", w.poll(), "then a");
+checkEq(null, w.poll(), "no leftovers of the old entry");
+checkEq(0, w.size(), "empty again");`, `class WaitingList {
+    private record Entry(String id, long key, long seq) {}
+    private final java.util.PriorityQueue<Entry> q = new java.util.PriorityQueue<>(java.util.Comparator.comparingLong(Entry::key).thenComparingLong(Entry::seq));
+    private final java.util.Map<String, Entry> valid = new java.util.HashMap<>();
+    private long seq;
+    void add(String id, long created, int bonus) { put(new Entry(id, created - bonus, seq++)); }
+    private void put(Entry e) { valid.put(e.id(), e); q.add(e); }
+    String poll() {
+        for (Entry e; (e = q.poll()) != null; ) if (valid.remove(e.id(), e)) return e.id();
+        return null;
+    }
+    boolean raise(String id, int extra) {
+        Entry e = valid.get(id);
+        if (e == null) return false;
+        put(new Entry(id, e.key() - extra, e.seq()));
+        return true;
+    }
+    int size() { return valid.size(); }
+}`],
+  ['c', 'Desk with two triggers', 'Write `class Desk` with `void agent(String name, java.util.Set<String> skills)` (signs in, free), `String create(String type)`: returns ids `I1`, `I2`, …; the free agent with the skill who has been free the longest gets it, otherwise it waits; `boolean resolve(String id)`: `true` if it was in progress; the agent then takes the oldest waiting issue that fits; `String agentOf(String id)`: the current agent or `null`; `int waiting()`.', `class Desk {
+    private final java.util.Map<String, java.util.Set<String>> free = new java.util.LinkedHashMap<>();
+    private final java.util.Map<String, String> agentOf = new java.util.HashMap<>();
+    private int n, waiting;
+    void agent(String name, java.util.Set<String> skills) { free.put(name, skills); }
+    String create(String type) {
+        String id = "I" + ++n;
+        for (String a : free.keySet()) if (free.get(a).contains(type)) { free.remove(a); agentOf.put(id, a); return id; }
+        waiting++;
+        return id;
+    }
+    boolean resolve(String id) { return agentOf.remove(id) != null; }
+    String agentOf(String id) { return agentOf.get(id); }
+    int waiting() { return waiting; }
+}`, `Desk d = new Desk();
+checkEq("I1", d.create("PAY"), "first id");
+checkEq(1, d.waiting(), "nobody there");
+d.agent("Ravi", Set.of("PAY"));
+checkEq("Ravi", d.agentOf("I1"), "signing in is a trigger");
+d.agent("Meera", Set.of("PAY", "GOLD"));
+d.create("GOLD"); d.create("GOLD"); d.create("PAY"); d.create("PAY");
+checkEq("Meera", d.agentOf("I2"), "Meera has gold");
+checkEq(3, d.waiting(), "I3, I4, I5");
+check(!d.resolve("I3"), "is not in progress");
+check(d.resolve("I1"), "Ravi is done");
+checkEq("Ravi", d.agentOf("I4"), "oldest that fits, not I3");
+checkEq(null, d.agentOf("I1"), "resolved");
+check(d.resolve("I2"), "Meera is done");
+checkEq("Meera", d.agentOf("I3"), "oldest of both skills");
+check(d.resolve("I4"), "Ravi again");
+checkEq("Ravi", d.agentOf("I5"), "last one");
+check(!d.resolve("I4"), "not twice");
+check(d.resolve("I3"), "Meera free first");
+check(d.resolve("I5"), "Ravi free second");
+checkEq(0, d.waiting(), "nothing waits");
+d.create("PAY");
+checkEq("Meera", d.agentOf("I6"), "longest free");`, `class Desk {
+    private record Issue(String id, String type) {}
+    private final java.util.Map<String, java.util.Set<String>> skills = new java.util.HashMap<>();
+    private final java.util.LinkedHashSet<String> free = new java.util.LinkedHashSet<>();
+    private final java.util.List<Issue> waiting = new java.util.LinkedList<>();
+    private final java.util.Map<String, String> agentOf = new java.util.HashMap<>();
+    private int n;
+
+    void agent(String name, java.util.Set<String> s) { skills.put(name, s); next(name); }
+    String create(String type) {
+        Issue i = new Issue("I" + ++n, type);
+        for (String a : free)
+            if (skills.get(a).contains(type)) { free.remove(a); agentOf.put(i.id(), a); return i.id(); }
+        waiting.add(i);
+        return i.id();
+    }
+    private void next(String agent) {
+        for (var it = waiting.iterator(); it.hasNext(); ) {
+            Issue i = it.next();
+            if (skills.get(agent).contains(i.type())) { it.remove(); agentOf.put(i.id(), agent); return; }
+        }
+        free.add(agent);
+    }
+    boolean resolve(String id) {
+        String a = agentOf.remove(id);
+        if (a == null) return false;
+        next(a);
+        return true;
+    }
+    String agentOf(String id) { return agentOf.get(id); }
+    int waiting() { return waiting.size(); }
+}`],
+  ['c', 'A clock that pauses', 'Write `class Sla` with constructor `Sla(long limit, long now)` (runs at once), `void pause(long now)`, `void resume(long now)` (both without effect if already in that state), `long used(long now)`, `boolean breached(long now)`: used time ≥ limit, and `long deadline()`: the time of the breach if the clock runs on, or −1 while paused.', `class Sla {
+    private final long limit, start;
+    Sla(long limit, long now) { this.limit = limit; this.start = now; }
+    void pause(long now) {}
+    void resume(long now) {}
+    long used(long now) { return now - start; }
+    boolean breached(long now) { return used(now) >= limit; }
+    long deadline() { return start + limit; }
+}`, `Sla s = new Sla(240, 100);
+checkEq(340L, s.deadline(), "running");
+checkEq(60L, s.used(160), "used");
+s.pause(160);
+checkEq(-1L, s.deadline(), "paused");
+s.pause(200);
+checkEq(60L, s.used(900), "does not grow while paused");
+check(!s.breached(5000), "no breach while paused");
+s.resume(1000);
+s.resume(1100);
+checkEq(1180L, s.deadline(), "180 left from 1000");
+checkEq(160L, s.used(1100), "second resume has no effect");
+check(!s.breached(1179), "just in time");
+check(s.breached(1180), "breached");
+s.pause(1200);
+check(s.breached(9000), "stays breached");`, `class Sla {
+    private final long limit;
+    private long used, since;
+    private boolean running = true;
+    Sla(long limit, long now) { this.limit = limit; this.since = now; }
+    void pause(long now) {
+        if (!running) return;
+        used += now - since;
+        running = false;
+    }
+    void resume(long now) {
+        if (running) return;
+        since = now;
+        running = true;
+    }
+    long used(long now) { return running ? used + now - since : used; }
+    boolean breached(long now) { return used(now) >= limit; }
+    long deadline() { return running ? since + limit - used : -1; }
+}`],
+],
+'lld-order-and-inventory-management': [
+  ['m', 'What does `reserved` mean?', ['Goods that are broken', 'Goods that are promised but still on the shelf', 'Goods in transit', 'Goods in the cart'], 1, 'Shipping lowers reserved and on hand together.'],
+  ['m', 'Why is `available` calculated instead of stored?', ['A third stored number could contradict the other two', 'Subtraction is faster', 'It is private', 'SQL forbids it'], 0, 'onHand − reserved is always consistent.'],
+  ['m', 'Which operation lowers both numbers?', ['receive', 'reserve', 'release', 'ship'], 3, 'The goods leave the shelf, and the promise is fulfilled.'],
+  ['m', 'What is wrong with `if (available() >= n) reserve(n)` when many threads call it?', ['It does not compile', 'It is too slow', 'Between check and change another thread may reserve', 'available may be negative'], 2, 'Both must be one atomic step.'],
+  ['m', 'The conditional UPDATE reports 0 changed rows. What does it mean?', ['A database error', 'Sold out (or unknown SKU)', 'Reserved successfully', 'Repeat it for ever'], 1, 'The condition was not fulfilled, nothing has changed.'],
+  ['m', 'When does a typical shop reserve stock?', ['At checkout, for a limited time', 'When the page is opened', 'In the cart, without limit', 'After delivery'], 0, 'The cart would block goods, after payment would be too late.'],
+  ['m', 'Why sort the order lines by SKU before locking?', ['For a nicer invoice', 'For binary search', 'The database requires it', 'So that two orders cannot wait for each other in a circle'], 3, 'A common order of locks excludes a deadlock.'],
+  ['m', 'The second of three lines cannot be reserved. What must happen?', ['Deliver the rest without asking', 'Wait', 'Release the first line', 'Reserve the third'], 2, 'All or nothing, otherwise stock stays blocked for an order that does not exist.'],
+  ['m', 'Why reserve before charging the card?', ['Cards are slow', 'Reserving can be undone without a trace, a refund is visible to the customer', 'The bank demands it', 'Because of the locks'], 1, 'Do the cheap reversible step first.'],
+  ['m', 'Why should no database transaction stay open during the payment?', ['It would hold locks and a connection for seconds', 'Payments are not in SQL', 'It would be committed twice', 'It makes the payment fail'], 0, 'The reservation with an end time replaces the long lock.'],
+  ['m', 'What is a compensation in a saga?', ['A discount', 'A database rollback', 'A second attempt', 'A step that undoes an earlier completed step'], 3, 'Release for reserve, refund for charge, in reverse order.'],
+  ['m', 'How should a timeout of the payment call be treated?', ['As a refusal', 'As a success', 'As an unknown result that must be clarified', 'As a bug in the JVM'], 2, 'The money may or may not have been taken.'],
+  ['m', 'What does an idempotency key do at the payment provider?', ['It encrypts the amount', 'A repeated call with the same key returns the old result', 'It speeds up the call', 'It identifies the card'], 1, 'So repeating after a timeout is safe.'],
+  ['m', 'A customer clicks “buy” twice. What prevents two orders?', ['A key from the browser and a unique index or `computeIfAbsent`', 'A slower button', 'A lock on the stock', 'Nothing can'], 0, 'The second request gets the first order.'],
+  ['m', 'Why is the price copied into the order line?', ['To save a join', 'Because of rounding', 'Products have no price', 'The order is a document and must not change when the product changes'], 3, 'Old invoices would otherwise show new prices.'],
+  ['m', 'The payment is confirmed one second after the reservation expired. What is sensible?', ['Ignore the payment', 'Ship in any case', 'Reserve again, and refund if that fails', 'Delete the order'], 2, 'Often the goods are still there, and the customer notices nothing.'],
+  ['m', 'What is the advantage of a movement log over a single number?', ['It needs less memory', 'It explains why the stock has its value', 'It prevents theft', 'It replaces reservations'], 1, 'The stock is the sum of the movements and can be checked.'],
+  ['m', 'Stocktaking finds 6 instead of 7. What do you record?', ['A movement CORRECTION −1', 'UPDATE stock = 6 without a comment', 'Nothing', 'A new product'], 0, 'A correction with a reason stays visible.'],
+  ['m', 'Why separate planning the warehouses from reserving?', ['It needs fewer classes', 'Planning is atomic', 'Warehouses are immutable', 'The plan may be slightly out of date; the conditional reservation decides'], 3, 'If the reservation fails, plan again.'],
+  ['m', 'One product is requested 50 000 times in a second. What helps most?', ['A larger page', 'More indexes', 'Refusing early with a counter in front of the database', 'A longer hold'], 2, 'Those who cannot get anything should not reach the hot row.'],
+  ['o', `int onHand = 10, reserved = 0;
+StringBuilder sb = new StringBuilder();
+for (int n : new int[] {4, 5, 2, 1}) {
+    boolean ok = onHand - reserved >= n;
+    if (ok) reserved += n;
+    sb.append(ok ? "Y" : "n");
+}
+System.out.println(sb + " " + (onHand - reserved));`, ['YYnY 0', 'YYYn -1', 'YYnn 1', 'YnYY 3'], 0, '4 + 5 = 9, 2 does not fit, 1 does.'],
+  ['o', `int onHand = 10, reserved = 3;
+reserved -= 2; onHand -= 2;      // ship 2
+reserved -= 1;                   // release 1
+onHand += 5;                     // receive 5
+System.out.println(onHand + " " + reserved + " " + (onHand - reserved));`, ['13 1 12', '12 0 12', '13 0 13', '15 0 15'], 2, 'Shipping lowers both, releasing only the promise.'],
+  ['o', `Deque<String> undo = new ArrayDeque<>();
+StringBuilder sb = new StringBuilder();
+try {
+    undo.push("release");
+    undo.push("refund");
+    throw new IllegalStateException("commit failed");
+} catch (IllegalStateException e) {
+    while (!undo.isEmpty()) sb.append(undo.pop()).append(' ');
+}
+System.out.println(sb.toString().trim());`, ['release refund', 'refund', 'release', 'refund release'], 3, 'A stack gives the reverse order of the steps.'],
+  ['o', `Map<String, Integer> stock = new TreeMap<>(Map.of("cup", 5, "kettle", 0));
+Map<String, Integer> order = new TreeMap<>(Map.of("kettle", 1, "cup", 2));
+Deque<Map.Entry<String, Integer>> done = new ArrayDeque<>();
+boolean ok = true;
+for (var l : order.entrySet()) {
+    if (stock.get(l.getKey()) < l.getValue()) { ok = false; break; }
+    stock.merge(l.getKey(), -l.getValue(), Integer::sum);
+    done.push(l);
+}
+System.out.print(stock + " ");
+if (!ok) for (var d : done) stock.merge(d.getKey(), d.getValue(), Integer::sum);
+System.out.println(stock);`, ['{cup=5, kettle=0} {cup=5, kettle=0}', '{cup=3, kettle=0} {cup=5, kettle=0}', '{cup=3, kettle=0} {cup=3, kettle=0}', '{cup=3, kettle=-1} {cup=5, kettle=0}'], 1, 'The TreeMap handles cup first; after the failure it is given back.'],
+  ['o', `public class Main {
+    enum S { ACTIVE, COMMITTED, RELEASED }
+    public static void main(String[] args) {
+        var s = new java.util.concurrent.atomic.AtomicReference<>(S.ACTIVE);
+        boolean expired = s.compareAndSet(S.ACTIVE, S.RELEASED);
+        boolean paid = s.compareAndSet(S.ACTIVE, S.COMMITTED);
+        System.out.println(expired + " " + paid + " " + s.get());
+    }
+}`, ['true true COMMITTED', 'false true COMMITTED', 'true false RELEASED', 'true false ACTIVE'], 2, 'Only the first end of the reservation counts.'],
+  ['o', `Map<String, String> orders = new HashMap<>();
+int[] created = {0};
+for (String key : List.of("k1", "k2", "k1", "k1")) orders.computeIfAbsent(key, k -> "order-" + ++created[0]);
+System.out.println(created[0] + " " + orders.get("k1"));`, ['2 order-1', '4 order-4', '4 order-1', '2 order-2'], 0, 'The function is only called for unknown keys.'],
+  ['o', `public class Main {
+    record Product(String sku, long[] price) {}
+    record Line(String sku, int quantity, long unitPrice) {}
+    public static void main(String[] args) {
+        Product cup = new Product("cup", new long[] {500});
+        Line line = new Line(cup.sku(), 2, cup.price()[0]);
+        cup.price()[0] = 700;
+        System.out.println(line.quantity() * line.unitPrice() + " " + 2 * cup.price()[0]);
+    }
+}`, ['1400 1400', '1000 1000', '1400 1000', '1000 1400'], 3, 'The line has copied the price at the time of the order.'],
+  ['o', `List<Integer> movements = List.of(10, -2, 3, -1);
+int stored = 11;
+int sum = movements.stream().mapToInt(i -> i).sum();
+System.out.println(sum + " " + (stored == sum ? "ok" : "correction " + (sum - stored)));`, ['11 ok', '10 correction -1', '16 correction 5', '10 ok'], 1, 'The log gives 10; the stored cache is wrong by one.'],
+  ['o', `PriorityQueue<Integer> ends = new PriorityQueue<>(List.of(40, 15, 25));
+int released = 0;
+while (!ends.isEmpty() && ends.peek() <= 25) { ends.poll(); released++; }
+System.out.println(released + " " + ends);`, ['1 [25, 40]', '3 []', '2 [40]', '0 [15, 40, 25]'], 2, 'The heap gives the earliest end first; 25 is included.'],
+  ['o', `java.util.concurrent.atomic.AtomicInteger available = new java.util.concurrent.atomic.AtomicInteger(3);
+StringBuilder sb = new StringBuilder();
+for (int n : new int[] {2, 2, 1}) {
+    int before = available.getAndUpdate(a -> a >= n ? a - n : a);
+    sb.append(before >= n).append(' ');
+}
+System.out.println(sb.toString() + available);`, ['true false true 0', 'true true false -1', 'true false false 1', 'false false true 2'], 0, 'getAndUpdate returns the old value, which tells whether the step succeeded.'],
+  ['o', `Map<String, Set<String>> has = new TreeMap<>(Map.of("Pune", Set.of("cup"), "Delhi", Set.of("cup", "kettle"), "Goa", Set.of("kettle", "lamp")));
+Set<String> order = Set.of("cup", "kettle");
+System.out.println(has.entrySet().stream().filter(e -> e.getValue().containsAll(order)).map(Map.Entry::getKey).toList());`, ['[Delhi, Goa, Pune]', '[Pune, Goa]', '[]', '[Delhi]'], 3, 'Only Delhi can send everything in one parcel.'],
+  ['o', `int[] buckets = {0, 2, 1};
+int start = 0, taken = 0;
+for (int buyer = 0; buyer < 4; buyer++)
+    for (int k = 0; k < buckets.length; k++) {
+        int b = (start + buyer + k) % buckets.length;
+        if (buckets[b] > 0) { buckets[b]--; taken++; break; }
+    }
+System.out.println(taken + " " + Arrays.toString(buckets));`, ['4 [0, 0, -1]', '3 [0, 0, 0]', '2 [0, 1, 0]', '3 [0, 1, 0]'], 1, 'An empty bucket leads to the next; the fourth buyer finds nothing.'],
+  ['t', 'Explain on hand, reserved and available, and the operations that change them.', 'On hand is the number of pieces on the shelf, reserved the number promised to orders that have not been shipped. Available is on hand minus reserved, and it is calculated, never stored. Receiving raises on hand; reserving raises reserved if enough is available; releasing lowers reserved; shipping lowers both.\nThe invariant is 0 ≤ reserved ≤ on hand. With one single number, lowered at checkout, the system would show fewer pieces than the shelf, and every stock count would report false errors. The class has no setters, only these four methods, so nobody can violate the invariant from outside.'],
+  ['t', 'Two customers buy the last piece at the same moment. How do you guarantee that only one succeeds?', 'The check and the change must be one atomic step. In SQL: UPDATE stock SET reserved = reserved + 1 WHERE sku = ? AND on_hand − reserved >= 1. The database locks the row for the update; the second statement evaluates the condition afterwards and changes zero rows, which means sold out. In Java it is a synchronized method or a compareAndSet loop.\nA SELECT followed by an UPDATE has a gap in which both see one piece. A test with 100 threads and 10 pieces must give exactly 10 successes. The unlucky customer hears it before paying, because reserving comes before charging.'],
+  ['t', 'How do you reserve several products for one order?', 'All or nothing. The lines are sorted by SKU, then reserved one after the other with the conditional step. If a line fails, the earlier ones are released and the order is refused with the name of the missing product.\nThe sorting prevents deadlocks: if one order locks cup then kettle and another kettle then cup, each can wait for the other for ever. With the same order everywhere, the second waits at the first lock already. In one database this is a single transaction, and rollback does the releasing. If the products lie in different services, the releases become explicit compensations.'],
+  ['t', 'Why does a reservation need an end time, and what happens at the end?', 'A customer may close the browser at checkout. Without an end their goods would remain blocked for ever. So the reservation stores until when it is valid, for example 15 minutes, and a job releases expired ones, found through a heap or an index on state and end time.\nThe end is decided only once: committing and releasing both start from ACTIVE and the first one wins, by a compare-and-set or a conditional update. If the payment is confirmed after the expiry, the service tries to reserve again; if the goods are gone, the money is refunded. If the job runs a bit late, goods are blocked a little longer, which is harmless.'],
+  ['t', 'Walk through placeOrder and its failures.', 'The request carries a key; if an order with this key exists, it is returned. Then the lines are reserved; if something is sold out, the order ends as CANCELLED, nothing has to be undone. Next the card is charged with the order id as idempotency key. Declined: release the reservation. Succeeded: commit the reservation, the order is CONFIRMED.\nA timeout is neither: the order stays PAYMENT_PENDING, and a webhook or a job clarifies it later. If the process crashes between the steps, the stored state shows where to continue, and the reservation expires by itself in the worst case. No lock and no transaction is held while the provider is being called.'],
+  ['t', 'What is a saga, and how does it differ from a database transaction?', 'A saga is a sequence of local steps, each with its own commit and a compensation that undoes it in business terms. If step three fails, the compensations of two and one run in reverse order: refund, then release. It is used when the steps belong to different systems, such as the stock database and a payment provider, which cannot share a transaction.\nThe difference is isolation: others can see the state in between, for example reserved goods of an order that is cancelled later. And a compensation is not a rollback; the customer sees a charge and a refund on the statement. Compensations must be idempotent and be repeated until they succeed.'],
+  ['t', 'How do you choose the warehouses for an order?', 'First I look for warehouses that have all lines, and take the nearest one: one parcel, one postage. If there is none, the order must be split. Finding the fewest warehouses that cover everything is the set-cover problem, NP-hard in general. With a handful of warehouses all combinations can be tried; with many, the greedy choice of the one that covers most open lines is good enough.\nThe choice is a strategy that returns a plan and changes nothing. The plan is then reserved with conditional updates. If stock has been sold in the meantime, the reservation fails and planning starts again. So the plan can work with slightly old numbers without any risk of overselling.'],
+  ['t', 'Why keep a log of stock movements?', 'A single number says how much there is but not why. With movements such as received +10, shipped −2, correction −1, each with a reference and a time, a difference between system and shelf can be explained. The stock on hand is the sum of the movements; storing it as well is a cache for speed, compared with the sum every night.\nCorrections after a stock count are movements too, so nobody overwrites a number. The log also answers questions of accounting, shows losses per warehouse and makes it possible to calculate the stock at any date in the past. In a database, movement and stock are written in the same transaction.'],
+  ['t', 'A flash sale: 1 000 pieces, 100 000 buyers in a few seconds. What do you change?', 'The conditional update on one row stays correct but becomes a bottleneck, as the database executes the changes of one row one after the other. So most requests must be refused before they reach it: a counter in Redis or in memory lets through about as many requests as there are pieces, the rest get “sold out” immediately. The row remains the truth.\nIf that is not enough, the stock is split into buckets, for example ten rows of 100, so that ten updates run in parallel; an empty bucket leads to the next. Alternatively a queue takes the requests and answers later. Each measure has a price: two counters, remainders in buckets, or a delayed answer.'],
+  ['t', 'How do you test an inventory?', 'With one thread I check the four operations, refusals and the course of an order with a scripted payment provider: success, declined, timeout, confirmation after the expiry. After every operation the invariant 0 ≤ reserved ≤ on hand must hold and the stock must equal the sum of the movements.\nThen come the threads: 10 pieces and 1 000 buyers must give exactly 10 successes. Orders over random pairs of products, with a time limit for the whole test, reveal a deadlock when somebody removes the sorting. And I race commit against expiry several thousand times: exactly one of them may win. Time is a parameter, so nobody sleeps in the tests.'],
+  ['c', 'Stock without overselling', 'Write `class Stock` with constructor `Stock(int onHand)`, `boolean reserve(int n)`, `boolean release(int n)`, `boolean ship(int n)` (only reserved goods), `void receive(int n)`, `int available()`, `int onHand()`. Impossible operations and `n <= 0` return `false` (`receive`: `IllegalArgumentException`) and change nothing. All methods may be called by many threads.', `class Stock {
+    private int onHand, reserved;
+    Stock(int onHand) { this.onHand = onHand; }
+    boolean reserve(int n) {
+        if (available() < n) return false;
+        Thread.yield();
+        reserved += n;
+        return true;
+    }
+    boolean release(int n) { reserved -= n; return true; }
+    boolean ship(int n) { onHand -= n; reserved -= n; return true; }
+    void receive(int n) { onHand += n; }
+    int available() { return onHand - reserved; }
+    int onHand() { return onHand; }
+}`, `Stock s = new Stock(10);
+check(s.reserve(7), "7 of 10");
+check(!s.reserve(4), "only 3 left");
+check(!s.reserve(0), "zero");
+check(!s.reserve(-5), "negative");
+checkEq(3, s.available(), "available");
+check(!s.ship(8), "more than reserved");
+check(s.ship(5), "ship 5");
+checkEq(5, s.onHand(), "on hand");
+checkEq(3, s.available(), "unchanged by shipping");
+check(s.release(2), "release 2");
+check(!s.release(1), "nothing reserved");
+checkEq(5, s.available(), "all available");
+s.receive(5);
+checkEq(10, s.available(), "received");
+boolean bad = false;
+try { s.receive(0); } catch (IllegalArgumentException e) { bad = true; }
+check(bad, "receive(0)");
+Stock hot = new Stock(500);
+var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+try {
+    List<java.util.concurrent.Future<Boolean>> fs = new ArrayList<>();
+    for (int i = 0; i < 5000; i++) fs.add(pool.submit(() -> hot.reserve(1)));
+    int wins = 0;
+    for (var f : fs) if (f.get()) wins++;
+    checkEq(500, wins, "exactly as many as there are");
+    checkEq(0, hot.available(), "nothing left, nothing negative");
+} finally { pool.shutdown(); }`, `class Stock {
+    private int onHand, reserved;
+    Stock(int onHand) { this.onHand = onHand; }
+    synchronized boolean reserve(int n) {
+        if (n <= 0 || onHand - reserved < n) return false;
+        reserved += n;
+        return true;
+    }
+    synchronized boolean release(int n) {
+        if (n <= 0 || n > reserved) return false;
+        reserved -= n;
+        return true;
+    }
+    synchronized boolean ship(int n) {
+        if (n <= 0 || n > reserved) return false;
+        reserved -= n;
+        onHand -= n;
+        return true;
+    }
+    synchronized void receive(int n) {
+        if (n <= 0) throw new IllegalArgumentException("n must be positive");
+        onHand += n;
+    }
+    synchronized int available() { return onHand - reserved; }
+    synchronized int onHand() { return onHand; }
+}`, { local: 'Uses real parallel threads.' }],
+  ['c', 'A small saga', 'Write `class Saga` with `Saga step(String name, java.util.concurrent.Callable<?> action, Runnable undo)` (returns itself) and `java.util.List<String> run()`: executes the steps in order. If one throws, the undos of the **completed** steps run in reverse; an undo that throws must not stop the others. The result is the log: `"+name"` done, `"!name"` failed, `"-name"` undone, `"?name"` undo failed.', `class Saga {
+    private final java.util.List<Object[]> steps = new java.util.ArrayList<>();
+    Saga step(String name, java.util.concurrent.Callable<?> action, Runnable undo) { steps.add(new Object[] {name, action, undo}); return this; }
+    java.util.List<String> run() {
+        java.util.List<String> log = new java.util.ArrayList<>();
+        for (Object[] s : steps) {
+            try { ((java.util.concurrent.Callable<?>) s[1]).call(); log.add("+" + s[0]); }
+            catch (Exception e) { log.add("!" + s[0]); for (Object[] u : steps) { ((Runnable) u[2]).run(); log.add("-" + u[0]); } break; }
+        }
+        return log;
+    }
+}`, `List<String> seen = new ArrayList<>();
+checkEq(List.of("+reserve", "+charge"), new Saga().step("reserve", () -> 1, () -> seen.add("r")).step("charge", () -> 2, () -> seen.add("c")).run(), "all well");
+checkEq(List.of(), seen, "nothing undone");
+List<String> log = new Saga().step("reserve", () -> 1, () -> seen.add("release")).step("charge", () -> 1, () -> seen.add("refund"))
+    .step("commit", () -> { throw new Exception("down"); }, () -> seen.add("never")).step("mail", () -> seen.add("mail"), () -> seen.add("unmail")).run();
+checkEq(List.of("+reserve", "+charge", "!commit", "-charge", "-reserve"), log, "undone in reverse");
+checkEq(List.of("refund", "release"), seen, "only completed steps");
+seen.clear();
+log = new Saga().step("a", () -> 1, () -> seen.add("a")).step("b", () -> 1, () -> { throw new IllegalStateException(); }).step("c", () -> { throw new IllegalStateException(); }, () -> {}).run();
+checkEq(List.of("+a", "+b", "!c", "?b", "-a"), log, "a failed undo does not stop the others");
+checkEq(List.of("a"), seen, "a was undone");
+checkEq(List.of("!x"), new Saga().step("x", () -> { throw new Exception(); }, () -> {}).run(), "first step fails");`, `class Saga {
+    private record Step(String name, java.util.concurrent.Callable<?> action, Runnable undo) {}
+    private final java.util.List<Step> steps = new java.util.ArrayList<>();
+    Saga step(String name, java.util.concurrent.Callable<?> action, Runnable undo) { steps.add(new Step(name, action, undo)); return this; }
+    java.util.List<String> run() {
+        java.util.List<String> log = new java.util.ArrayList<>();
+        java.util.Deque<Step> done = new java.util.ArrayDeque<>();
+        for (Step s : steps) {
+            try {
+                s.action().call();
+                log.add("+" + s.name());
+                done.push(s);
+            } catch (Exception e) {
+                log.add("!" + s.name());
+                for (Step d : done) {
+                    try { d.undo().run(); log.add("-" + d.name()); }
+                    catch (RuntimeException x) { log.add("?" + d.name()); }
+                }
+                break;
+            }
+        }
+        return log;
+    }
+}`],
+  ['c', 'Reservations with an end', 'Write `class Reservations` with constructor `Reservations(int stock)`, `boolean reserve(String id, int n, long now, long seconds)` (valid until `now + seconds`, exclusive; a known id: `false`), `boolean confirm(String id, long now)`: turns a still valid reservation into a sale, `boolean cancel(String id, long now)`, `int available(long now)`. Expired reservations are released automatically, whichever method is called.', `class Reservations {
+    private int available;
+    private final java.util.Map<String, Integer> held = new java.util.HashMap<>();
+    Reservations(int stock) { available = stock; }
+    boolean reserve(String id, int n, long now, long seconds) {
+        if (available < n) return false;
+        available -= n; held.put(id, n);
+        return true;
+    }
+    boolean confirm(String id, long now) { return held.containsKey(id); }
+    boolean cancel(String id, long now) { available += held.getOrDefault(id, 0); return true; }
+    int available(long now) { return available; }
+}`, `Reservations r = new Reservations(10);
+check(r.reserve("a", 6, 0, 15), "a");
+check(!r.reserve("b", 5, 14, 15), "only 4");
+check(r.reserve("b", 5, 15, 15), "a has expired exactly now");
+check(!r.confirm("a", 15), "too late");
+checkEq(5, r.available(15), "b holds 5");
+check(!r.reserve("b", 1, 16, 15), "known id");
+check(r.confirm("b", 29), "in time");
+check(!r.confirm("b", 29), "only once");
+check(!r.cancel("b", 29), "already sold");
+checkEq(5, r.available(1000), "a sale does not expire");
+check(r.reserve("c", 5, 1000, 10), "c");
+check(r.cancel("c", 1001), "cancelled");
+check(!r.cancel("c", 1001), "not twice");
+checkEq(5, r.available(1001), "given back once");
+checkEq(5, r.available(5000), "and not again on expiry");
+check(!r.reserve("a", 1, 5000, 10), "an old id stays known");`, `class Reservations {
+    private record Hold(String id, int n, long until) {}
+    private int available;
+    private final java.util.Map<String, Hold> active = new java.util.HashMap<>();
+    private final java.util.Set<String> known = new java.util.HashSet<>();
+    private final java.util.PriorityQueue<Hold> byEnd = new java.util.PriorityQueue<>(java.util.Comparator.comparingLong(Hold::until));
+
+    Reservations(int stock) { available = stock; }
+    private void expire(long now) {
+        while (!byEnd.isEmpty() && byEnd.peek().until() <= now) {
+            Hold h = byEnd.poll();
+            if (active.remove(h.id(), h)) available += h.n();
+        }
+    }
+    boolean reserve(String id, int n, long now, long seconds) {
+        expire(now);
+        if (known.contains(id) || n <= 0 || available < n) return false;
+        Hold h = new Hold(id, n, now + seconds);
+        known.add(id);
+        active.put(id, h);
+        byEnd.add(h);
+        available -= n;
+        return true;
+    }
+    boolean confirm(String id, long now) { expire(now); return active.remove(id) != null; }
+    boolean cancel(String id, long now) {
+        expire(now);
+        Hold h = active.remove(id);
+        if (h == null) return false;
+        available += h.n();
+        return true;
+    }
+    int available(long now) { expire(now); return available; }
+}`],
+],
+'lld-meeting-scheduler': [
+  ['m', 'Which condition says that two half-open ranges overlap?', ['`a.start < b.end && b.start < a.end`', '`a.start < b.start && a.end < b.end`', '`a.end <= b.start`', '`a.start == b.end`'], 0, 'It is the negation of “one is completely before the other”.'],
+  ['m', 'Why half-open ranges?', ['They save memory', '10–11 and 11–12 follow each other without conflict and without a gap', 'TreeMap requires them', 'They avoid time zones'], 1, 'The end is not part of the range, so no “10:59” is needed.'],
+  ['m', 'What allows a conflict check with a single `lowerEntry(end)`?', ['The size of the map', 'Equal durations', 'The meetings stored for a room never overlap', 'The day has 24 hours'], 2, 'Then the last one that starts before our end is also the one that ends last.'],
+  ['m', 'Why does the same trick fail for personal calendars?', ['People have no TreeMap', 'They are too long', 'Meetings have no end', 'Overlaps are allowed there, so an earlier long meeting may reach in'], 3, 'You need an interval tree or a look at all meetings of the day.'],
+  ['m', 'What is the difference between room and person in this design?', ['A conflict refuses the room but only warns the person', 'Persons have capacity', 'Rooms answer invitations', 'There is none'], 0, 'A person may decide between two invitations.'],
+  ['m', 'Which free room should be chosen for two people?', ['The largest', 'The smallest that fits', 'A random one', 'The last one'], 1, 'Best fit keeps the large rooms for large groups.'],
+  ['m', 'Two clicks book the same room at the same time. What prevents a double booking?', ['A sorted list', 'A longer range', 'Check and insert under one lock per room', 'A unique index on the start time'], 2, 'tryBook makes both one step.'],
+  ['m', 'Why is `UNIQUE (room, start)` not sufficient?', ['Indexes are slow', 'Rooms have no id', 'It prevents cancelling', '10:00–11:00 and 10:30–11:30 have different starts'], 3, 'An exclusion constraint on ranges, or a lock on the room, is needed.'],
+  ['m', 'In the search for a common slot: why `freeFrom = max(freeFrom, r.end)`?', ['A short meeting may lie inside a longer one', 'For the time zone', 'To round up', 'Because the list is unsorted'], 0, 'Without max the free time would move back into the long meeting.'],
+  ['m', 'What is the running time of the slot search for n busy ranges?', ['O(n²)', 'O(n log n)', 'O(1)', 'O(minutes × people)'], 1, 'Sorting dominates, the walk is linear.'],
+  ['m', 'How can working hours be handled without special code?', ['With a second scheduler', 'By shorter meetings', 'As busy ranges outside the working hours', 'With an enum'], 2, 'The night is then simply one more entry in the calendar.'],
+  ['m', 'What is the minimum number of rooms for a set of meetings?', ['Number of meetings / 2', 'The number of different start times', 'Always one per hour', 'The largest number of meetings at the same time'], 3, 'The sweep counts exactly this.'],
+  ['m', 'In the sweep, a meeting ends at 10:00 and another starts at 10:00. Which event comes first?', ['The end (−1)', 'The start (+1)', 'It does not matter', 'The longer meeting'], 0, 'Otherwise back-to-back meetings would need two rooms.'],
+  ['m', 'What is the trap when moving 10:00–11:00 to 10:30–11:30 in the same room?', ['The room is locked', 'The meeting collides with itself', 'The start changes', 'Guests are doubled'], 1, 'Take the old entry out first, and put it back on refusal.'],
+  ['m', 'How is a weekly meeting without an end stored?', ['As 5 000 rows', 'Not at all', 'As a rule with exceptions', 'As a thread'], 2, 'The dates of a window are calculated.'],
+  ['m', 'What does “this and all following” do to a series?', ['It deletes all dates', 'It adds an exception', 'It moves the first date', 'It ends the old series and starts a new one'], 3, 'The past remains unchanged.'],
+  ['m', 'A series is to be at 09:00 in Berlin all year. What do you store?', ['LocalTime, ZoneId and the rule', 'An Instant and 604 800 seconds', 'Only UTC', 'An offset +01:00'], 0, 'Each date is converted on its own, so summer time is respected.'],
+  ['m', 'What does `atZone` do with 02:30 in the night when clocks go forward?', ['It throws an exception', 'It moves the time forward by the length of the gap', 'It returns null', 'It chooses midnight'], 1, '02:30 does not exist and becomes 03:30 without a message.'],
+  ['m', 'Where does the answer YES or NO of a guest belong?', ['In the person', 'In the room', 'In an entity Invitation between meeting and person', 'In the calendar key'], 2, 'A person has a different answer for each meeting.'],
+  ['m', 'What is a check-in at the door in the terms of the model?', ['A new booking', 'A payment', 'An exception of the series', 'A hold with an end time that must be confirmed'], 3, 'Without confirmation within ten minutes the room becomes free.'],
+  ['o', `int[] a = {600, 660};
+for (int[] b : new int[][] {{540, 600}, {570, 615}, {540, 720}, {660, 700}})
+    System.out.print(a[0] < b[1] && b[0] < a[1] ? "X" : "-");`, ['-XX-', 'XXXX', '-X--', 'XXX-'], 0, 'Adjacent ranges do not overlap, containing ones do.'],
+  ['o', `TreeMap<Integer, Integer> cal = new TreeMap<>(Map.of(540, 600, 600, 690, 840, 900));
+for (int[] r : new int[][] {{690, 750}, {680, 700}, {800, 850}, {500, 540}}) {
+    var e = cal.lowerEntry(r[1]);
+    System.out.print((e == null || e.getValue() <= r[0]) + " ");
+}`, ['false false false true', 'true false false true', 'true true false true', 'true false true false'], 1, '690–750 follows directly; 500–540 has no entry before 540.'],
+  ['o', `int[][] busy = {{540, 720}, {570, 600}, {735, 780}};
+int with = 540, without = 540;
+for (int[] r : busy) { with = Math.max(with, r[1]); without = r[1]; if (r[0] == 570) System.out.print(with + " " + without + " "); }
+System.out.println(with);`, ['600 600 780', '720 720 780', '720 600 780', '720 600 735'], 2, 'Without max the inner meeting would open a gap that does not exist.'],
+  ['o', `int[][] m = {{9, 10}, {10, 11}, {9, 11}};
+PriorityQueue<Integer> ends = new PriorityQueue<>();
+Arrays.sort(m, Comparator.comparingInt(x -> x[0]));
+for (int[] x : m) { if (!ends.isEmpty() && ends.peek() <= x[0]) ends.poll(); ends.add(x[1]); }
+System.out.println(ends.size());`, ['1', '3', '0', '2'], 3, 'The meeting at 10 takes the room that has just become free.'],
+  ['o', `ZoneId berlin = ZoneId.of("Europe/Berlin");
+for (int day : new int[] {23, 30})
+    System.out.print(LocalDate.of(2026, 3, day).atTime(9, 0).atZone(berlin).toInstant().toString().substring(11, 16) + " ");`, ['08:00 07:00', '08:00 08:00', '07:00 08:00', '09:00 09:00'], 0, 'Summer time begins on 29 March 2026; the local time stays, UTC changes.'],
+  ['o', `ZonedDateTime z = LocalDate.of(2026, 3, 28).atTime(9, 0).atZone(ZoneId.of("Europe/Berlin"));
+System.out.println(z.plusDays(1).toLocalTime() + " " + z.plusHours(24).toLocalTime());`, ['09:00 09:00', '09:00 10:00', '10:00 09:00', '10:00 10:00'], 1, 'plusDays keeps the local time, plusHours counts real time.'],
+  ['o', `LocalDate first = LocalDate.of(2026, 1, 5), from = LocalDate.of(2026, 1, 20);
+long days = ChronoUnit.DAYS.between(first, from);
+long skip = Math.ceilDiv(days, 14L);
+System.out.println(days + " " + skip + " " + first.plusDays(skip * 14));`, ['15 1 2026-01-19', '14 1 2026-01-19', '15 2 2026-02-02', '15 2 2026-01-20'], 2, 'Rounding up jumps to the first date that is not before the window.'],
+  ['o', `Map<String, Integer> rooms = new LinkedHashMap<>();
+rooms.put("Hall", 80); rooms.put("Oak", 8); rooms.put("Elm", 4); rooms.put("Ash", 8);
+System.out.println(rooms.entrySet().stream().filter(r -> r.getValue() >= 6)
+    .min(Map.Entry.<String, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey())).get().getKey());`, ['Hall', 'Elm', 'Oak', 'Ash'], 3, 'Smallest size that fits is 8, the name decides between two.'],
+  ['o', `TreeMap<Integer, Integer> cal = new TreeMap<>(Map.of(600, 660, 720, 780));
+int s = 600, e = 660, ns = 750, ne = 810;
+cal.remove(s);
+var last = cal.lowerEntry(ne);
+boolean ok = last == null || last.getValue() <= ns;
+if (ok) cal.put(ns, ne); else cal.put(s, e);
+System.out.println(ok + " " + cal);`, ['false {600=660, 720=780}', 'false {720=780}', 'true {720=780, 750=810}', 'true {600=660, 720=780}'], 0, 'The new place is occupied, so the old entry is restored.'],
+  ['o', `int[][] ev = {{9, 1}, {10, -1}, {10, 1}, {11, -1}};
+int now = 0, max = 0;
+for (int[] x : ev) max = Math.max(max, now += x[1]);
+int now2 = 0, max2 = 0;
+for (int[] x : new int[][] {ev[0], ev[2], ev[1], ev[3]}) max2 = Math.max(max2, now2 += x[1]);
+System.out.println(max + " " + max2);`, ['2 2', '1 2', '1 1', '2 1'], 1, 'The order at 10 o’clock decides whether one or two rooms are counted.'],
+  ['o', `public class Main {
+    record Range(int start, int end) {
+        Range { if (end <= start) throw new IllegalArgumentException(start + ">=" + end); }
+    }
+    public static void main(String[] args) {
+        try { System.out.print(new Range(1, 2) + " "); new Range(5, 5); System.out.println("ok"); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+    }
+}`, ['Range[start=1, end=2] ok', 'Range[start=1, end=2] 5>5', 'Range[start=1, end=2] 5>=5', '5>=5'], 2, 'The compact constructor refuses empty ranges.'],
+  ['o', `Map<String, String> answers = new TreeMap<>(Map.of("ana", "YES", "bob", "NO", "cem", "OPEN"));
+Set<String> required = Set.of("ana", "bob");
+boolean blocked = required.stream().anyMatch(p -> answers.get(p).equals("NO"));
+long yes = answers.values().stream().filter("YES"::equals).count();
+System.out.println(blocked + " " + yes);`, ['false 1', 'true 2', 'false 2', 'true 1'], 3, 'A required guest has refused; one person has accepted.'],
+  ['t', 'Which classes do you need for a meeting scheduler?', 'A Range with start and end, half-open, and the method overlaps. A Room with capacity, features and a calendar; a calendar keeps the meetings of one room sorted by start and offers tryBook, cancel and move. A Meeting has a title, a range, an organiser and a state; an Invitation connects it with a person and stores the answer.\nThe Scheduler filters the rooms, orders them by a comparator, and lets tryBook decide. The search for a common slot works on lists of busy ranges and knows nothing about rooms. A series is a rule with exceptions that calculates its dates for a window. Sending invitations is left to a notification service.'],
+  ['t', 'How do you detect a conflict in a room calendar in O(log n), and why is it correct?', 'The meetings are kept in a TreeMap by start. For a new range [s, e) I take lowerEntry(e), the last meeting that starts before e. If there is none or if it ends at or before s, the range is free.\nIt is correct because the stored meetings do not overlap each other: sorted by start, they are also sorted by end. So all meetings before the one found end even earlier, and all after it start at e or later. Neither can overlap. If overlaps were allowed, as in the calendar of a person, a long earlier meeting could reach into the new range, and the trick would fail.'],
+  ['t', 'How do you find the first slot of 30 minutes in which all participants are free?', 'I collect the busy ranges of all participants that touch the window and sort them by start. A variable freeFrom begins at the start of the window. For each range: if the distance from freeFrom to its start is at least 30 minutes, freeFrom is the answer. Otherwise freeFrom becomes the maximum of itself and the end of the range. At the end I check whether there is enough room until the end of the window.\nThe maximum matters because a short meeting can lie inside a longer one of another person. The cost is O(n log n). Working hours and holidays are added as busy ranges, each in the time zone of the person.'],
+  ['t', 'How do you prevent two people from booking the same room at the same time?', 'Checking and inserting are one method, tryBook, which runs under the lock of this room’s calendar and returns a boolean. The search over the rooms runs without a lock and is only a proposal; if tryBook fails, the next room is tried. One lock per room is enough, as only one room is claimed at a time.\nIn a database PostgreSQL offers an exclusion constraint that refuses overlapping ranges for the same room. Otherwise the transaction locks the row of the room, checks for overlaps and inserts. A unique index on room and start time does not help, as overlapping meetings can have different starts.'],
+  ['t', 'How do you store recurring meetings, and what about changes to single dates?', 'I store the rule: first date, interval, weekday, local time, zone, end, and a set of exceptions. The dates in a window are calculated, jumping directly to the first one by division. A series without an end therefore needs one row.\nIf a single date is moved, it becomes an exception, and an independent meeting with a reference to the series is created. “This and all following” ends the old series the day before and starts a new one. Rooms must be reserved for real, so the dates are booked for a limited period in advance, and conflicts of single dates are reported to the organiser rather than refusing the entire series.'],
+  ['t', 'Explain the treatment of time zones in a scheduler.', 'A single meeting is a moment and is stored as an Instant; every participant sees it converted into their zone. A series is not a list of moments but a rule in local time: every Monday at 09:00 in Berlin. It is stored as LocalTime and ZoneId, and each date is converted on its own.\nAdding 7 × 24 hours to an instant is wrong, since after the change to summer time the meeting would be at 10:00. For participants in a zone without summer time the meeting moves by an hour twice a year, which is right. A local time in the gap of the change does not exist; atZone moves it forward silently, so the program should warn the organiser.'],
+  ['t', 'How many rooms are needed for a given list of meetings? Give two algorithms.', 'The answer is the largest number of meetings running at the same time. First algorithm, a sweep: each meeting gives an event +1 at its start and −1 at its end; sort by time with ends before starts at equal times, and take the maximum of the running sum.\nSecond algorithm, a heap: sort by start and keep the end times of the used rooms in a min-heap. If the smallest end is not later than the start of the next meeting, this room is used again, otherwise a new one is opened. The number of rooms opened is the answer, and each meeting has its room. Both need O(n log n). The first only counts, the second also assigns.'],
+  ['t', 'What can go wrong when a meeting is moved?', 'If I cancel first and book afterwards, somebody may take the new time in between or it may already be occupied, and then the meeting has lost its old place too. If I book first, the meeting may collide with itself, since 10:00–11:00 overlaps 10:30–11:30.\nSo move is a method of the calendar: under one lock take out the old entry, try the new one, and put the old one back on refusal. If the room changes as well, the new room is booked first and the old one released after success. The answers of the guests are reset, and the version of the meeting rises so that late answers to the old time are ignored.'],
+  ['t', 'How would you test the scheduler?', 'First the borders of overlaps: adjacent, one minute into each other, inside, around, equal. Then I use brute force as a judge: thousands of random bookings go into the TreeMap calendar and into a simple list that compares with every entry; both must decide alike. The slot search is compared with a loop over every minute of the window.\nWith threads: 50 parallel bookings for the same range give one success, and after many random ones no two meetings in a room overlap. For the series I check dates around both clock changes, an exception, and the split. All times are parameters, no test depends on the date of today.'],
+  ['t', 'All rooms are occupied. What should a good scheduler offer?', 'A plain “no” is of little use. First, looser conditions: a larger room if best fit was limited, another floor or building, a room without the optional equipment. Second, another time: the slot search over the calendars of the required guests and of all suitable rooms gives the next possibility. Third, a waiting list for this range; a cancellation is the event that triggers it, just as an agent who becomes free takes the next issue.\nIn addition check-in helps: if nobody has confirmed ten minutes after the start, the room is released and offered to the waiting list. In the design these are further calls of the existing searches; the calendar itself does not change.'],
+  ['c', 'Room calendar', 'Write `class Calendar` with `boolean book(int start, int end)` (half-open; `false` on overlap or if `end <= start`), `boolean cancel(int start, int end)` (exactly this meeting), `boolean move(int start, int end, int newStart, int newEnd)` (all or nothing; may overlap its own old range) and `int size()`. Booking must take O(log n).', `class Calendar {
+    private final java.util.List<int[]> all = new java.util.ArrayList<>();
+    boolean book(int start, int end) {
+        for (int[] m : all) if (m[0] == start) return false;
+        all.add(new int[] {start, end});
+        return true;
+    }
+    boolean cancel(int start, int end) { return all.removeIf(m -> m[0] == start); }
+    boolean move(int start, int end, int newStart, int newEnd) { return cancel(start, end) && book(newStart, newEnd); }
+    int size() { return all.size(); }
+}`, `Calendar c = new Calendar();
+check(c.book(600, 660), "10-11");
+check(c.book(660, 700), "adjacent");
+check(!c.book(630, 640), "inside");
+check(!c.book(500, 800), "around");
+check(!c.book(590, 601), "one minute");
+check(!c.book(900, 900), "empty");
+check(!c.cancel(600, 650), "a different meeting");
+check(c.move(660, 700, 670, 720), "overlaps only itself");
+check(!c.move(600, 660, 650, 690), "collides with the other");
+check(!c.book(610, 620), "the old one is still there");
+check(!c.move(1, 2, 3, 4), "unknown meeting");
+checkEq(2, c.size(), "two");
+check(!c.move(600, 660, 700, 690), "invalid new range");
+checkEq(2, c.size(), "nothing lost");
+Random r = new Random(2);
+for (int round = 0; round < 100; round++) {
+    Calendar x = new Calendar();
+    List<int[]> naive = new ArrayList<>();
+    for (int i = 0; i < 60; i++) {
+        int s = r.nextInt(500), e = s + 1 + r.nextInt(40);
+        boolean free = naive.stream().allMatch(m -> m[1] <= s || e <= m[0]);
+        if (free) naive.add(new int[] {s, e});
+        if (x.book(s, e) != free) check(false, "differs from brute force");
+    }
+}
+check(true, "random");
+Calendar big = new Calendar();
+long t = System.nanoTime();
+for (int i = 0; i < 200_000; i++) big.book(i * 2, i * 2 + 1);
+check(System.nanoTime() - t < 8_000_000_000L, "fast enough");
+checkEq(200_000, big.size(), "all booked");`, `class Calendar {
+    private final java.util.TreeMap<Integer, Integer> byStart = new java.util.TreeMap<>();
+    boolean book(int start, int end) {
+        if (end <= start) return false;
+        var last = byStart.lowerEntry(end);
+        if (last != null && last.getValue() > start) return false;
+        byStart.put(start, end);
+        return true;
+    }
+    boolean cancel(int start, int end) { return byStart.remove(start, end); }
+    boolean move(int start, int end, int newStart, int newEnd) {
+        if (!cancel(start, end)) return false;
+        if (book(newStart, newEnd)) return true;
+        byStart.put(start, end);
+        return false;
+    }
+    int size() { return byStart.size(); }
+}`],
+  ['c', 'Common free slots', 'Write `class Slots` with `static java.util.List<int[]> free(java.util.List<int[]> busy, int from, int to, int minutes)`: **all** maximal free ranges `{start, end}` within `[from, to)` of at least `minutes` length, in order. `busy` holds half-open ranges of all people, unsorted, overlapping, possibly outside the window, and must not be changed.', `class Slots {
+    static java.util.List<int[]> free(java.util.List<int[]> busy, int from, int to, int minutes) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        int freeFrom = from;
+        for (int[] b : busy) {
+            if (b[0] - freeFrom >= minutes) out.add(new int[] {freeFrom, b[0]});
+            freeFrom = b[1];
+        }
+        if (to - freeFrom >= minutes) out.add(new int[] {freeFrom, to});
+        return out;
+    }
+}`, `Function<List<int[]>, String> show = l -> l.stream().map(Arrays::toString).toList().toString();
+List<int[]> busy = List.of(new int[] {735, 780}, new int[] {540, 720}, new int[] {570, 600});
+checkEq("[[780, 1020]]", show.apply(Slots.free(busy, 540, 1020, 30)), "30 minutes");
+checkEq("[[720, 735], [780, 1020]]", show.apply(Slots.free(busy, 540, 1020, 15)), "15 minutes");
+checkEq("[[0, 100]]", show.apply(Slots.free(List.of(), 0, 100, 100)), "nothing booked");
+checkEq("[]", show.apply(Slots.free(List.of(), 0, 100, 101)), "too long");
+checkEq("[[50, 100]]", show.apply(Slots.free(List.of(new int[] {-10, 50}, new int[] {100, 300}, new int[] {400, 500}), 0, 100, 10)), "ranges over the border");
+checkEq("[]", show.apply(Slots.free(List.of(new int[] {-5, 200}), 0, 100, 1)), "all covered");
+Random r = new Random(8);
+for (int round = 0; round < 500; round++) {
+    List<int[]> b = new ArrayList<>();
+    for (int i = r.nextInt(8); i > 0; i--) { int s = r.nextInt(140) - 20; b.add(new int[] {s, s + 1 + r.nextInt(30)}); }
+    boolean[] taken = new boolean[100];
+    for (int[] x : b) for (int t = Math.max(0, x[0]); t < Math.min(100, x[1]); t++) taken[t] = true;
+    int d = 1 + r.nextInt(20);
+    List<int[]> want = new ArrayList<>();
+    for (int t = 0; t < 100; ) {
+        if (taken[t]) { t++; continue; }
+        int s = t;
+        while (t < 100 && !taken[t]) t++;
+        if (t - s >= d) want.add(new int[] {s, t});
+    }
+    if (!show.apply(want).equals(show.apply(Slots.free(Collections.unmodifiableList(b), 0, 100, d)))) check(false, "differs from brute force: " + show.apply(b));
+}
+check(true, "random");`, `class Slots {
+    static java.util.List<int[]> free(java.util.List<int[]> busy, int from, int to, int minutes) {
+        java.util.List<int[]> sorted = new java.util.ArrayList<>(busy);
+        sorted.sort(java.util.Comparator.comparingInt(b -> b[0]));
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        int freeFrom = from;
+        for (int[] b : sorted) {
+            int start = Math.min(b[0], to);
+            if (start > freeFrom && start - freeFrom >= minutes) out.add(new int[] {freeFrom, start});
+            freeFrom = Math.max(freeFrom, b[1]);
+        }
+        if (to > freeFrom && to - freeFrom >= minutes) out.add(new int[] {freeFrom, to});
+        return out;
+    }
+}`],
+  ['c', 'A weekly series', 'Write `class Weekly` with constructor `Weekly(java.time.LocalDate first, int everyWeeks, java.time.LocalTime time, java.time.ZoneId zone)`, `void skip(java.time.LocalDate date)` and `java.util.List<java.time.Instant> between(java.time.LocalDate from, java.time.LocalDate to)` (to exclusive): the instants of all dates that are not skipped. The local time stays the same over clock changes. A window far in the future must not take longer.', `class Weekly {
+    private final java.time.Instant start;
+    private final int everyWeeks;
+    Weekly(java.time.LocalDate first, int everyWeeks, java.time.LocalTime time, java.time.ZoneId zone) {
+        this.start = first.atTime(time).atZone(zone).toInstant();
+        this.everyWeeks = everyWeeks;
+    }
+    void skip(java.time.LocalDate date) {}
+    java.util.List<java.time.Instant> between(java.time.LocalDate from, java.time.LocalDate to) {
+        java.util.List<java.time.Instant> out = new java.util.ArrayList<>();
+        var end = to.atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        for (var i = start; i.isBefore(end); i = i.plus(java.time.Duration.ofDays(7L * everyWeeks))) out.add(i);
+        return out;
+    }
+}`, `ZoneId berlin = ZoneId.of("Europe/Berlin");
+Weekly w = new Weekly(LocalDate.of(2026, 3, 16), 1, LocalTime.of(9, 0), berlin);
+checkEq(List.of(Instant.parse("2026-03-23T08:00:00Z"), Instant.parse("2026-03-30T07:00:00Z")), w.between(LocalDate.of(2026, 3, 17), LocalDate.of(2026, 4, 1)), "over the clock change");
+w.skip(LocalDate.of(2026, 3, 30));
+checkEq(List.of(Instant.parse("2026-04-06T07:00:00Z")), w.between(LocalDate.of(2026, 3, 24), LocalDate.of(2026, 4, 13)), "skipped, end exclusive");
+checkEq(List.of(Instant.parse("2026-03-16T08:00:00Z")), w.between(LocalDate.of(2020, 1, 1), LocalDate.of(2026, 3, 20)), "not before the first");
+checkEq(List.of(), w.between(LocalDate.of(2020, 1, 1), LocalDate.of(2020, 3, 20)), "window before the series");
+Weekly two = new Weekly(LocalDate.of(2026, 1, 5), 2, LocalTime.of(18, 30), ZoneOffset.UTC);
+checkEq(List.of(Instant.parse("2026-02-02T18:30:00Z")), two.between(LocalDate.of(2026, 1, 20), LocalDate.of(2026, 2, 10)), "every two weeks");
+long t = System.nanoTime();
+for (int i = 0; i < 2000; i++) two.between(LocalDate.of(900_000, 1, 1), LocalDate.of(900_000, 2, 1));
+check(System.nanoTime() - t < 5_000_000_000L, "jumps straight into the window");`, `class Weekly {
+    private final java.time.LocalDate first;
+    private final long step;
+    private final java.time.LocalTime time;
+    private final java.time.ZoneId zone;
+    private final java.util.Set<java.time.LocalDate> skipped = new java.util.HashSet<>();
+    Weekly(java.time.LocalDate first, int everyWeeks, java.time.LocalTime time, java.time.ZoneId zone) {
+        this.first = first;
+        this.step = 7L * everyWeeks;
+        this.time = time;
+        this.zone = zone;
+    }
+    void skip(java.time.LocalDate date) { skipped.add(date); }
+    java.util.List<java.time.Instant> between(java.time.LocalDate from, java.time.LocalDate to) {
+        long days = java.time.temporal.ChronoUnit.DAYS.between(first, from);
+        long n = days <= 0 ? 0 : (days + step - 1) / step;
+        java.util.List<java.time.Instant> out = new java.util.ArrayList<>();
+        for (var d = first.plusDays(n * step); d.isBefore(to); d = d.plusDays(step))
+            if (!skipped.contains(d)) out.add(d.atTime(time).atZone(zone).toInstant());
+        return out;
+    }
+}`],
+],
+'lld-library': [
+  ['m', 'What is the difference between `Book` and `Copy`?', ['None', 'Book is the title with its ISBN, Copy is one thing on the shelf with a barcode', 'Copy is a clone in memory', 'Book is mutable'], 1, 'Five copies of a title have five separate states.'],
+  ['m', 'Where is the information who has borrowed a copy now?', ['In a field of Book', 'In the catalogue', 'In the open Loan', 'In the ISBN'], 2, 'The loan without a return date connects copy and member.'],
+  ['m', 'Students and teachers have different limits. What is the best model?', ['Limits as data per member type', 'Two subclasses with constants', 'Two libraries', 'A switch in every method'], 0, 'Different numbers are not different behaviour.'],
+  ['m', 'Why should a hold refer to the title and not to a copy?', ['Copies have no id', 'Titles are shorter', 'It avoids fines', 'Any copy will do, and the reader should not wait beside a free one'], 3, 'The copy is assigned as late as possible.'],
+  ['m', 'What happens first when a copy is returned (after closing the loan)?', ['It goes to the shelf', 'The queue for the title is asked', 'It is deleted', 'The next member is charged'], 1, 'If somebody is waiting, the copy goes to the hold shelf.'],
+  ['m', 'Why does a hold have a pick-up limit?', ['For the statistics', 'Because of the ISBN', 'Otherwise a copy could wait for ever for somebody who never comes', 'To avoid a queue'], 2, 'After the limit the next person gets it.'],
+  ['m', 'Which method parameter is unnecessary when giving back a copy?', ['The member', 'The barcode', 'The date', 'None'], 0, 'The open loan knows who borrowed it, and anyone may bring it.'],
+  ['m', 'Why make all checks before the first change in `checkout`?', ['It is faster', 'Java demands it', 'It avoids locks', 'A refusal then leaves nothing half done'], 3, 'There is nothing to undo.'],
+  ['m', 'Why return a sealed result instead of throwing on “limit reached”?', ['Exceptions are forbidden', 'It is an expected answer, and the caller must handle both cases', 'It is shorter', 'It is thread-safe'], 1, 'Exceptions are for the unexpected.'],
+  ['m', 'A book is due on 14 May and returned on 14 May. What is the fine?', ['One day', 'Half a day', 'Nothing', 'It depends on the hour'], 2, 'The due date itself is not late.'],
+  ['m', 'Why count late days with `ChronoUnit.DAYS` on `LocalDate`?', ['A day with a clock change has 23 or 25 hours', 'It is the only way', 'Milliseconds overflow', 'LocalDate knows the fine'], 0, 'Dividing milliseconds by 86 400 000 may lose a day.'],
+  ['m', 'What is an inverted index?', ['A list sorted backwards', 'A map from book to words', 'A deleted index', 'A map from word to the books that contain it'], 3, 'The search starts with the word and gets the books at once.'],
+  ['m', 'How do you answer a search with two words?', ['Union of the sets', 'Intersection of the sets', 'Only the first word', 'Two results'], 1, 'Both words must occur; start with the smaller set.'],
+  ['m', 'Which map supports searching for the beginning of a word?', ['HashMap', 'EnumMap', 'TreeMap', 'IdentityHashMap'], 2, 'subMap(prefix, prefix + max) gives the range of matching words.'],
+  ['m', 'A member borrows at two machines at once and ends up over the limit. Which lock would have helped?', ['One on the member', 'One on the copy', 'One on the book', 'One on the catalogue'], 0, 'Two different copies are involved; the rule belongs to the member.'],
+  ['m', 'What is this error called: both read “2 loans” and both insert a third?', ['Deadlock', 'Dirty read', 'Starvation', 'Write skew'], 3, 'Each writes a different row, but the common rule is broken.'],
+  ['m', 'When should a renewal be refused?', ['When the member is a teacher', 'When somebody is waiting for the title', 'When the book is new', 'Never'], 1, 'Also after the maximum number of renewals, or if it is overdue.'],
+  ['m', 'What is a renewal in the model?', ['A new loan', 'A return and a checkout', 'A new due date for the same loan', 'A hold'], 2, 'A second loan would falsify the statistics.'],
+  ['m', 'Why does the daily job process “everything up to today” and not “exactly today”?', ['A day on which the server was off is caught up', 'It is faster', 'Because of time zones', 'LocalDate has no equals'], 0, 'In addition it must be repeatable without a second reminder.'],
+  ['m', 'Which invariant connects copies and holds?', ['Every copy has a hold', 'Holds are never empty', 'A member has one hold', 'Never an AVAILABLE copy while somebody is waiting for the title'], 3, 'Both triggers, new hold and return, must keep it.'],
+  ['o', `LocalDate due = LocalDate.of(2026, 5, 14);
+for (int d : new int[] {13, 14, 15, 24})
+    System.out.print(Math.min(40, 5 * Math.max(0, ChronoUnit.DAYS.between(due, LocalDate.of(2026, 5, d)))) + " ");`, ['0 5 10 40', '0 0 5 40', '-5 0 5 50', '0 0 5 50'], 1, 'Early gives 0 because of max, ten days are capped at 40.'],
+  ['o', `Map<String, Set<Integer>> index = Map.of("java", Set.of(1, 2, 4), "concurrency", Set.of(2, 3));
+Set<Integer> hits = new TreeSet<>(index.get("java"));
+hits.retainAll(index.getOrDefault("concurrency", Set.of()));
+System.out.print(hits + " ");
+hits.retainAll(index.getOrDefault("kotlin", Set.of()));
+System.out.println(hits);`, ['[1, 2, 3, 4] []', '[2] [2]', '[2] []', '[2, 3] []'], 2, 'retainAll builds the intersection; an unknown word leaves nothing.'],
+  ['o', `TreeMap<String, Integer> index = new TreeMap<>(Map.of("code", 1, "conc", 2, "concurrency", 3, "concurrent", 4, "cook", 5));
+System.out.println(index.subMap("conc", "conc" + Character.MAX_VALUE).keySet());`, ['[conc, concurrency, concurrent]', '[concurrency, concurrent]', '[conc]', '[conc, concurrency, concurrent, cook]'], 0, 'The range starts inclusively at the prefix and ends before “cook”.'],
+  ['o', `LinkedHashMap<String, String> queue = new LinkedHashMap<>();
+for (String m : List.of("bob", "cem", "bob", "dia")) System.out.print(queue.putIfAbsent(m, "waiting") == null ? "+" : "-");
+queue.remove("bob");
+System.out.println(" " + queue.keySet().iterator().next());`, ['++++ cem', '++-+ bob', '++-+ dia', '++-+ cem'], 3, 'The second “bob” is refused; after removal Cem is first.'],
+  ['o', `public class Main {
+    enum T { STUDENT(3, 14), TEACHER(10, 30); final int max, days; T(int max, int days) { this.max = max; this.days = days; } }
+    public static void main(String[] args) {
+        var d = java.time.LocalDate.of(2026, 1, 20);
+        for (T t : T.values()) System.out.print(t.max + ":" + d.plusDays(t.days) + " ");
+    }
+}`, ['3:2026-02-03 10:2026-02-19', '3:2026-02-04 10:2026-02-20', '14:2026-01-23 30:2026-01-30', '3:2026-01-34 10:2026-01-50'], 0, 'plusDays moves over the end of the month.'],
+  ['o', `public class Main {
+    sealed interface R permits Ok, No {}
+    record Ok(String t) implements R {}
+    record No(String why) implements R {}
+    static R checkout(int open, int max, String state) {
+        if (!state.equals("AVAILABLE")) return new No("state");
+        if (open >= max) return new No("limit");
+        return new Ok("loan " + (open + 1));
+    }
+    public static void main(String[] args) {
+        for (R r : new R[] {checkout(2, 3, "AVAILABLE"), checkout(3, 3, "AVAILABLE"), checkout(3, 3, "ON_LOAN")})
+            System.out.print(switch (r) { case Ok(String t) -> t; case No(String w) -> "no:" + w; } + "; ");
+    }
+}`, ['loan 3; loan 4; no:state; ', 'loan 3; no:limit; no:limit; ', 'loan 3; no:limit; no:state; ', 'no:limit; no:limit; no:state; '], 2, 'The state is checked first, then the limit.'],
+  ['o', `TreeMap<LocalDate, List<String>> due = new TreeMap<>();
+due.put(LocalDate.of(2026, 5, 10), List.of("L1")); due.put(LocalDate.of(2026, 5, 14), List.of("L2")); due.put(LocalDate.of(2026, 5, 15), List.of("L3"));
+LocalDate today = LocalDate.of(2026, 5, 14);
+System.out.println(due.headMap(today, false).values() + " " + due.headMap(today, true).size());`, ['[[L1], [L2]] 2', '[[L1]] 2', '[[L1]] 1', '[[L3]] 2'], 1, 'Overdue is before today; the second call includes today.'],
+  ['o', `System.out.println(Arrays.toString("Java: Concurrency, in Practice!".toLowerCase().split("[^a-z]+")));`, ['[java:, concurrency,, in, practice!]', '[java, concurrency, in, practice, ]', '[Java, Concurrency, in, Practice]', '[java, concurrency, in, practice]'], 3, 'All other characters separate; empty strings at the end are dropped.'],
+  ['o', `ZoneId z = ZoneId.of("Europe/Berlin");
+LocalDate a = LocalDate.of(2026, 3, 28), b = LocalDate.of(2026, 3, 30);
+long hours = ChronoUnit.HOURS.between(a.atStartOfDay(z), b.atStartOfDay(z));
+System.out.println(hours + " " + hours / 24 + " " + ChronoUnit.DAYS.between(a, b));`, ['47 1 2', '48 2 2', '47 2 2', '49 2 2'], 0, 'The 29th has only 23 hours, so dividing by 24 loses a day.'],
+  ['o', `int[] open = {2};
+int max = 3;
+int seen1 = open[0], seen2 = open[0];        // two machines read
+if (seen1 < max) open[0]++;
+if (seen2 < max) open[0]++;
+System.out.println(open[0] + " " + (open[0] <= max));`, ['3 true', '4 false', '3 false', '2 true'], 1, 'Both checks used the old value: write skew.'],
+  ['o', `String[] queue = {"bob", "cem"};
+String[] log = new String[3];
+int next = 0;
+for (int day = 0; day < 3; day++) log[day] = next < queue.length ? "held for " + queue[next++] : "shelf";
+System.out.println(String.join(", ", log));`, ['held for bob, held for bob, shelf', 'shelf, held for bob, held for cem', 'held for bob, held for cem, shelf', 'held for cem, held for bob, shelf'], 2, 'After each missed limit the next one gets it, at the end the shelf.'],
+  ['o', `LocalDate sunday = LocalDate.of(2026, 5, 17);
+long open = sunday.minusDays(3).plusDays(1).datesUntil(sunday.plusDays(2)).filter(d -> d.getDayOfWeek() != DayOfWeek.SUNDAY).count();
+System.out.println(sunday.getDayOfWeek() + " " + open);`, ['SUNDAY 4', 'SUNDAY 2', 'MONDAY 3', 'SUNDAY 3'], 3, 'From 15 to 18 May there are four days, one of them a Sunday.'],
+  ['t', 'Why do you separate book, copy and loan?', 'A book is a description: ISBN, title, authors. It never changes and exists once, no matter how many pieces the library owns. A copy is a thing with a barcode and a state: on the shelf, on loan, lost. A loan is an event with a duration: this copy, this member, from, due, returned.\nWith a flag borrowed in the book the second copy could not be lent. With a field borrower in the copy there would be no history, no place for the fine and no statistics. The question “who has it now?” is the loan without a return date, “how often was it lent?” a count over loans. The same division works for car models, cars and rentals.'],
+  ['t', 'Describe what happens on return of a copy.', 'The open loan is found by the barcode; the member does not have to be known. It gets the return date, and the fine is calculated from the due date and today and stored as an amount. Then the copy looks for its next user: if somebody is waiting for the title, it goes to the hold shelf for the first one, with a pick-up date, and a message is sent. Only if nobody is waiting does it become available.\nIf there is no open loan, a copy has turned up that was considered lost, which the staff should see. Everything happens under one lock or in one transaction, so there is never an available copy while somebody is waiting for it.'],
+  ['t', 'How does the waiting list work, including people who never come?', 'For each ISBN there is a queue in the order of the requests. A hold has two phases. First the person waits and has no copy. When a copy becomes free, it is assigned to the first such hold, gets the state ON_HOLD_SHELF, and the person has three days to pick it up. Only this person can borrow this copy.\nA daily job looks for holds whose date has passed, removes them and passes the copy on to the next one, or back to the shelf. It handles everything up to today, so a missed run is caught up. A LinkedHashMap from member to hold gives the order, prevents double entries and allows cancelling in constant time.'],
+  ['t', 'Would you use inheritance for member types and kinds of media?', 'Not for differences that are only numbers. Students have three books for 14 days, teachers ten for 30: these are two rows in a table or an enum with fields. A new type is then data and needs no new class, and changing a member from student to teacher is an assignment, whereas an object cannot change its class.\nInheritance or an interface makes sense when behaviour differs, for example an e-book whose loan ends by itself and never has a fine. Then I would look for the smallest varying part, for instance a policy for the end of the loan, and combine it. Rules that depend on member type and media type are a table with two keys.'],
+  ['t', 'How do you calculate the fine, and which details matter?', 'It is a pure function of the due date, the return date and a policy: the number of late days times the rate, at least 0, at most a cap. The due date itself is free. Days are calendar days, calculated with LocalDate and ChronoUnit.DAYS; dividing milliseconds by 86 400 000 fails when a day has 23 hours.\nQuestions for the interviewer: do Sundays count, does a due date on a closed day move, is there a limit per member? These rules live in a FinePolicy, so they can be exchanged and tested alone. The amount is stored at the return. If the rate changes later, old fines stay as they are.'],
+  ['t', 'How do you implement the search in the catalogue?', 'With an inverted index: a map from each word to the set of books in which it occurs. When a book is added, title and authors are split into words, converted to lower case and stripped of accents. A query with several words takes the sets and builds the intersection, starting with the smallest. Both take time in proportion to the hits, not to the size of the library.\nFor suggestions while typing, the map is a TreeMap and subMap delivers all words with the prefix. Ranking, spelling mistakes, synonyms and stemming are the job of Lucene or Elasticsearch. As the catalogue is behind an interface, it can be exchanged without changing the lending.'],
+  ['t', 'Which concurrency problems exist in a library, and how do you solve them?', 'Two people may claim the same copy, for example at the counter and online: this is solved by changing the state conditionally, from AVAILABLE to ON_LOAN, and only one succeeds. The second is less obvious: a member with two of three allowed loans borrows two different copies at the same time. Each request sees two and permits a third. This is write skew, and a lock on the copy does not help.\nThe rule belongs to the member, so the member must be locked, or a counter is raised conditionally with open_loans < max. In one process a single lock for the library is right, since there are only a few loans per minute.'],
+  ['t', 'How do you add several branches to the design?', 'The copy gets a branch where it belongs and one where it is now; the book stays the same. A hold gets a pick-up branch. If a copy becomes free at another branch, it gets the state IN_TRANSIT, and the pick-up limit only starts on arrival. When several copies are available, a strategy chooses the one with the shortest way.\nThe member and the loan limit are global, the opening days belong to the branch, so the due date calculation asks the branch. Since book and copy were separated from the beginning, the search needs only an extra column “available at”. In the database the branches can share one system, because the load is small.'],
+  ['t', 'What tests would you write?', 'One story from beginning to end with fixed dates: two copies, four members, the third and fourth wait. After a return the copy is on the hold shelf, another member is refused, after the limit the next one gets it. Then the borders: return on the due date, one day later, beyond the cap; the third renewal; the limit of loans; a hold for a book one already has.\nAfter each step I check invariants: a copy is ON_LOAN exactly when there is an open loan, and no copy is available while somebody is waiting for its title. With random sequences of operations these checks find forgotten triggers. The date is a parameter, so nothing depends on today.'],
+  ['t', 'Should the state of a copy be stored or derived?', 'ON_LOAN can be derived from the existence of an open loan, ON_HOLD_SHELF from a hold with a copy. Deriving avoids two truths that may contradict each other. On the other hand LOST and REPAIR cannot be derived, and a list of all available copies should not need a join over the loans.\nI store the state but change it only together with the loan or hold, in one method and one transaction. A test checks the equivalence. In a database a partial unique index on loans per copy where returned is null additionally guarantees at most one open loan. What matters is recognising the redundancy and naming the place that keeps it consistent.'],
+  ['c', 'Lending desk with a queue', 'Write `class Desk` for **one** title with constructor `Desk(int copies)`, `boolean borrow(String member)`: succeeds if a copy is free on the shelf or held for this member (nobody may have two); `boolean giveBack(String member)`; `int hold(String member)`: 0 if a copy is now held for them, otherwise the position in the queue (1 = next); −1 if the member has the book or already has a hold; `boolean missed(String member)`: a held copy was not picked up: the hold ends and the copy goes to the next; `int shelf()`: free copies.', `class Desk {
+    private int shelf;
+    private final java.util.Set<String> has = new java.util.HashSet<>();
+    private final java.util.List<String> queue = new java.util.ArrayList<>();
+    Desk(int copies) { shelf = copies; }
+    boolean borrow(String member) { if (shelf == 0) return false; shelf--; return has.add(member); }
+    boolean giveBack(String member) { shelf++; return has.remove(member); }
+    int hold(String member) { queue.add(member); return queue.size(); }
+    boolean missed(String member) { return queue.remove(member); }
+    int shelf() { return shelf; }
+}`, `Desk d = new Desk(2);
+check(d.borrow("ana"), "ana");
+check(!d.borrow("ana"), "not a second one");
+checkEq(1, d.shelf(), "one left");
+checkEq(0, d.hold("bob"), "held at once");
+checkEq(0, d.shelf(), "not on the shelf");
+check(!d.borrow("cem"), "held for bob");
+checkEq(1, d.hold("cem"), "first in the queue");
+checkEq(2, d.hold("dia"), "second");
+checkEq(-1, d.hold("cem"), "waits already");
+checkEq(-1, d.hold("ana"), "has the book");
+check(!d.giveBack("bob"), "bob has nothing yet");
+check(d.giveBack("ana"), "ana returns");
+checkEq(0, d.shelf(), "goes to cem, not to the shelf");
+check(!d.borrow("ana"), "held for cem");
+check(d.borrow("cem"), "cem picks it up");
+check(!d.missed("dia"), "dia is still waiting");
+check(d.missed("bob"), "bob never came");
+check(d.borrow("dia"), "dia is next");
+check(!d.missed("bob"), "only once");
+check(d.giveBack("dia"), "back");
+check(d.giveBack("cem"), "back");
+checkEq(2, d.shelf(), "nobody waits: all on the shelf");`, `class Desk {
+    private int shelf;
+    private final java.util.Set<String> has = new java.util.HashSet<>(), held = new java.util.HashSet<>();
+    private final java.util.LinkedHashSet<String> queue = new java.util.LinkedHashSet<>();
+    Desk(int copies) { shelf = copies; }
+    boolean borrow(String member) {
+        if (has.contains(member)) return false;
+        if (!held.remove(member)) {
+            if (shelf == 0) return false;
+            shelf--;
+        }
+        return has.add(member);
+    }
+    private void free() {
+        if (queue.isEmpty()) { shelf++; return; }
+        String next = queue.iterator().next();
+        queue.remove(next);
+        held.add(next);
+    }
+    boolean giveBack(String member) {
+        if (!has.remove(member)) return false;
+        free();
+        return true;
+    }
+    int hold(String member) {
+        if (has.contains(member) || held.contains(member) || queue.contains(member)) return -1;
+        if (shelf > 0) { shelf--; held.add(member); return 0; }
+        queue.add(member);
+        return queue.size();
+    }
+    boolean missed(String member) {
+        if (!held.remove(member)) return false;
+        free();
+        return true;
+    }
+    int shelf() { return shelf; }
+}`],
+  ['c', 'Inverted index', 'Write `class Index` with `void add(String id, String text)`, `void remove(String id)` and `java.util.List<String> search(String query)`: ids (sorted) of the texts that contain **all** words of the query as whole words, ignoring case; words consist of letters and digits. An empty query gives an empty list. Adding a known id replaces its text.', `class Index {
+    private final java.util.Map<String, String> texts = new java.util.TreeMap<>();
+    void add(String id, String text) { texts.put(id, text); }
+    void remove(String id) { }
+    java.util.List<String> search(String query) {
+        return texts.entrySet().stream().filter(e -> e.getValue().contains(query)).map(java.util.Map.Entry::getKey).toList();
+    }
+}`, `Index x = new Index();
+x.add("b1", "Effective Java, 3rd Edition");
+x.add("b2", "Java Concurrency in Practice");
+x.add("b3", "JavaScript: The Good Parts");
+checkEq(List.of("b1", "b2"), x.search("java"), "whole words, any case");
+checkEq(List.of("b2"), x.search("practice JAVA"), "all words, any order");
+checkEq(List.of(), x.search("java kotlin"), "unknown word");
+checkEq(List.of(), x.search("  ,  "), "no words");
+checkEq(List.of("b1"), x.search("3RD"), "digits");
+x.add("b1", "Clean Code");
+checkEq(List.of("b2"), x.search("java"), "replaced");
+checkEq(List.of("b1"), x.search("clean"), "new text");
+x.remove("b2");
+checkEq(List.of(), x.search("concurrency"), "removed");
+x.remove("b9");
+checkEq(List.of("b3"), x.search("parts good"), "still there");
+List<String> first = x.search("parts");
+x.search("parts clean");
+checkEq(first, x.search("parts"), "searching does not change the index");`, `class Index {
+    private final java.util.Map<String, java.util.Set<String>> byWord = new java.util.HashMap<>();
+    private final java.util.Map<String, java.util.Set<String>> wordsOf = new java.util.HashMap<>();
+    private static java.util.Set<String> words(String text) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>(java.util.List.of(text.toLowerCase(java.util.Locale.ROOT).split("[^\\\\p{L}\\\\p{N}]+")));
+        out.remove("");
+        return out;
+    }
+    void add(String id, String text) {
+        remove(id);
+        java.util.Set<String> words = words(text);
+        wordsOf.put(id, words);
+        for (String w : words) byWord.computeIfAbsent(w, k -> new java.util.TreeSet<>()).add(id);
+    }
+    void remove(String id) {
+        java.util.Set<String> words = wordsOf.remove(id);
+        if (words != null) for (String w : words) byWord.get(w).remove(id);
+    }
+    java.util.List<String> search(String query) {
+        java.util.Set<String> result = null;
+        for (String w : words(query)) {
+            java.util.Set<String> hits = byWord.getOrDefault(w, java.util.Set.of());
+            if (result == null) result = new java.util.TreeSet<>(hits); else result.retainAll(hits);
+        }
+        return result == null ? java.util.List.of() : java.util.List.copyOf(result);
+    }
+}`],
+  ['c', 'Fine without closed days', 'Write `class Fine` with `static long fine(java.time.LocalDate due, java.time.LocalDate back, long rate, long cap, java.util.Set<java.time.DayOfWeek> closed)`: `rate` for each late day that is not a closed weekday, at most `cap`. If the due date itself is on a closed day, it first moves to the next open day. If all days are closed: `IllegalArgumentException`. Loans that are centuries overdue must be fast too.', `class Fine {
+    static long fine(java.time.LocalDate due, java.time.LocalDate back, long rate, long cap, java.util.Set<java.time.DayOfWeek> closed) {
+        return rate * (back.toEpochDay() - due.toEpochDay());
+    }
+}`, `LocalDate thu = LocalDate.of(2026, 5, 14);
+Set<DayOfWeek> sun = Set.of(DayOfWeek.SUNDAY);
+checkEq(0L, Fine.fine(thu, thu, 5, 100, sun), "on the due date");
+checkEq(0L, Fine.fine(thu, thu.minusDays(4), 5, 100, sun), "early");
+checkEq(5L, Fine.fine(thu, thu.plusDays(1), 5, 100, sun), "one day");
+checkEq(15L, Fine.fine(thu, thu.plusDays(4), 5, 100, sun), "the Sunday is free");
+checkEq(20L, Fine.fine(thu, thu.plusDays(4), 5, 100, Set.of()), "no closed days");
+LocalDate sunday = LocalDate.of(2026, 5, 17);
+checkEq(0L, Fine.fine(sunday, sunday.plusDays(1), 5, 100, sun), "due on Sunday moves to Monday");
+checkEq(5L, Fine.fine(sunday, sunday.plusDays(2), 5, 100, sun), "Tuesday is late");
+checkEq(0L, Fine.fine(LocalDate.of(2026, 5, 16), LocalDate.of(2026, 5, 18), 5, 100, Set.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)), "over the weekend");
+checkEq(100L, Fine.fine(thu, thu.plusDays(60), 5, 100, sun), "cap");
+boolean bad = false;
+try { Fine.fine(thu, thu.plusDays(1), 5, 100, EnumSet.allOf(DayOfWeek.class)); } catch (IllegalArgumentException e) { bad = true; }
+check(bad, "always closed");
+long t = System.nanoTime();
+for (int i = 0; i < 200; i++) checkEq(100L, Fine.fine(thu, LocalDate.of(900_000, 1, 1), 5, 100, sun), "very late");
+check(System.nanoTime() - t < 5_000_000_000L, "stops at the cap");`, `class Fine {
+    static long fine(java.time.LocalDate due, java.time.LocalDate back, long rate, long cap, java.util.Set<java.time.DayOfWeek> closed) {
+        if (closed.size() == 7) throw new IllegalArgumentException("always closed");
+        while (closed.contains(due.getDayOfWeek())) due = due.plusDays(1);
+        long sum = 0;
+        for (var d = due.plusDays(1); !d.isAfter(back) && sum < cap; d = d.plusDays(1))
+            if (!closed.contains(d.getDayOfWeek())) sum += rate;
+        return Math.min(cap, sum);
+    }
+}`],
+],
+'lld-atm': [
+  ['m', 'Why can debiting the account and paying out notes not be one transaction?', ['The bank forbids it', 'Paper cannot be rolled back by a database', 'It would be too slow', 'Java has no transactions'], 1, 'So the order of the steps and the recovery matter.'],
+  ['m', 'What is the right order for a withdrawal?', ['Plan notes, hold the amount, dispense, commit', 'Debit, dispense', 'Dispense, then debit', 'Commit, hold, dispense'], 0, 'If nothing comes out, the hold is released; nobody loses money.'],
+  ['m', 'Why plan the notes before asking the bank?', ['Notes are faster', 'The bank does not know the amount', 'It avoids the PIN', 'An amount that cannot be paid should not create a hold'], 3, 'It fails without any effect.'],
+  ['m', 'Where are wrong PIN attempts counted?', ['On the keypad', 'In the machine', 'At the bank', 'On the receipt'], 2, 'Otherwise a thief would have three attempts at every machine.'],
+  ['m', 'Why is a PIN kept in a `char[]` rather than a `String`?', ['It is shorter', 'The array can be overwritten after use', 'Strings cannot hold digits', 'char is encrypted'], 1, 'A String stays in memory until it is collected and may appear in a heap dump.'],
+  ['m', 'When does the greedy choice of notes fail?', ['With limited or missing small notes', 'With large amounts', 'With an even number of notes', 'Never'], 0, '800 from one 500 and four 200s ends with a rest of 100.'],
+  ['m', 'What is the weakness of the chain of responsibility for notes?', ['It needs too many classes', 'It is not object-oriented', 'It is recursive', 'No handler can take back its decision'], 3, 'It is the greedy algorithm in the form of objects.'],
+  ['m', 'Why divide the amount by 100 before the dynamic programming?', ['For rounding', 'To avoid negative numbers', 'The table becomes 100 times smaller', 'Because of the currency'], 2, 'All notes are multiples of 100.'],
+  ['m', 'What should `dispense` return?', ['Nothing', 'The amount that really came out', 'true or false', 'The time'], 1, 'A jam after three of four notes cannot be described by a boolean.'],
+  ['m', 'What is the purpose of the journal?', ['After a restart it shows which step was the last', 'To print receipts', 'To count customers', 'To store the PIN'], 0, 'It is a write-ahead log: written before each step with an effect.'],
+  ['m', 'The last entry is `HELD T3`. What does recovery do?', ['Commit T3', 'Pay out the money', 'Call a technician', 'Release T3'], 3, 'The payout has not begun.'],
+  ['m', 'The last entry is `DISPENSING T3`. Why is this case special?', ['The bank is offline', 'The PIN is missing', 'Nobody knows whether notes came out; they must be counted', 'It cannot occur'], 2, 'The hardware was at work when the power failed.'],
+  ['m', 'Why must `commit(id, …)` be idempotent?', ['For speed', 'After a lost answer or a restart it is repeated', 'Because ids are random', 'The bank demands two commits'], 1, 'The second call with the same id must not debit again.'],
+  ['m', 'Why does the card come back before the money?', ['People leave when they have the money and forget the card', 'The slot is shared', 'The bank wants it', 'The card is needed for the receipt'], 0, 'A rule from practice that belongs in the state machine.'],
+  ['m', 'Two cards of the same account withdraw at two machines at once. What protects the balance?', ['The journals', 'The state machine', 'The daily limit of the machine', 'The atomic hold at the bank'], 3, 'balance − held >= amount is checked and changed in one step.'],
+  ['m', 'Why is `Atm.getInstance()` a poor idea?', ['It is slow', 'It needs a thread', 'Tests cannot create fresh machines with other cassettes and fakes', 'Singletons are forbidden'], 2, 'Create one object in main and pass the dependencies.'],
+  ['m', 'When does the command pattern (`Transaction` objects) pay off?', ['Always', 'As soon as there are several kinds of transaction', 'Only for the PIN', 'Never in Java'], 1, 'The session then knows one interface instead of a method per kind.'],
+  ['m', 'Notes are not taken and are pulled in again. Why is the account not credited automatically?', ['Someone may have taken part of the bundle; the notes are counted first', 'The bank is closed', 'The hold has expired', 'It would be a second transaction'], 0, 'Automatic credit was used for fraud.'],
+  ['m', 'Which invariant describes the correct machine?', ['The cassettes are never empty', 'There is always a card', 'The balance never falls', 'Money given equals money debited, and no hold remains'], 3, 'It is tested with a crash after every step.'],
+  ['m', 'What advantage does an enum-based state table have here over one class per state?', ['It is faster', 'It allows more states', 'Few states and events are visible in one place', 'It needs no checks'], 2, 'With much behaviour per state the pattern with classes pays off.'],
+  ['o', `int[] notes = {500, 200, 100}, count = {1, 4, 0};
+int rest = 800;
+for (int i = 0; i < notes.length; i++) { int k = Math.min(count[i], rest / notes[i]); rest -= k * notes[i]; System.out.print(k + " "); }
+System.out.println("rest " + rest);`, ['0 4 0 rest 0', '1 1 0 rest 100', '1 1 1 rest 0', '1 2 0 rest -100'], 1, 'Greedy takes the 500 and one 200, then it is stuck.'],
+  ['o', `int[] coins = {1, 3, 4};
+int[] best = new int[7];
+for (int a = 1; a < best.length; a++) {
+    best[a] = Integer.MAX_VALUE;
+    for (int c : coins) if (c <= a) best[a] = Math.min(best[a], best[a - c] + 1);
+}
+System.out.println(Arrays.toString(best));`, ['[0, 1, 2, 1, 1, 2, 2]', '[0, 1, 2, 1, 1, 2, 3]', '[0, 1, 2, 3, 1, 2, 3]', '[1, 1, 2, 1, 1, 2, 2]'], 0, '6 = 3 + 3; greedy would need 4 + 1 + 1.'],
+  ['o', `char[] pin = "4711".toCharArray();
+boolean ok;
+try { ok = Arrays.equals(pin, new char[] {'4', '7', '1', '1'}); }
+finally { Arrays.fill(pin, '0'); }
+System.out.println(ok + " " + new String(pin));`, ['true 4711', 'false 0000', 'false 4711', 'true 0000'], 3, 'The comparison takes place before finally overwrites the array.'],
+  ['o', `Map<String, Long> holds = new HashMap<>(Map.of("T1", 800L));
+long balance = 5000;
+for (int i = 0; i < 2; i++) { Long h = holds.remove("T1"); if (h != null) balance -= 600; }
+System.out.println(balance + " " + holds.size());`, ['3800 0', '4200 0', '4400 0', '4400 1'], 2, 'The second commit finds no hold and changes nothing.'],
+  ['o', `List<String> journal = List.of("HELD T1", "DISPENSING T1", "DISPENSED T1 800", "COMMITTED T1", "HELD T2", "DISPENSING T2", "HELD T3");
+Map<String, String> last = new TreeMap<>();
+for (String line : journal) { String[] p = line.split(" "); last.put(p[1], p[0]); }
+last.values().remove("COMMITTED");
+System.out.println(last);`, ['{T1=COMMITTED, T2=DISPENSING, T3=HELD}', '{T2=DISPENSING, T3=HELD}', '{T2=HELD, T3=HELD}', '{T3=HELD}'], 1, 'Later lines overwrite earlier ones; T1 is finished.'],
+  ['o', `public class Main {
+    enum State {
+        IDLE { State card() { return PIN; } }, PIN { State pin(boolean ok) { return ok ? MENU : PIN; } }, MENU;
+        State card() { throw new IllegalStateException("card in " + this); }
+        State pin(boolean ok) { throw new IllegalStateException("pin in " + this); }
+    }
+    public static void main(String[] args) {
+        State s = State.IDLE.card().pin(false).pin(true);
+        System.out.print(s + " ");
+        try { s.card(); } catch (IllegalStateException e) { System.out.println(e.getMessage()); }
+    }
+}`, ['MENU card in MENU', 'PIN card in PIN', 'MENU null', 'IDLE card in IDLE'], 0, 'Only IDLE overrides card(); all others inherit the refusal.'],
+  ['o', `long balance = 1000, held = 0;
+StringBuilder sb = new StringBuilder();
+for (long a : new long[] {600, 600, 400}) {
+    if (balance - held >= a) { held += a; sb.append("hold "); } else sb.append("no ");
+}
+balance -= 600; held -= 600;
+System.out.println(sb + "" + balance + " " + held);`, ['hold hold hold 400 1000', 'hold no no 400 0', 'hold no hold 400 0', 'hold no hold 400 400'], 3, 'The second 600 is refused; after one commit 400 are still held.'],
+  ['o', `int wrong = 0;
+String state = "PIN";
+for (String p : new String[] {"1", "2", "4711", "3", "4", "5", "4711"}) {
+    if (state.equals("BLOCKED")) break;
+    if (p.equals("4711")) { wrong = 0; System.out.print("ok "); }
+    else if (++wrong == 3) { state = "BLOCKED"; System.out.print("blocked "); }
+}
+System.out.println(wrong);`, ['ok ok 0', 'blocked 3', 'ok blocked 3', 'ok blocked ok 0'], 2, 'The right PIN resets the counter; then three wrong ones in a row block the card.'],
+  ['o', `int amount = 850;
+int[] options = IntStream.iterate(100, a -> a <= 2000, a -> a + 100).filter(a -> Math.abs(a - amount) <= 100).toArray();
+System.out.println(amount % 100 == 0 ? "ok" : "try " + Arrays.toString(options));`, ['ok', 'try [800, 900]', 'try [750, 950]', 'try [800, 900, 1000]'], 1, '850 is not a multiple of 100; the nearest amounts are offered.'],
+  ['o', `SortedMap<Integer, Integer> plan = new TreeMap<>(Comparator.reverseOrder());
+plan.put(100, 1); plan.put(2000, 1); plan.put(500, 2);
+System.out.println(plan + " " + plan.entrySet().stream().mapToInt(e -> e.getKey() * e.getValue()).sum());`, ['{2000=1, 500=2, 100=1} 3100', '{100=1, 500=2, 2000=1} 3100', '{100=1, 2000=1, 500=2} 3100', '{2000=1, 500=2, 100=1} 2600'], 0, 'The reversed order puts large notes first.'],
+  ['o', `int planned = 4, sensor = 3, note = 200;
+long hold = planned * note, given = Math.min(planned, sensor) * note;
+System.out.println("debit " + given + ", release " + (hold - given) + ", " + (given < hold ? "OUT_OF_SERVICE" : "IDLE"));`, ['debit 800, release 0, IDLE', 'debit 0, release 800, OUT_OF_SERVICE', 'debit 600, release 800, OUT_OF_SERVICE', 'debit 600, release 200, OUT_OF_SERVICE'], 3, 'Only what came out is debited, and the machine stops.'],
+  ['o', `public class Main {
+    record Card(String number, String pin) {
+        @Override public String toString() { return "Card[**** " + number.substring(number.length() - 4) + "]"; }
+    }
+    public static void main(String[] args) {
+        System.out.println(new Card("1234567812345678", "4711"));
+    }
+}`, ['Card[number=1234567812345678, pin=4711]', 'Card[**** 1234]', 'Card[**** 5678]', 'Card[**** 4711]'], 2, 'Without the override the record would print number and PIN into any log.'],
+  ['t', 'Which classes and interfaces do you need for an ATM?', 'The Atm holds the session: a state (IDLE, PIN_ENTRY, MENU, OUT_OF_SERVICE), the current card, and methods for the events insert, pin, withdraw and cancel. A NotePlanner calculates which notes are used for an amount with the current cassettes. Outside are three interfaces: Bank with verify, hold, commit and release; Dispenser, which reports the amount that came out; Journal, which stores each step durably.\nWith fakes for these interfaces all cases can be tested, including a jam and a power cut. If more kinds of transaction are added, each becomes an object with its own execution. The logic knows neither the network protocol nor the hardware driver.'],
+  ['t', 'In which order do you debit the account and pay out the money, and why?', 'Neither simply first. If the account is debited first and the notes jam, the customer has lost money; if the notes come first and the connection breaks, the bank has. So I plan the notes, ask the bank to hold the amount, pay out, and then commit the hold with the amount that really came out. If nothing comes out, the hold is released.\nEach step is preceded by an entry in the journal. If the commit does not arrive, it is repeated with the same id until the bank confirms, and a repetition does no harm. The remaining unclear moment is a power cut during the payout, which is solved by counting the notes.'],
+  ['t', 'Why can the greedy algorithm for banknotes be wrong? What do you use instead?', 'Greedy always takes the largest possible note and never goes back. With one 500, four 200s and no 100, it takes 500 and 200 for an amount of 800 and is stuck with a rest of 100, although four 200s would do. With unlimited notes of 100, 200, 500 and 2000 it is optimal, but cassettes are limited.\nI use dynamic programming over the amount in units of 100: for each denomination and each amount the smallest number of notes, trying 0 to the available count. The numbers are remembered to reconstruct the plan. With four denominations backtracking is sufficient as well. The chain of responsibility that is often shown is greedy in object form and has the same error.'],
+  ['t', 'What happens if the power fails during a withdrawal?', 'Everything in memory is lost, but the journal and the bank remain. Before each step with an effect the machine has written an entry: HELD, DISPENSING, DISPENSED with the amount, COMMITTED. After the restart it looks at the last entry of every unfinished transaction.\nHELD: the payout has not begun, so release the hold. DISPENSED: the money is out, so repeat the commit; the id makes a second commit harmless. DISPENSING: nobody knows whether the hardware finished, so the case is marked, the notes are counted and a person decides. The design cannot remove this window, but it makes it small and visible. The same idea is used by databases as a write-ahead log.'],
+  ['t', 'State pattern or enum with checks: what do you choose for the ATM?', 'For four states and four or five events I choose an enum and a check at the beginning of each method, or an enum whose constants override the allowed events, while the default implementation refuses. Everything can be read on one page, and a test can walk through all combinations of state and event.\nThe classic state pattern with one class per state pays off when each state has a lot of its own behaviour and data, or when states are added by other teams. The price is that the transitions are spread over many files. In both cases it is decisive that every combination which is not listed is refused, instead of testing for null in many places.'],
+  ['t', 'How do you treat the PIN securely in the design?', 'The machine does not know the right PIN and does not decide. The keypad encrypts the input in hardware, the bank verifies it and counts the wrong attempts, because a counter in the machine would give a thief three attempts at each one. After three failures the bank blocks the card.\nIn the program the PIN is a char array that is overwritten in a finally block; a String would remain in memory until garbage collection. It never appears in logs, journal or toString, which is a real risk with records, as they print all fields. If hashes are compared, MessageDigest.isEqual is used, because its time does not depend on the position of the first difference.'],
+  ['t', 'How do you handle a jam after three of four notes?', 'The dispenser has sensors and reports how much came out, not just success or failure. The amount given goes into the journal and into the commit: the bank debits 600 and releases the remaining 200 of the hold. The customer sees a message and gets a receipt with the right amount.\nThe machine changes to OUT_OF_SERVICE and informs the service, because the next customer would meet the same jam. The contents of the cassettes are no longer certain and must be counted. In the test a fake dispenser simulates the jam after any number of notes, and I check that the debited amount equals the amount given and that no hold remains.'],
+  ['t', 'How do you test the ATM thoroughly without hardware?', 'The planner is compared with a brute-force search for random cassettes and amounts: the sum is right, no cassette becomes negative, and the number of notes is minimal. For the session I test every event in every state against a small table. A fake bank refuses PINs and amounts, a fake dispenser jams after k notes.\nThe most valuable test simulates a power cut: the run is stopped by an exception after each step in turn, then a new machine is started with the same journal and bank. Afterwards the amount given must equal the amount debited and nothing may be held, except in the one case that is reported for counting by hand.'],
+  ['t', 'The bank cannot be reached. What may the machine do?', 'The safe answer is to refuse withdrawals and return the card, since neither PIN nor balance can be checked. Some banks allow a small amount offline: the chip of the card verifies the PIN and keeps an offline limit, and the transaction is stored in the journal and sent later. The bank accepts a small risk for better service; this is a business decision that I would ask for.\nThe case “hold confirmed, then the connection breaks” is different: the money may be paid out, and the commit is repeated until it arrives. A timeout of the hold itself is unclear, so the machine sends a release with its id and pays nothing.'],
+  ['t', 'How would you extend the design with deposits and transfers?', 'Each kind of transaction becomes an object with a common interface, so the session in the state MENU only starts a Transaction and does not know the details. Balance and transfer only talk to the bank. A deposit mirrors the withdrawal: a note acceptor counts and checks the notes and holds them in an escrow compartment; the customer confirms the amount; then the notes are moved to the cassettes and the bank credits the account.\nThe same questions return: what if the power fails between moving and crediting? So the journal gets the entries COUNTED, STORED and CREDITED, and the credit is repeated with its id. Notes from deposits that pass the check can refill the cassettes, which the planner takes into account.'],
+  ['c', 'Fewest notes with limited cassettes', 'Write `class Notes` with `static int[] plan(int amount, int[] notes, int[] count)`: how many of each note are used so that the sum is exact and the **number of notes is minimal**; `null` if impossible. Amount 0 gives all zeros. If several plans have the same number, any is fine. `amount` ≤ 5 000, notes ≥ 1.', `class Notes {
+    static int[] plan(int amount, int[] notes, int[] count) {
+        int[] used = new int[notes.length];
+        for (int i = 0; i < notes.length; i++) {
+            used[i] = Math.min(count[i], amount / notes[i]);
+            amount -= used[i] * notes[i];
+        }
+        return amount == 0 ? used : null;
+    }
+}`, `checkEq("[0, 4, 0]", Arrays.toString(Notes.plan(800, new int[] {500, 200, 100}, new int[] {1, 4, 0})), "greedy is stuck here");
+checkEq(null, Notes.plan(300, new int[] {500, 200, 100}, new int[] {1, 4, 0}), "impossible");
+checkEq("[0, 0]", Arrays.toString(Notes.plan(0, new int[] {5, 2}, new int[] {1, 1})), "nothing");
+checkEq("[0, 2, 0]", Arrays.toString(Notes.plan(6, new int[] {4, 3, 1}, new int[] {9, 9, 9})), "3 + 3");
+Random r = new Random(6);
+for (int round = 0; round < 400; round++) {
+    int[] notes = {1 + r.nextInt(4), 5 + r.nextInt(4), 9 + r.nextInt(6)}, count = {r.nextInt(5), r.nextInt(5), r.nextInt(5)};
+    int amount = r.nextInt(60), best = -1;
+    for (int a = 0; a <= count[0]; a++) for (int b = 0; b <= count[1]; b++) for (int c = 0; c <= count[2]; c++)
+        if (a * notes[0] + b * notes[1] + c * notes[2] == amount && (best < 0 || a + b + c < best)) best = a + b + c;
+    int[] p = Notes.plan(amount, notes, count);
+    if (best < 0) { if (p != null) check(false, "should be impossible"); continue; }
+    if (p == null) { check(false, "a plan exists"); continue; }
+    int sum = 0, n = 0;
+    for (int i = 0; i < 3; i++) { sum += p[i] * notes[i]; n += p[i]; if (p[i] < 0 || p[i] > count[i]) check(false, "more than in the cassette"); }
+    if (sum != amount || n != best) check(false, "wrong sum or not minimal");
+}
+check(true, "random cassettes");`, `class Notes {
+    static int[] plan(int amount, int[] notes, int[] count) {
+        int none = Integer.MAX_VALUE / 2;
+        int[] best = new int[amount + 1];
+        java.util.Arrays.fill(best, none);
+        best[0] = 0;
+        int[][] used = new int[notes.length][amount + 1];
+        for (int i = 0; i < notes.length; i++) {
+            int[] next = best.clone();
+            for (int a = notes[i]; a <= amount; a++)
+                for (int k = 1; k <= count[i] && k * notes[i] <= a; k++)
+                    if (best[a - k * notes[i]] + k < next[a]) { next[a] = best[a - k * notes[i]] + k; used[i][a] = k; }
+            best = next;
+        }
+        if (best[amount] >= none) return null;
+        int[] plan = new int[notes.length];
+        for (int i = notes.length - 1, a = amount; i >= 0; i--) {
+            plan[i] = used[i][a];
+            a -= plan[i] * notes[i];
+        }
+        return plan;
+    }
+}`],
+  ['c', 'Session as a state machine', 'Write `class Session` with constructor `Session(String pin)`, `String state()` (`IDLE`, `PIN`, `MENU`, `BLOCKED`), `boolean card()` (IDLE → PIN), `boolean pin(String input)`: right → MENU, wrong → stays in PIN, third wrong one **in a row** (also across several cards inserted) → BLOCKED; `boolean withdraw()` (MENU → IDLE), `boolean cancel()` (PIN or MENU → IDLE). The methods return whether the event was allowed; for `pin` whether the PIN was right. In BLOCKED nothing is allowed.', `class Session {
+    private final String pin;
+    private String state = "IDLE";
+    private int wrong;
+    Session(String pin) { this.pin = pin; }
+    String state() { return state; }
+    boolean card() { state = "PIN"; wrong = 0; return true; }
+    boolean pin(String input) { if (input.equals(pin)) { state = "MENU"; return true; } if (++wrong == 3) state = "BLOCKED"; return false; }
+    boolean withdraw() { state = "IDLE"; return true; }
+    boolean cancel() { state = "IDLE"; return true; }
+}`, `Session s = new Session("4711");
+check(!s.withdraw(), "without a card");
+check(!s.pin("4711"), "PIN without a card");
+check(!s.cancel(), "nothing to cancel");
+checkEq("IDLE", s.state(), "still idle");
+check(s.card(), "card");
+check(!s.card(), "a second card");
+check(!s.withdraw(), "without a PIN");
+check(!s.pin("1"), "wrong 1");
+check(s.pin("4711"), "right");
+checkEq("MENU", s.state(), "menu");
+check(!s.pin("4711"), "no PIN in the menu");
+checkEq("MENU", s.state(), "unchanged");
+check(s.withdraw(), "money");
+checkEq("IDLE", s.state(), "card is out");
+s.card(); s.pin("1"); s.pin("2");
+check(s.cancel(), "the thief cancels");
+s.card();
+check(!s.pin("3"), "third wrong one");
+checkEq("BLOCKED", s.state(), "the counter survives the cancel");
+check(!s.card() && !s.pin("4711") && !s.withdraw() && !s.cancel(), "nothing is possible");
+checkEq("BLOCKED", s.state(), "for good");
+Session t = new Session("1");
+t.card(); t.pin("x"); t.pin("x"); t.pin("1"); t.cancel(); t.card(); t.pin("x"); t.pin("x");
+checkEq("PIN", t.state(), "the right PIN has reset the counter");`, `class Session {
+    private final String pin;
+    private String state = "IDLE";
+    private int wrong;
+    Session(String pin) { this.pin = pin; }
+    String state() { return state; }
+    private boolean go(String to, String... from) {
+        if (!java.util.List.of(from).contains(state)) return false;
+        state = to;
+        return true;
+    }
+    boolean card() { return go("PIN", "IDLE"); }
+    boolean pin(String input) {
+        if (!state.equals("PIN")) return false;
+        if (input.equals(pin)) { wrong = 0; state = "MENU"; return true; }
+        if (++wrong == 3) state = "BLOCKED";
+        return false;
+    }
+    boolean withdraw() { return go("IDLE", "MENU"); }
+    boolean cancel() { return go("IDLE", "PIN", "MENU"); }
+}`],
+  ['c', 'Recovery from the journal', 'Write `class Recovery` with `static java.util.List<String> actions(java.util.List<String> journal)`. Lines: `HELD id amount`, `DISPENSING id`, `DISPENSED id given`, `COMMITTED id`, `RELEASED id`. For each transaction whose **last** line is not final (COMMITTED/RELEASED) return an action, in the order of the first appearance: `release id`, `count id`, `commit id given`; if `given` is 0: `release id`. An incomplete last line of the file (the power failed while writing: fewer words than expected) is ignored.', `class Recovery {
+    static java.util.List<String> actions(java.util.List<String> journal) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String line : journal) if (line.startsWith("HELD")) out.add("release " + line.split(" ")[1]);
+        return out;
+    }
+}`, `checkEq(List.of(), Recovery.actions(List.of()), "empty");
+checkEq(List.of(), Recovery.actions(List.of("HELD T1 800", "DISPENSING T1", "DISPENSED T1 800", "COMMITTED T1", "HELD T2 5", "RELEASED T2")), "all finished");
+checkEq(List.of("release T1"), Recovery.actions(List.of("HELD T1 800")), "held only");
+checkEq(List.of("count T1"), Recovery.actions(List.of("HELD T1 800", "DISPENSING T1")), "unclear");
+checkEq(List.of("commit T1 600"), Recovery.actions(List.of("HELD T1 800", "DISPENSING T1", "DISPENSED T1 600")), "given but not debited");
+checkEq(List.of("release T1"), Recovery.actions(List.of("HELD T1 800", "DISPENSING T1", "DISPENSED T1 0")), "nothing came out");
+checkEq(List.of("commit T2 100", "release T3"), Recovery.actions(List.of("HELD T1 1", "HELD T2 100", "RELEASED T1", "DISPENSING T2", "HELD T3 7", "DISPENSED T2 100")), "several, in order");
+checkEq(List.of("count T1"), Recovery.actions(List.of("HELD T1 800", "DISPENSING T1", "DISPENSED T1")), "half a line does not count");
+checkEq(List.of("release T1"), Recovery.actions(List.of("HELD T1 800", "DISPENSING")), "half a line without an id");`, `class Recovery {
+    private static final java.util.Map<String, Integer> WORDS = java.util.Map.of("HELD", 3, "DISPENSING", 2, "DISPENSED", 3, "COMMITTED", 2, "RELEASED", 2);
+    static java.util.List<String> actions(java.util.List<String> journal) {
+        java.util.Map<String, String[]> last = new java.util.LinkedHashMap<>();
+        for (String line : journal) {
+            String[] p = line.split(" ");
+            if (p.length == WORDS.getOrDefault(p[0], -1)) last.put(p[1], p);
+        }
+        java.util.List<String> out = new java.util.ArrayList<>();
+        last.forEach((id, p) -> {
+            switch (p[0]) {
+                case "HELD" -> out.add("release " + id);
+                case "DISPENSING" -> out.add("count " + id);
+                case "DISPENSED" -> out.add(p[2].equals("0") ? "release " + id : "commit " + id + " " + p[2]);
+                default -> { }
+            }
+        });
+        return out;
+    }
+}`],
+],
+'lld-vending-machine': [
+  ['m', 'What should you write down before any code?', ['The database schema', 'The table of states and events', 'The class diagram of all products', 'The thread pool'], 1, 'The code is then a transcript of this table.'],
+  ['m', 'Which of these is a state of the machine?', ['Slot A3 is empty', 'The price of water', 'The motor is running', 'The coin 200'], 2, 'It changes the reaction to every event.'],
+  ['m', 'Which events are typically forgotten?', ['`dropped` and `stuck` from the hardware', '`coin`', '`select`', '`cancel`'], 0, 'The motor takes time, and the result arrives later.'],
+  ['m', 'A coin is inserted while the motor is running. What should happen?', ['It disappears', 'The sale is cancelled', 'An exception ends the program', 'It falls through into the return tray'], 3, 'The money of the customer must never vanish.'],
+  ['m', 'When is the number of products in a slot reduced?', ['At select', 'When the sensor reports that the product has dropped', 'When the coin is inserted', 'At night'], 1, 'If it gets stuck, the count is still right.'],
+  ['m', 'Why does the machine need no reservation of stock?', ['It has infinite stock', 'Slots are immutable', 'While it is vending it accepts no other selection', 'Products are cheap'], 2, 'The state itself protects the product.'],
+  ['m', 'Change of 60 is needed; tubes: 50 × 1, 20 × 3, 10 × 0. What is right?', ['20 + 20 + 20', '50 + 10', 'Impossible', '50 + 20'], 0, 'Greedy would take the 50 and be stuck.'],
+  ['m', 'Which coins may be used for the change?', ['Only those from the morning', 'Only the inserted ones', 'None', 'The store plus the coins just inserted'], 3, 'The inserted coins are already in the machine.'],
+  ['m', 'Why check for change before starting the motor?', ['The motor is slow', 'Afterwards the product is out and the sale cannot be refused any more', 'To save electricity', 'Because of the sensor'], 1, 'The customer can still pay exactly or cancel.'],
+  ['m', 'Where is the planned change best kept?', ['In a static field', 'It is calculated again later', 'In the state Vending', 'On the display'], 2, 'At dropped() it is only executed.'],
+  ['m', 'What is an advantage of sealed states with records over the classic state pattern?', ['Data exists only in the states where it makes sense', 'They are faster', 'They need no switch', 'They can be extended by others'], 0, 'Credit and planned change cannot exist in Idle.'],
+  ['m', 'What is an advantage of a pure function `next(state, event)`?', ['It needs no states', 'It runs in parallel', 'It avoids records', 'It can be tested without hardware and replayed'], 3, 'The shell executes the returned actions.'],
+  ['m', 'What does the customer get back if the product is stuck?', ['Only the change', 'The whole credit', 'Nothing', 'A second product'], 1, 'There was no sale; the slot is blocked.'],
+  ['m', 'Why does the timeout carry the number of the sale?', ['To count sales', 'To sort the queue', 'A late timeout must not affect the next customer', 'For the receipt'], 2, 'If the number does not fit, the event is ignored.'],
+  ['m', 'What is the advantage of one queue and one thread for all events?', ['No locks, and a fixed order that can be logged', 'Higher speed on many cores', 'No states are needed', 'Events cannot be late'], 0, 'This is an event loop, as in Netty or Redis.'],
+  ['m', 'What must be avoided inside an event loop?', ['Switch', 'Records', 'Lists', 'Blocking calls such as waiting for the motor'], 3, 'Otherwise all other events have to wait.'],
+  ['m', 'Which equation must always hold?', ['credit = price', 'coins in the box = start + sales + credit', 'sales = number of products', 'box = 0 in the evening'], 1, 'Random events against this equation find forgotten cases.'],
+  ['m', 'Why do service functions belong in an interface of their own?', ['For speed', 'Because Java requires it', 'Customer code then cannot call `setPrice`', 'To save memory'], 2, 'Only the holder of the key gets the ServicePanel.'],
+  ['m', 'How does a card payment map onto the sale?', ['Authorise at select, capture at dropped, cancel at stuck', 'Capture at once', 'Pay the next day', 'As a coin of value 0'], 0, 'It is hold and commit again.'],
+  ['m', 'Where does the price belong?', ['In the product class', 'In the customer', 'In the state', 'In the slot'], 3, 'The same product may cost different amounts in different places.'],
+  ['o', `public class Main {
+    sealed interface S permits Idle, Credit {}
+    record Idle() implements S {}
+    record Credit(int cents) implements S {}
+    static S coin(S s, int c) { return switch (s) { case Idle i -> new Credit(c); case Credit(int old) -> new Credit(old + c); }; }
+    public static void main(String[] args) { System.out.println(coin(coin(new Idle(), 100), 50)); }
+}`, ['Credit[cents=100]', 'Credit[cents=150]', 'Idle[]', 'Credit[cents=50]'], 1, 'The record pattern takes out the old credit.'],
+  ['o', `int[] coins = {50, 20, 10}, count = {1, 3, 0};
+int greedyRest = 60;
+for (int i = 0; i < 3; i++) greedyRest -= Math.min(count[i], greedyRest / coins[i]) * coins[i];
+boolean possible = false;
+for (int a = 0; a <= count[0]; a++) for (int b = 0; b <= count[1]; b++) for (int c = 0; c <= count[2]; c++)
+    if (a * 50 + b * 20 + c * 10 == 60) possible = true;
+System.out.println(greedyRest + " " + possible);`, ['10 true', '0 true', '10 false', '60 false'], 0, 'Greedy is stuck with 10 left, although 3 × 20 works.'],
+  ['o', `int start = 500, sales = 0, credit = 0, box = 500;
+credit += 200; box += 200;              // coin
+int price = 130;
+box -= credit - price; sales += price; credit = 0;      // dropped, change 70
+System.out.println(box + " " + (box == start + sales + credit));`, ['700 false', '570 true', '630 false', '630 true'], 3, '500 + 200 − 70 = 630 = 500 + 130.'],
+  ['o', `int current = 18;
+StringBuilder sb = new StringBuilder();
+for (String e : List.of("timeout:17", "dropped:18", "timeout:18")) {
+    int sale = Integer.parseInt(e.split(":")[1]);
+    if (sale != current) { sb.append("ignored "); continue; }
+    sb.append(e.split(":")[0]).append(' ');
+    current = 0;
+}
+System.out.println(sb.toString().trim());`, ['timeout dropped timeout', 'timeout ignored ignored', 'ignored dropped ignored', 'ignored dropped timeout'], 2, 'The old timeout does not fit, and the last one comes after the end of the sale.'],
+  ['o', `public class Main {
+    interface State { default State coin(int c) { System.out.print("coin refused "); return this; } default State dropped() { System.out.print("dropped refused "); return this; } }
+    static class Idle implements State { public State coin(int c) { return new Vending(); } }
+    static class Vending implements State { public State dropped() { return new Idle(); } }
+    public static void main(String[] args) {
+        State s = new Idle();
+        s = s.dropped().coin(100).coin(50).dropped();
+        System.out.println(s.getClass().getSimpleName());
+    }
+}`, ['dropped refused Idle', 'dropped refused coin refused Idle', 'coin refused dropped refused Vending', 'coin refused Vending'], 1, 'The default methods refuse and stay in the state.'],
+  ['o', `Map<String, Integer> count = new TreeMap<>(Map.of("A1", 1));
+String state = "CREDIT", vending = null;
+for (String e : List.of("select", "stuck", "select", "dropped", "select")) {
+    if (e.equals("select")) { if (count.get("A1") > 0) { vending = "A1"; System.out.print("motor "); } else System.out.print("empty "); }
+    else { if (e.equals("dropped")) count.merge(vending, -1, Integer::sum); vending = null; }
+}
+System.out.println(count);`, ['motor empty empty {A1=0}', 'motor motor motor {A1=0}', 'motor motor empty {A1=-1}', 'motor motor empty {A1=0}'], 3, 'The count falls only when the product has really dropped.'],
+  ['o', `Deque<Integer> tray = new ArrayDeque<>();
+int credit = 0;
+for (int c : new int[] {100, 20, 50}) { credit += c; tray.add(c); }
+int back = 0;
+StringBuilder sb = new StringBuilder();
+while (!tray.isEmpty()) { int c = tray.poll(); back += c; sb.append(c).append(' '); }
+System.out.println(sb + "" + (back == credit));`, ['100 20 50 true', '50 20 100 true', '100 50 20 true', '170 true'], 0, 'With an intermediate tray the customer gets back the same coins.'],
+  ['o', `java.util.concurrent.BlockingQueue<String> q = new java.util.concurrent.LinkedBlockingQueue<>(List.of("coin", "select", "cancel"));
+String state = "IDLE";
+while (!q.isEmpty()) {
+    String e = q.take();
+    state = switch (state + "/" + e) { case "IDLE/coin" -> "CREDIT"; case "CREDIT/select" -> "VENDING"; case "CREDIT/cancel" -> "IDLE"; default -> state; };
+}
+System.out.println(state);`, ['IDLE', 'CREDIT', 'VENDING', 'cancel'], 2, 'cancel during vending is not in the table and is ignored.'],
+  ['o', `int price = 130;
+for (int credit : new int[] {100, 130, 200})
+    System.out.print((credit < price ? (price - credit) + " missing" : "change " + (credit - price)) + "; ");`, ['30 missing; change 0; change 70; ', '30 missing; 0 missing; change 70; ', '-30 missing; change 0; change 70; ', '100 missing; change 0; change 200; '], 0, 'Exact payment is a sale with change 0.'],
+  ['o', `public class Main {
+    interface Payment { String complete(); String undo(); }
+    record Coins(int credit, int price) implements Payment {
+        public String complete() { return "change " + (credit - price); }
+        public String undo() { return "back " + credit; }
+    }
+    record Card(String auth) implements Payment {
+        public String complete() { return "capture " + auth; }
+        public String undo() { return "void " + auth; }
+    }
+    public static void main(String[] args) {
+        System.out.println(new Coins(200, 130).undo() + ", " + new Card("x7").complete() + ", " + new Coins(200, 130).complete());
+    }
+}`, ['back 70, capture x7, change 70', 'back 200, void x7, change 70', 'change 70, capture x7, back 200', 'back 200, capture x7, change 70'], 3, 'undo returns the whole credit, complete only the rest.'],
+  ['o', `Set<Integer> payable = new TreeSet<>(Set.of(0));
+for (int coin : new int[] {50, 20, 20}) {
+    Set<Integer> next = new TreeSet<>(payable);
+    for (int p : payable) next.add(p + coin);
+    payable = next;
+}
+System.out.println(payable);`, ['[0, 20, 40, 50, 60, 90]', '[0, 20, 40, 50, 70, 90]', '[0, 20, 50, 70, 90]', '[20, 40, 50, 70, 90]'], 1, 'All sums that can be built from one 50 and two 20s.'],
+  ['o', `int start = 100, box = 100, sales = 0, credit = 0;
+box += 50;                       // coin during vending, wrongly kept
+int off = box - (start + sales + credit);
+System.out.println(off == 0 ? "ok" : "off by " + off);`, ['ok', 'off by -50', 'off by 50', 'off by 150'], 2, 'The equation shows immediately that a coin was swallowed without credit.'],
+  ['t', 'Which states and events does your vending machine have? Why no state “sold out”?', 'States: idle, credit, vending and service. Events from the customer: coin, select, cancel; from the hardware: dropped and stuck; from the operator: open and close. I draw a table with an answer for every combination, including “ignore” and “coin falls through”.\nSold out concerns a single slot; the others can still be sold. A state of the machine should change the reaction to all events. If sold out were a state, one empty slot would lead to a strange combination of states. It is a condition in the check of select. A useful test for superfluous states: two states that react equally to every event are one and the same.'],
+  ['t', 'Compare the enum with switch, the state pattern and sealed types for this machine.', 'An enum with a switch in each method is the shortest and keeps everything in one file; with many states the methods grow. In the state pattern each state is a class that implements the events it permits, and a default refuses all others. New states are easy to add, but the transitions are scattered, and shared data such as the credit must live in the machine, visible even where it makes no sense.\nWith sealed types, each state is a record with its own data, and a function maps state and event to the next state. The compiler checks completeness, impossible combinations cannot be expressed, and the function can be tested without hardware. For this size I prefer the last one.'],
+  ['t', 'How do you calculate the change, and when?', 'Before the motor starts. The amount is credit minus price; the coins available are those in the store plus the ones just inserted. As the numbers are limited, greedy may fail: for 60 with one 50, three 20s and no 10 it takes the 50 and is stuck. I use bounded dynamic programming or a search that can go back and take one coin fewer.\nIf there is no solution, the sale is refused with “please pay exactly”, while the product is still behind the glass. If there is one, the plan is stored in the state Vending and executed when the sensor reports the product. For a refund a solution always exists, because the inserted coins are in the machine.'],
+  ['t', 'What happens in the software when the product gets stuck?', 'The motor is only started; the result comes as an event. If the light barrier reports the product, the sale is completed. If a time limit passes, the machine may turn once more and then handles the event stuck: the whole credit is returned, the slot is blocked, the operator is informed. The count is not reduced and no sale is recorded.\nThe timeout carries the number of the sale. Otherwise a late timeout of the previous sale could refund the next customer. If the sensor and the timer fire at the same moment, all events go through one queue, and the first one processed ends the sale; the second no longer fits the state and is ignored.'],
+  ['t', 'Why an event loop instead of locks?', 'Customer, sensor and timer produce events in parallel. With a lock around each method it can be correct, but one must think about the order and about calls that wait while holding the lock. In an event loop all sources put events into a queue, and a single thread processes them one after the other. There is no shared mutable state between threads and no deadlock.\nIn addition the sequence of events can be recorded and replayed, which makes every bug reproducible. The condition is that no processing blocks: the motor is started and returns at once, waiting is done by a timer that sends an event. Netty, Redis and graphical user interfaces work in this way.'],
+  ['t', 'Which invariant do you use to test the machine, and how?', 'The coins in the box equal the start amount plus the sales plus the current credit. A coin raises box and credit equally, a cancellation lowers both, a sale moves the price from credit to sales and returns the rest. If somebody forgets a case, for example a coin during vending that is kept without credit, the equation is violated immediately.\nThe test sends thousands of random events, including nonsense such as dropped without a sale and outdated numbers, and checks the equation after every one. In addition I check that no tube becomes negative. The random generator has a fixed seed, so that a failure can be repeated, and then I reduce the list of events to the shortest that still fails.'],
+  ['t', 'How do you add card payment without rewriting the machine?', 'I separate what every kind of payment can do: complete and undo. For coins complete gives the planned change, undo the whole credit. For a card the amount is authorised when the product is selected, captured when it has dropped, and the authorisation is cancelled when it is stuck. The state Vending holds a Payment and does not know which kind.\nAs the terminal takes some seconds to answer, there is one new state, Authorising, with the events approved, declined and timeout. The rest of the table does not change. If the answer of the terminal is lost, the result is unknown and has to be asked for with the transaction id, just as with the online payment.'],
+  ['t', 'What must survive a power cut, and what do you do after the restart?', 'Counts, prices, contents of the coin tubes, sales and the current credit must be in non-volatile memory, written in a way that a half-written record is recognised. The state in memory is gone. If the machine was idle, nothing has to be done. If there was credit, it is still there, and the customer may continue or cancel.\nIf the motor was running, nobody knows whether the product has dropped. For small amounts one decides in favour of the customer: refund the credit, block the slot, inform the operator, who compares the count. A cash machine would not do that, but there the amounts are different. With a card, the open authorisation is cancelled.'],
+  ['t', 'How do you separate the operator’s functions from those of the customer?', 'With two interfaces. The customer’s interface has coin, select and cancel. The method open with a key returns a ServicePanel with refill, price, collect and release of blocked slots; close makes it invalid. Code that only has the customer’s view cannot change a price, and the compiler guarantees it.\nThe machine enters the state service only from idle, or returns the credit first. While the door is open, customer events are ignored and coins fall through. Everything the operator does is recorded with time and key, since takings are concerned: collected money lowers the box, and the equation of the money gets a term for withdrawals. This is the interface segregation principle in practice.'],
+  ['t', 'The interviewer wants to sell two products with one payment. What changes?', 'After dropped the state does not return to idle with the change, but to credit with the remaining amount, if this is more than zero. The change is then paid out at cancel, or automatically after some seconds without an action, for which a timer sends an event. So the plan for the change belongs to the moment of the payout.\nThe question of whether change is possible gets harder: before each sale I must check that the remaining credit can be returned completely. With the coins inserted and those in the store this is the same calculation as before. In the table only one cell changes, vending and dropped, and one event is added. This shows the value of the table.'],
+  ['c', 'Change that can go back', 'Write `class Change` with constructor `Change(java.util.Map<Integer, Integer> tubes)` (coin → count; the map is copied), `java.util.Map<Integer, Integer> give(int amount)`: takes suitable coins out and returns them (coins with count 0 are missing in the result), or returns `null` and changes nothing; `void insert(int coin)`; `int total()`. A solution must be found whenever one exists.', `class Change {
+    private final java.util.TreeMap<Integer, Integer> tubes;
+    Change(java.util.Map<Integer, Integer> tubes) { this.tubes = new java.util.TreeMap<>(tubes); }
+    java.util.Map<Integer, Integer> give(int amount) {
+        var out = new java.util.TreeMap<Integer, Integer>();
+        for (int c : tubes.descendingKeySet()) {
+            int n = Math.min(tubes.get(c), amount / c);
+            if (n > 0) { out.put(c, n); amount -= n * c; }
+        }
+        if (amount > 0) return null;
+        out.forEach((c, n) -> tubes.merge(c, -n, Integer::sum));
+        return out;
+    }
+    void insert(int coin) { tubes.merge(coin, 1, Integer::sum); }
+    int total() { return tubes.entrySet().stream().mapToInt(e -> e.getKey() * e.getValue()).sum(); }
+}`, `Change c = new Change(Map.of(100, 2, 50, 1, 20, 3, 10, 0));
+checkEq(Map.of(20, 3), c.give(60), "greedy would take the 50");
+checkEq(250, c.total(), "coins are gone");
+checkEq(null, c.give(60), "no longer possible");
+checkEq(250, c.total(), "nothing changed");
+checkEq(Map.of(), c.give(0), "nothing to give");
+c.insert(10);
+checkEq(Map.of(50, 1, 10, 1), c.give(60), "with the new coin");
+Map<Integer, Integer> mine = new HashMap<>(Map.of(5, 1));
+Change copy = new Change(mine);
+mine.put(5, 100);
+checkEq(5, copy.total(), "the map was copied");
+Random r = new Random(12);
+for (int round = 0; round < 500; round++) {
+    Map<Integer, Integer> t = new TreeMap<>(Map.of(50, r.nextInt(3), 20, r.nextInt(4), 10, r.nextInt(2), 25, r.nextInt(3)));
+    int amount = 5 * r.nextInt(50);
+    boolean possible = false;
+    for (int a = 0; a <= t.get(50); a++) for (int b = 0; b <= t.get(25); b++) for (int d = 0; d <= t.get(20); d++) for (int e = 0; e <= t.get(10); e++)
+        if (a * 50 + b * 25 + d * 20 + e * 10 == amount) possible = true;
+    Change x = new Change(t);
+    int before = x.total();
+    var got = x.give(amount);
+    if ((got != null) != possible) check(false, "possible = " + possible + " for " + amount + " from " + t);
+    if (got != null && (got.entrySet().stream().mapToInt(z -> z.getKey() * z.getValue()).sum() != amount || x.total() != before - amount)) check(false, "wrong sum");
+    if (got != null) got.forEach((coin, n) -> { if (n <= 0 || n > t.get(coin)) check(false, "impossible count"); });
+}
+check(true, "random tubes");`, `class Change {
+    private final java.util.TreeMap<Integer, Integer> tubes;
+    Change(java.util.Map<Integer, Integer> tubes) { this.tubes = new java.util.TreeMap<>(tubes); }
+    java.util.Map<Integer, Integer> give(int amount) {
+        var out = new java.util.TreeMap<Integer, Integer>();
+        if (!search(amount, tubes.isEmpty() ? null : tubes.lastKey(), out)) return null;
+        out.forEach((c, n) -> tubes.merge(c, -n, Integer::sum));
+        return out;
+    }
+    private boolean search(int rest, Integer coin, java.util.Map<Integer, Integer> out) {
+        if (rest == 0) return true;
+        if (coin == null) return false;
+        for (int n = Math.min(tubes.get(coin), rest / coin); n >= 0; n--) {
+            if (n > 0) out.put(coin, n); else out.remove(coin);
+            if (search(rest - n * coin, tubes.lowerKey(coin), out)) return true;
+        }
+        return false;
+    }
+    void insert(int coin) { tubes.merge(coin, 1, Integer::sum); }
+    int total() { return tubes.entrySet().stream().mapToInt(e -> e.getKey() * e.getValue()).sum(); }
+}`],
+  ['c', 'State machine with outdated events', 'Write `class Vm` for one product with constructor `Vm(int price, int count)`, `boolean coin(int c)` (`false`: falls through while vending), `int select()`: starts a sale and returns its number (1, 2, …) or −1 (not enough credit, empty, blocked, already vending); `int dropped(int sale)`: the change, or −1 if the number does not fit the current sale; `int stuck(int sale)`: the refund, or −1; afterwards the machine is blocked for selections; `int cancel()`: the credit returned (0 while vending); `int count()`.', `class Vm {
+    private final int price;
+    private int count, credit, sale;
+    Vm(int price, int count) { this.price = price; this.count = count; }
+    boolean coin(int c) { credit += c; return true; }
+    int select() { if (credit < price || count == 0) return -1; count--; return ++sale; }
+    int dropped(int s) { int change = credit - price; credit = 0; return change; }
+    int stuck(int s) { int back = credit; credit = 0; return back; }
+    int cancel() { int back = credit; credit = 0; return back; }
+    int count() { return count; }
+}`, `Vm v = new Vm(130, 2);
+checkEq(-1, v.select(), "no credit");
+check(v.coin(100), "coin");
+checkEq(-1, v.select(), "not enough");
+check(v.coin(50), "coin");
+checkEq(1, v.select(), "sale 1");
+checkEq(2, v.count(), "not dropped yet");
+check(!v.coin(20), "falls through");
+checkEq(-1, v.select(), "already vending");
+checkEq(0, v.cancel(), "cannot be cancelled");
+checkEq(-1, v.dropped(7), "wrong number");
+checkEq(20, v.dropped(1), "change without the coin that fell through");
+checkEq(1, v.count(), "one less");
+checkEq(-1, v.stuck(1), "outdated timeout");
+checkEq(-1, v.dropped(1), "sensor fires twice");
+v.coin(200);
+checkEq(-1, v.stuck(1), "old timeout does not hit the next customer");
+checkEq(2, v.select(), "sale 2");
+checkEq(200, v.stuck(2), "full refund");
+checkEq(1, v.count(), "still in the machine");
+v.coin(200);
+checkEq(-1, v.select(), "blocked");
+checkEq(200, v.cancel(), "coins back");
+checkEq(0, v.cancel(), "nothing more");
+Vm last = new Vm(10, 1);
+last.coin(10);
+checkEq(0, last.dropped(last.select()), "exact");
+last.coin(10);
+checkEq(-1, last.select(), "empty");`, `class Vm {
+    private final int price;
+    private int count, credit, lastSale;
+    private boolean vending, blocked;
+    Vm(int price, int count) { this.price = price; this.count = count; }
+    boolean coin(int c) {
+        if (vending) return false;
+        credit += c;
+        return true;
+    }
+    int select() {
+        if (vending || blocked || count == 0 || credit < price) return -1;
+        vending = true;
+        return ++lastSale;
+    }
+    private int end(int amount) { vending = false; credit = 0; return amount; }
+    int dropped(int sale) {
+        if (!vending || sale != lastSale) return -1;
+        count--;
+        return end(credit - price);
+    }
+    int stuck(int sale) {
+        if (!vending || sale != lastSale) return -1;
+        blocked = true;
+        return end(credit);
+    }
+    int cancel() { return vending ? 0 : end(credit); }
+    int count() { return count; }
+}`],
+  ['c', 'A table as data', 'Write `class Fsm` with `Fsm on(String state, String event, String next)` (adds a transition, returns itself; the same pair twice with another target: `IllegalStateException`), `String run(String start, java.util.List<String> events)`: the final state; events that are not in the table are ignored; and `java.util.Set<String> unreachable(String start)`: all states that occur in the table but cannot be reached from `start` (sorted).', `class Fsm {
+    private final java.util.Map<String, String> table = new java.util.HashMap<>();
+    Fsm on(String state, String event, String next) { table.put(state + event, next); return this; }
+    String run(String start, java.util.List<String> events) {
+        String s = start;
+        for (String e : events) s = table.get(s + e);
+        return s;
+    }
+    java.util.Set<String> unreachable(String start) { return new java.util.TreeSet<>(); }
+}`, `Fsm f = new Fsm().on("IDLE", "coin", "CREDIT").on("CREDIT", "coin", "CREDIT").on("CREDIT", "select", "VENDING").on("CREDIT", "cancel", "IDLE")
+    .on("VENDING", "dropped", "IDLE").on("SOLD_OUT", "refill", "IDLE").on("SOLD_OUT", "panic", "BROKEN");
+checkEq("VENDING", f.run("IDLE", List.of("coin", "coin", "select", "cancel")), "cancel is ignored while vending");
+checkEq("IDLE", f.run("IDLE", List.of("select", "dropped")), "nothing fits");
+checkEq("IDLE", f.run("IDLE", List.of()), "no events");
+checkEq("[BROKEN, SOLD_OUT]", f.unreachable("IDLE").toString(), "forgotten states");
+checkEq("[]", f.unreachable("SOLD_OUT").toString(), "everything from here");
+boolean bad = false;
+try { f.on("IDLE", "coin", "VENDING"); } catch (IllegalStateException e) { bad = true; }
+check(bad, "ambiguous table");
+f.on("IDLE", "coin", "CREDIT");
+Fsm g = new Fsm().on("A", "BC", "X").on("AB", "C", "Y");
+checkEq("X", g.run("A", List.of("BC")), "state and event are not glued together");
+checkEq("Y", g.run("AB", List.of("C")), "nor here");`, `class Fsm {
+    private final java.util.Map<String, java.util.Map<String, String>> table = new java.util.TreeMap<>();
+    Fsm on(String state, String event, String next) {
+        String old = table.computeIfAbsent(state, k -> new java.util.TreeMap<>()).putIfAbsent(event, next);
+        if (old != null && !old.equals(next)) throw new IllegalStateException(state + " + " + event + " is ambiguous");
+        return this;
+    }
+    String run(String start, java.util.List<String> events) {
+        String s = start;
+        for (String e : events) s = table.getOrDefault(s, java.util.Map.of()).getOrDefault(e, s);
+        return s;
+    }
+    java.util.Set<String> unreachable(String start) {
+        java.util.Set<String> all = new java.util.TreeSet<>(table.keySet());
+        table.values().forEach(m -> all.addAll(m.values()));
+        java.util.Deque<String> todo = new java.util.ArrayDeque<>(java.util.List.of(start));
+        java.util.Set<String> seen = new java.util.HashSet<>(todo);
+        while (!todo.isEmpty())
+            for (String n : table.getOrDefault(todo.poll(), java.util.Map.of()).values()) if (seen.add(n)) todo.add(n);
+        all.removeAll(seen);
+        return all;
+    }
+}`],
+],
+'lld-shopping-cart': [
+  ['m', 'What does the cart store?', ['Final prices', 'SKU and quantity', 'Payment data', 'The invoice'], 1, 'Prices are calculated on each view from the current products.'],
+  ['m', 'Why offer `set(sku, 3)` instead of `add(sku)` to the web client?', ['It is shorter', 'add is forbidden in REST', 'Repeating the request does not change the result', 'It saves a query'], 2, 'After a lost answer the client can send it again without harm.'],
+  ['m', 'Guest cart: cup 2, account cart: cup 3. Merged with the rule “maximum”, run twice?', ['3', '5', '7', '2'], 0, 'max(2, 3) = 3, and merging again changes nothing.'],
+  ['m', 'How should a discount appear in the calculation?', ['By overwriting the unit price', 'As a comment', 'Not at all', 'As a labelled adjustment'], 3, 'So the invoice can show each step.'],
+  ['m', '1 000 with 10 % and 100 off: which totals are possible?', ['Only 800', '800 or 810, depending on the order', 'Only 810', '790'], 1, 'The order is a business rule and must be fixed.'],
+  ['m', 'How is the order of the rules best guaranteed?', ['By the order in the configuration file', 'Alphabetically', 'By a phase of each rule, by which the pipeline sorts', 'By random'], 2, 'Then nobody can change it by accident.'],
+  ['m', 'A fixed coupon of 500 is applied to goods worth 300. What is the discount?', ['300', '500', '0', '−200'], 0, 'min(discount, remaining): the total never becomes negative.'],
+  ['m', 'Why is a cart discount spread over the lines?', ['For a nicer page', 'To hide it', 'Because of the database', 'Partial refunds and tax need the share of each line'], 3, 'Otherwise a returned item would be refunded at its full price.'],
+  ['m', 'Which method spreads a discount without losing a cent?', ['Rounding each share', 'Rounding down and giving the missing cents to the largest remainders', 'Using double', 'Giving everything to the first line'], 1, 'The shares then add up exactly.'],
+  ['m', 'What is a quote?', ['A discount', 'An invoice after delivery', 'A frozen calculation that is valid for a limited time', 'A database lock'], 2, 'The customer pays the price that they saw.'],
+  ['m', 'A coupon may be used by the first 1 000 customers. What does it resemble?', ['Stock: reserve, commit, release', 'A password', 'A template', 'A webhook'], 0, 'It is a scarce number with a conditional update.'],
+  ['m', 'Why is `boolean pay(long amount)` too weak an interface?', ['long is too small', 'It is not generic', 'Booleans are slow', 'Card and UPI may need a further step or answer later'], 3, 'The results are Succeeded, Declined, ActionNeeded and Pending.'],
+  ['m', 'Why does our server never see card numbers?', ['They are too long', 'The provider issues a token, and we avoid the strict PCI DSS scope', 'Java cannot store them', 'Customers do not know them'], 1, 'The card form belongs to the provider.'],
+  ['m', 'Why is `Payment` an entity of its own?', ['For inheritance', 'Because of the currency', 'One order can have several attempts', 'Orders are immutable'], 2, 'With a status in the order the first attempt would be overwritten.'],
+  ['m', 'Two payments for one order succeed. What is right?', ['The second is refunded', 'Both are kept', 'The order is doubled', 'The first is refunded and the order cancelled'], 0, 'The order is already PAID when the second result arrives.'],
+  ['m', 'Why not rely on the redirect of the browser after payment?', ['It is slow', 'It uses GET', 'Browsers cannot redirect', 'The customer may close the window before it arrives'], 3, 'The webhook and a polling job are the reliable ways.'],
+  ['m', 'A webhook is delivered twice. How do you recognise it?', ['By the time', 'By the event id in a set or unique index', 'By the IP address', 'By its length'], 1, 'Known events are answered with 200 and ignored.'],
+  ['m', '`pending` arrives after `succeeded`. What happens?', ['The payment becomes PENDING again', 'An exception', 'It is ignored, states only move forward', 'A refund'], 2, 'The order of delivery is not guaranteed.'],
+  ['m', 'What proves that a webhook comes from the provider?', ['An HMAC signature over the raw body', 'The User-Agent', 'HTTPS alone', 'The JSON format'], 0, 'Only provider and shop know the secret.'],
+  ['m', 'Which condition limits refunds?', ['refund = total', 'refunds only once', 'x <= price of the product', 'refunded + x <= paid, checked atomically'], 3, 'Otherwise two parallel refunds could exceed the payment.'],
+  ['o', `long a = 1000, b = 1000;
+a -= a * 10 / 100; a -= 100;
+b -= 100; b -= b * 10 / 100;
+System.out.println(a + " " + b);`, ['800 800', '800 810', '810 800', '810 810'], 1, 'Percent first takes 100 of 1 000, fixed first 90 of 900.'],
+  ['o', `Map<String, Integer> account = new TreeMap<>(Map.of("cup", 3, "lamp", 1)), guest = Map.of("cup", 2, "kettle", 1);
+for (int i = 0; i < 2; i++) guest.forEach((s, n) -> account.merge(s, n, Math::max));
+System.out.print(account + " ");
+Map<String, Integer> sum = new TreeMap<>(Map.of("cup", 3));
+for (int i = 0; i < 2; i++) guest.forEach((s, n) -> sum.merge(s, n, Integer::sum));
+System.out.println(sum);`, ['{cup=3, kettle=1, lamp=1} {cup=7, kettle=2}', '{cup=5, kettle=1, lamp=1} {cup=5, kettle=1}', '{cup=3, kettle=1, lamp=1} {cup=5, kettle=1}', '{cup=3, lamp=1} {cup=7, kettle=2}'], 0, 'The maximum is repeatable, the sum grows with each merge.'],
+  ['o', `int quantity = 7;
+long price = 300;
+System.out.println(quantity / 3 * price + " " + quantity * price / 3 + " " + (quantity - quantity / 3) * price);`, ['700 700 1400', '600 600 1500', '600 700 1500', '700 600 1500'], 2, '3 for 2: two complete groups of three, so two pieces are free.'],
+  ['o', `long discount = 100, sum = 1000;
+long[] lines = {333, 333, 334}, share = new long[3];
+long missing = discount;
+for (int i = 0; i < 3; i++) { share[i] = discount * lines[i] / sum; missing -= share[i]; }
+System.out.println(Arrays.toString(share) + " missing " + missing);`, ['[33, 33, 34] missing 0', '[34, 33, 33] missing 0', '[33, 33, 33] missing 0', '[33, 33, 33] missing 1'], 3, 'One cent is left; it goes to the line with the largest remainder, the third.'],
+  ['o', `public class Main {
+    enum Phase { PRODUCT, PERCENT, FIXED, DELIVERY }
+    record Rule(String name, Phase phase) {}
+    public static void main(String[] args) {
+        var rules = java.util.List.of(new Rule("delivery", Phase.DELIVERY), new Rule("gift", Phase.FIXED), new Rule("3for2", Phase.PRODUCT), new Rule("ten", Phase.PERCENT));
+        System.out.println(rules.stream().sorted(java.util.Comparator.comparing(Rule::phase)).map(Rule::name).toList());
+    }
+}`, ['[3for2, delivery, gift, ten]', '[3for2, ten, gift, delivery]', '[delivery, gift, 3for2, ten]', '[ten, gift, 3for2, delivery]'], 1, 'Enums are compared by their position in the declaration.'],
+  ['o', `Set<String> seen = new HashSet<>();
+int rank = 0;
+StringBuilder sb = new StringBuilder();
+for (String[] e : new String[][] {{"e2", "2"}, {"e1", "1"}, {"e2", "2"}, {"e3", "3"}}) {
+    if (!seen.add(e[0])) { sb.append("known "); continue; }
+    int r = Integer.parseInt(e[1]);
+    if (r <= rank) { sb.append("old "); continue; }
+    rank = r; sb.append("applied ");
+}
+System.out.println(sb + "" + rank);`, ['applied applied known applied 3', 'applied old old applied 3', 'applied old known applied 3', 'applied known known applied 2'], 2, 'e1 is new but older than the present state; the second e2 is known.'],
+  ['o', `long paid = 1130, refunded = 0;
+for (long x : new long[] {270, 600, 300, 260}) {
+    boolean ok = refunded + x <= paid;
+    if (ok) refunded += x;
+    System.out.print(ok ? "Y" : "n");
+}
+System.out.println(" " + (paid - refunded));`, ['YYnY 0', 'YYYn -40', 'YYnn 260', 'YYnY 260'], 0, '270 + 600 + 260 = 1 130; the 300 would have been too much.'],
+  ['o', `public class Main {
+    sealed interface R permits Ok, No, Step, Wait {}
+    record Ok() implements R {}
+    record No(String why) implements R {}
+    record Step(String url) implements R {}
+    record Wait() implements R {}
+    static String next(R r) {
+        return switch (r) { case Ok o -> "PAID"; case No(String why) -> "FAILED:" + why; case Step s -> "PENDING"; case Wait w -> "PENDING"; };
+    }
+    public static void main(String[] args) {
+        System.out.println(next(new Step("bank")) + " " + next(new No("limit")) + " " + next(new Ok()));
+    }
+}`, ['bank FAILED:limit PAID', 'PENDING FAILED PAID', 'FAILED:bank FAILED:limit PAID', 'PENDING FAILED:limit PAID'], 3, 'A further step at the bank means that the payment is not decided yet.'],
+  ['o', `long goods = 1900, coupon = 200, freeFrom = 1800;
+long before = goods >= freeFrom ? 0 : 50, after = goods - coupon >= freeFrom ? 0 : 50;
+System.out.println((goods - coupon + before) + " " + (goods - coupon + after));`, ['1700 1700', '1700 1750', '1750 1700', '1900 1950'], 1, 'Whether the limit counts before or after the coupon makes a difference of 50.'],
+  ['o', `Map<String, String> payments = new LinkedHashMap<>();
+String order = "AWAITING", log = "";
+for (String p : List.of("card", "upi")) payments.put(p, "PENDING");
+for (String p : List.of("upi", "card", "upi")) {
+    if (payments.get(p).equals("SUCCEEDED")) continue;
+    payments.put(p, "SUCCEEDED");
+    if (order.equals("AWAITING")) { order = "PAID"; log += p + " pays "; } else log += p + " refunded ";
+}
+System.out.println(log.trim());`, ['card pays upi refunded', 'upi pays card pays', 'upi pays card refunded', 'upi pays card refunded upi refunded'], 2, 'The first success wins; the repetition is ignored.'],
+  ['o', `Map<String, Integer> cart = new LinkedHashMap<>();
+cart.put("cup", 1); cart.put("kettle", 1); cart.put("cup", 3);
+cart.remove("lamp");
+System.out.println(cart + " " + cart.values().stream().mapToInt(i -> i).sum());`, ['{cup=3, kettle=1} 4', '{kettle=1, cup=3} 4', '{cup=4, kettle=1} 5', '{cup=1, kettle=1, cup=3} 5'], 0, 'Setting an existing key keeps its place in a LinkedHashMap.'],
+  ['o', `byte[] a = {1, 2, 3}, b = {1, 2, 3}, c = {1, 2, 4};
+System.out.println((a == b) + " " + a.equals(b) + " " + java.security.MessageDigest.isEqual(a, b) + " " + java.security.MessageDigest.isEqual(a, c));`, ['false true true false', 'true true true false', 'false false false false', 'false false true false'], 3, 'equals of an array compares references; isEqual compares the contents in constant time.'],
+  ['t', 'Describe the classes of a shopping cart with checkout and payment.', 'The Cart maps SKUs to quantities. Pricing turns a cart, a coupon and the current products into a Quote: lines with unit prices, labelled adjustments, total and end time. The rules are small objects with a phase. Checkout creates an Order from the quote; its lines contain price and share of the discount as copies. An order has one or more Payments, each with method, amount, state and refunds.\nProviders are adapters behind one interface that returns a sealed result. Stock reservation and shipping are separate parts, called at checkout. Order and payment are two state machines, connected by one idempotent method that handles results from the direct answer, webhooks and polling.'],
+  ['t', 'How do you design discounts so that marketing can invent new ones?', 'Each discount is a rule with a method apply(draft) that adds labelled adjustments and never overwrites prices. The pipeline sorts the rules by phase: product offers, percentages, fixed amounts, delivery, tax. A new kind of discount is a new class, while existing kinds with new numbers are only data in a table.\nThe order must be fixed because it changes the total: 10 % and 100 off on 1 000 give 800 or 810. Each discount is limited to what is left. If only the best offer may count, I calculate a complete quote for each allowed combination and take the lowest. Decorators work too, but they hide the order in the nesting and make the individual amounts hard to show.'],
+  ['t', 'Why must a discount be distributed over the order lines, and how?', 'Because of partial refunds and tax. If a customer pays 1 080 instead of 1 200 and returns one of two articles, they may only get back what they paid for it, not the list price. Different tax rates also require the net value per line. So the discount is divided in proportion to the values of the lines.\nTo keep the sum exact, each share is rounded down in cents, and the missing cents go to the lines with the largest remainders. The shares are stored in the order line. A later refund only reads them, so it does not depend on rules or prices that have changed since. The sum of all partial refunds equals the amount paid.'],
+  ['t', 'What is the purpose of a quote between cart and order?', 'The price in the cart is calculated on every view and may change at any moment. When the customer goes to checkout, the calculation is frozen: lines, adjustments, total, and an end time of perhaps 15 minutes. The order takes over exactly these numbers, so the customer pays what they saw.\nIf the quote has expired, a new one is calculated; if the total differs, the customer has to confirm. The quote is also the right moment to reserve scarce things: stock and coupons that are limited in number. They are committed on payment and released when the quote ends. The quote thus has the same role as the hold on a seat in the cinema.'],
+  ['t', 'How do you integrate several payment methods?', 'An interface with charge, refund and status. The result is a sealed type: succeeded, declined, action needed with a URL, or pending, since a card may require a confirmation at the bank and UPI answers later. A boolean would only fit a wallet. Each provider is an adapter that translates its codes, and a router chooses by method, currency or availability.\nThe payment is stored before the provider is called, because its webhook may be faster than its answer. The payment id serves as idempotency key. Card numbers never reach our server; the provider’s form in the browser returns a token, which keeps us out of most of the PCI DSS requirements.'],
+  ['t', 'What can go wrong with webhooks, and how do you handle it?', 'They arrive late, twice, in the wrong order or not at all, and anybody can call the address. So I verify the signature, an HMAC over the raw body and a time stamp, and refuse old time stamps. The event id is stored in a set or a unique index; known events are answered with 200 and ignored. States only move forward, so a pending after a succeeded changes nothing.\nThe answer is sent quickly, and the work is done afterwards. As a webhook may be missing, a job asks the provider about payments that have been pending for some minutes, and a daily reconciliation compares both lists. All ways call the same idempotent method, which makes the order of arrival irrelevant.'],
+  ['t', 'The customer pays by card, nothing happens, and they pay again with UPI. Later both succeed. What does your system do?', 'The order has two payments. The first success changes the order from AWAITING_PAYMENT to PAID and is noted as the one that paid. When the second success arrives, the order is no longer waiting. The payment itself is marked as succeeded, because the money was really taken, and is refunded automatically; the customer gets a message.\nThis requires that payments are entities of their own and that the change of the order is conditional: only from AWAITING_PAYMENT. In a database it is an UPDATE with the state in the WHERE clause, so two webhooks at the same time cannot both win. Before starting the second attempt, one may also try to cancel the first, but this can fail.'],
+  ['t', 'How do you prevent refunding too much?', 'The payment stores how much has been refunded. A refund is only allowed if refunded + x ≤ paid, and check and change are one step: a synchronized method, or an UPDATE with this condition whose number of rows I check. Two employees who refund 600 of 1 000 at the same time then get one success and one refusal.\nThe refund is an entity with its own id, which is used as an idempotency key at the provider, so a repetition after a timeout does not pay twice. The amount for a returned line is its price minus its stored share of the discount. If the provider refuses the refund, the reserved amount is released again.'],
+  ['t', 'How should guest and account carts be merged, and why?', 'There are three plausible rules: keep one of them, add the quantities, or take the maximum per product. Adding is dangerous when the merge is repeated, for example after a timeout or with two open tabs, and when the customer had put the same goods into both. The maximum is idempotent: merging twice gives the same cart.\nAfterwards the guest cart is deleted, and the cookie refers to the account cart. Limits per product are checked again, and products that are no longer available stay visible with a hint. It is a product decision, so I ask, and name my default with its reason. The same thought leads to set(sku, n) instead of add(sku) in the interface.'],
+  ['t', 'Looking back at the case studies: which ideas return again and again?', 'First, separating description, thing and event: title, copy and loan; room type, room and booking; product, stock and movement. Second, the hold with an end time: seats, drivers, stock, money in the cash machine. Third, the condition in the write instead of check then act. Fourth, a table of transitions with a single method that changes the state.\nFifth, idempotency through ids that are computed or handed over. Sixth, money as whole cents with an exact distribution. Seventh, small strategies, often only a comparator or a list of rules. Eighth, clock, randomness and the outside world as parameters, so that everything can be tested. A new question is mostly a new combination of these.'],
+  ['c', 'A pipeline of discounts', 'Write `class Pricer` with constructor `Pricer(long goods)`, `Pricer percent(int p)`, `Pricer fixed(long cents)`, `Pricer delivery(long cents, long freeFrom)` (each may be called in **any order**, returning itself) and `long total()`. Calculation: first all percentages (one after the other, each on the remaining value, discount rounded half up), then all fixed amounts, never below 0; then delivery (only the last one set counts), free if the reduced goods are ≥ `freeFrom`. `total()` may be called repeatedly.', `class Pricer {
+    private long value;
+    Pricer(long goods) { value = goods; }
+    Pricer percent(int p) { value -= value * p / 100; return this; }
+    Pricer fixed(long cents) { value -= cents; return this; }
+    Pricer delivery(long cents, long freeFrom) { if (value < freeFrom) value += cents; return this; }
+    long total() { return value; }
+}`, `checkEq(800L, new Pricer(1000).percent(10).fixed(100).total(), "percent, then fixed");
+checkEq(800L, new Pricer(1000).fixed(100).percent(10).total(), "the order of the calls does not matter");
+checkEq(1000L, new Pricer(1000).total(), "no rules");
+checkEq(0L, new Pricer(300).fixed(500).total(), "never below 0");
+checkEq(50L, new Pricer(300).delivery(50, 100).fixed(500).total(), "delivery remains");
+checkEq(1750L, new Pricer(1900).delivery(50, 1800).fixed(200).total(), "limit after the discounts");
+checkEq(1800L, new Pricer(2000).delivery(50, 1800).fixed(200).total(), "exactly the limit is free");
+checkEq(949L, new Pricer(999).percent(5).total(), "49.95 rounds to 50");
+checkEq(810L, new Pricer(1000).percent(10).percent(10).total(), "one after the other");
+checkEq(130L, new Pricer(100).delivery(50, 1000).delivery(30, 1000).total(), "the last delivery counts");
+Pricer p = new Pricer(1000).delivery(50, 5000).percent(50);
+checkEq(550L, p.total(), "once");
+checkEq(550L, p.total(), "twice");
+checkEq(450L, p.fixed(100).total(), "extended afterwards");`, `class Pricer {
+    private final long goods;
+    private final java.util.List<Integer> percents = new java.util.ArrayList<>();
+    private long fixed, delivery, freeFrom;
+    Pricer(long goods) { this.goods = goods; }
+    Pricer percent(int p) { percents.add(p); return this; }
+    Pricer fixed(long cents) { fixed += cents; return this; }
+    Pricer delivery(long cents, long freeFrom) { delivery = cents; this.freeFrom = freeFrom; return this; }
+    long total() {
+        long value = goods;
+        for (int p : percents) value -= (value * p + 50) / 100;
+        value = Math.max(0, value - fixed);
+        return value >= freeFrom ? value : value + delivery;
+    }
+}`],
+  ['c', 'Payments that arrive in any order', 'Write `class Paid` with constructor `Paid(long total)`, `void event(String eventId, String paymentId, String status)` (`pending`, `succeeded`, `failed`); known event ids are ignored; a payment that has succeeded or failed never changes again. The first success pays the order; every further payment that succeeds is refunded. `String paidBy()` (or `null`), `java.util.List<String> refunded()` in the order of arrival, `long kept()`: money kept.', `class Paid {
+    private final long total;
+    private String paidBy;
+    private int successes;
+    Paid(long total) { this.total = total; }
+    void event(String eventId, String paymentId, String status) {
+        if (status.equals("succeeded")) { paidBy = paymentId; successes++; }
+    }
+    String paidBy() { return paidBy; }
+    java.util.List<String> refunded() { return java.util.List.of(); }
+    long kept() { return successes * total; }
+}`, `Paid p = new Paid(500);
+checkEq(null, p.paidBy(), "nothing yet");
+p.event("e0", "card", "pending");
+checkEq(0L, p.kept(), "pending is not money");
+p.event("e1", "upi", "succeeded");
+p.event("e1", "upi", "succeeded");
+p.event("e2", "upi", "succeeded");
+checkEq("upi", p.paidBy(), "paid");
+checkEq(500L, p.kept(), "a repeated success is no second payment");
+checkEq(List.of(), p.refunded(), "nothing to refund");
+p.event("e3", "card", "succeeded");
+checkEq("upi", p.paidBy(), "first success counts");
+checkEq(List.of("card"), p.refunded(), "second one refunded");
+p.event("e4", "card", "succeeded");
+checkEq(List.of("card"), p.refunded(), "refunded once");
+p.event("e5", "wallet", "failed");
+p.event("e6", "wallet", "succeeded");
+checkEq(List.of("card"), p.refunded(), "failed is final");
+checkEq(500L, p.kept(), "kept once");
+Random r = new Random(1);
+for (int i = 0; i < 500; i++) {
+    List<String[]> ev = new ArrayList<>(List.of(new String[] {"a", "x", "pending"}, new String[] {"b", "x", "succeeded"}, new String[] {"c", "y", "succeeded"}, new String[] {"b", "x", "succeeded"}, new String[] {"d", "y", "pending"}));
+    Collections.shuffle(ev, r);
+    Paid q = new Paid(7);
+    for (String[] e : ev) q.event(e[0], e[1], e[2]);
+    if (q.kept() != 7 || q.refunded().size() != 1 || q.refunded().contains(q.paidBy())) check(false, "depends on the order");
+}
+check(true, "any order");`, `class Paid {
+    private final long total;
+    private String paidBy;
+    private final java.util.Set<String> seen = new java.util.HashSet<>(), done = new java.util.HashSet<>();
+    private final java.util.List<String> refunded = new java.util.ArrayList<>();
+    Paid(long total) { this.total = total; }
+    void event(String eventId, String paymentId, String status) {
+        if (!seen.add(eventId) || status.equals("pending")) return;
+        if (!done.add(paymentId)) return;
+        if (!status.equals("succeeded")) return;
+        if (paidBy == null) paidBy = paymentId; else refunded.add(paymentId);
+    }
+    String paidBy() { return paidBy; }
+    java.util.List<String> refunded() { return java.util.List.copyOf(refunded); }
+    long kept() { return paidBy == null ? 0 : total; }
+}`],
+  ['c', 'Refund per line', 'Write `class Refunds` with constructor `Refunds(long[] lineTotals, long discount)`: spreads the discount over the lines in proportion to their value (round down, missing cents to the largest remainders, ties: smaller index; at most the sum of the lines); `long refund(int line)`: the amount for this line, 0 if already refunded; `long paid()`; `long remaining()`: paid minus refunded. After all lines are refunded, `remaining()` is exactly 0.', `class Refunds {
+    private final long[] lines;
+    private final long discount;
+    private long refunded;
+    Refunds(long[] lineTotals, long discount) { lines = lineTotals; this.discount = discount; }
+    long refund(int line) { refunded += lines[line]; return lines[line]; }
+    long paid() { return java.util.Arrays.stream(lines).sum() - discount; }
+    long remaining() { return paid() - refunded; }
+}`, `Refunds r = new Refunds(new long[] {300, 600, 300}, 120);
+checkEq(1080L, r.paid(), "paid");
+checkEq(270L, r.refund(0), "300 - 30");
+checkEq(0L, r.refund(0), "only once");
+checkEq(810L, r.remaining(), "remaining");
+checkEq(540L, r.refund(1), "600 - 60");
+checkEq(270L, r.refund(2), "300 - 30");
+checkEq(0L, r.remaining(), "nothing left");
+Refunds odd = new Refunds(new long[] {333, 333, 334}, 100);
+checkEq(300L, odd.refund(2), "the largest remainder gets the cent");
+checkEq(300L, odd.refund(0), "333 - 33");
+Refunds big = new Refunds(new long[] {100, 200}, 1000);
+checkEq(0L, big.paid(), "discount is limited");
+checkEq(0L, big.refund(1), "nothing was paid");
+long[] mine = {50, 50};
+Refunds copy = new Refunds(mine, 0);
+mine[0] = 9999;
+checkEq(50L, copy.refund(0), "the array was copied");
+Random x = new Random(4);
+for (int i = 0; i < 1000; i++) {
+    long[] t = x.longs(1 + x.nextInt(6), 1, 5000).toArray();
+    long sum = Arrays.stream(t).sum(), d = x.nextLong(sum + 1);
+    Refunds f = new Refunds(t, d);
+    for (int k = 0; k < t.length; k++) { long a = f.refund(k); if (a < 0 || a > t[k]) check(false, "impossible amount"); }
+    if (f.paid() != sum - d || f.remaining() != 0) check(false, "cents were lost");
+}
+check(true, "random orders");`, `class Refunds {
+    private final long[] net;
+    private final boolean[] done;
+    private final long paid;
+    private long refunded;
+    Refunds(long[] lineTotals, long discount) {
+        int n = lineTotals.length;
+        long sum = java.util.Arrays.stream(lineTotals).sum(), d = Math.min(discount, sum), missing = d;
+        net = lineTotals.clone();
+        done = new boolean[n];
+        long[] rest = new long[n];
+        if (sum > 0) for (int i = 0; i < n; i++) {
+            long share = d * lineTotals[i] / sum;
+            rest[i] = d * lineTotals[i] % sum;
+            net[i] -= share;
+            missing -= share;
+        }
+        java.util.stream.IntStream.range(0, n).boxed().sorted(java.util.Comparator.<Integer>comparingLong(i -> -rest[i]).thenComparing(i -> i))
+            .limit(missing).forEach(i -> net[i]--);
+        paid = sum - d;
+    }
+    long refund(int line) {
+        if (done[line]) return 0;
+        done[line] = true;
+        refunded += net[line];
+        return net[line];
+    }
+    long paid() { return paid; }
+    long remaining() { return paid - refunded; }
+}`],
+],
 };
