@@ -49,7 +49,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S28** · S · M62 LLD case studies 1–10 (10) · done 2026-12-22
 - [x] **S29** · S · M62 case studies 11–19 + M47 reactive Spring (15) · done 2026-12-23
 - [x] **S30** · O · M48–M50 Microservices & DDD, Spring Cloud, messaging (17) · done 2026-12-23
-- [ ] **S31** · S · M51–M53 + M57 API styles, batch & EIP, observability, performance & reliability (16)
+- [x] **S31** · S · M51–M53 + M57 API styles, batch & EIP, observability, performance & reliability (16) · done 2026-12-23
 - [ ] **S32** · S · M54–M55 + M58 Containers & Kubernetes, CI/CD & IaC, security engineering (15)
 - [ ] **S33** · S · M56 + M64 + M03 AWS, wider ecosystem, Git & Linux (18)
 

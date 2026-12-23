@@ -419,21 +419,21 @@ export const MODULES = [
     ['spring-kafka', 'Spring for Apache Kafka', 'KafkaTemplate, @KafkaListener, containers, error handlers, retry topics and transactions'],
     ['kafka-streams-java', 'Kafka Streams in Java', 'KStream and KTable, windows, joins, state stores and TopologyTestDriver'],
     ['choosing-broker', 'Choosing a Broker', 'RabbitMQ, Kafka, SQS/SNS, JMS or just the database'] ] },
-  { g: 'Distributed Systems & Integration', id: 'm51', t: 'API Styles beyond REST', c: '#38bdf8', lv: 'Distributed', d: 'gRPC Java, GraphQL Spring, Websockets Stomp and more.', ls: [
-    ['grpc-java', 'gRPC Java', 'Protobuf, stubs, streaming, deadlines, error model'],
-    ['graphql-spring', 'GraphQL Spring', 'Schema, resolvers, DataLoader, pagination, security, federation'],
-    ['websockets-stomp', 'Websockets Stomp', 'WebSocket, STOMP, SockJS, scaling with Redis/Kafka, SSE'],
-    ['soap-legacy', 'Soap Legacy', 'SOAP, WSDL, JAX-WS, CXF (legacy integration awareness)'] ] },
-  { g: 'Distributed Systems & Integration', id: 'm52', t: 'Batch & Enterprise Integration', c: '#fb923c', lv: 'Distributed', d: 'Spring Batch, Batch Advanced, Eip Patterns and more.', ls: [
+  { g: 'Distributed Systems & Integration', id: 'm51', t: 'API Styles beyond REST', c: '#38bdf8', lv: 'Distributed', d: 'When REST is not the best fit: gRPC, GraphQL, WebSocket and SSE, and the SOAP services you will still meet.', ls: [
+    ['grpc-java', 'gRPC in Java', 'Protobuf, stubs, streaming, deadlines, error model'],
+    ['graphql-spring', 'Spring for GraphQL', 'Schema, resolvers, DataLoader, pagination, security, federation'],
+    ['websockets-stomp', 'WebSocket, STOMP & SSE', 'WebSocket, STOMP, SockJS, scaling with Redis/Kafka, SSE'],
+    ['soap-legacy', 'SOAP & Legacy Services', 'SOAP, WSDL, JAX-WS, CXF (legacy integration awareness)'] ] },
+  { g: 'Distributed Systems & Integration', id: 'm52', t: 'Batch & Enterprise Integration', c: '#fb923c', lv: 'Distributed', d: 'Processing millions of rows safely with Spring Batch, and connecting systems with the Enterprise Integration Patterns.', ls: [
     ['spring-batch', 'Spring Batch', 'Jobs, steps, chunk vs tasklet, readers/processors/writers, JobRepository'],
-    ['batch-advanced', 'Batch Advanced', 'Restartability, skip/retry, partitioning, scheduling, CSV/Excel imports (Apache POI)'],
-    ['eip-patterns', 'Eip Patterns', 'Channels, routers, filters, translators, aggregators, splitters, request-reply'],
-    ['spring-integration-camel', 'Spring Integration Camel', 'Spring Integration and Apache Camel'] ] },
-  { g: 'Production, Cloud & Security', id: 'm53', t: 'Observability', c: '#facc15', lv: 'Production', d: 'Logging, Metrics Micrometer, Tracing Otel and more.', ls: [
+    ['batch-advanced', 'Batch: Restart, Skip & Partitions', 'Restartability, skip/retry, partitioning, scheduling, CSV/Excel imports (Apache POI)'],
+    ['eip-patterns', 'Enterprise Integration Patterns', 'Channels, routers, filters, translators, aggregators, splitters, request-reply'],
+    ['spring-integration-camel', 'Spring Integration & Apache Camel', 'Flows, channels, gateways and pollers; Camel routes, components and error handling'] ] },
+  { g: 'Production, Cloud & Security', id: 'm53', t: 'Observability', c: '#facc15', lv: 'Production', d: 'Knowing what happens in production: logs, metrics, traces, and alerts that are worth waking up for.', ls: [
     ['logging', 'Logging', 'SLF4J, Logback/Log4j2, levels, structured JSON logs, MDC & correlation IDs'],
-    ['metrics-micrometer', 'Metrics Micrometer', 'Micrometer, Actuator metrics, Prometheus, Grafana, alerting'],
-    ['tracing-otel', 'Tracing Otel', 'OpenTelemetry, Micrometer Tracing, trace/span IDs, Jaeger/Zipkin/Tempo'],
-    ['slos-alerting', 'Slos Alerting', 'SLI/SLO/SLA, error budgets'] ] },
+    ['metrics-micrometer', 'Metrics with Micrometer', 'Micrometer, Actuator metrics, Prometheus, Grafana, alerting'],
+    ['tracing-otel', 'Tracing with OpenTelemetry', 'OpenTelemetry, Micrometer Tracing, trace/span IDs, Jaeger/Zipkin/Tempo'],
+    ['slos-alerting', 'SLOs & Alerting', 'SLI/SLO/SLA, error budgets, burn-rate alerts, runbooks'] ] },
   { g: 'Production, Cloud & Security', id: 'm54', t: 'Containers & Kubernetes for Java', c: '#c084fc', lv: 'Production', d: 'Dockerize Spring, JVM in Containers, Kubernetes Core and more.', ls: [
     ['dockerize-spring', 'Dockerize Spring', 'Dockerfile for Boot, layered jars, Jib, Buildpacks'],
     ['jvm-in-containers', 'JVM in Containers', 'Container-aware JVM, MaxRAMPercentage, CPU limits, graceful shutdown'],
@@ -455,11 +455,11 @@ export const MODULES = [
     ['aws-ops-security', 'AWS Ops Security', 'CloudWatch, CloudTrail, Secrets Manager, Parameter Store, KMS'],
     ['aws-sdk-spring-cloud-aws', 'AWS Sdk Spring Cloud AWS', 'AWS SDK for Java 2.x, Spring Cloud AWS'],
     ['multi-cloud-awareness', 'Multi Cloud Awareness', 'Azure and GCP equivalents table, HA/DR, cost'] ] },
-  { g: 'Production, Cloud & Security', id: 'm57', t: 'Performance & Reliability Engineering', c: '#2dd4bf', lv: 'Production', d: 'Perf Method, Tuning the Stack, Load Testing Capacity and more.', ls: [
-    ['perf-method', 'Perf Method', 'Latency, throughput, saturation, tail latency, USE/RED'],
+  { g: 'Production, Cloud & Security', id: 'm57', t: 'Performance & Reliability Engineering', c: '#2dd4bf', lv: 'Production', d: 'Finding bottlenecks with a method, tuning the right screw, planning capacity and going live prepared.', ls: [
+    ['perf-method', 'A Performance Method', 'Latency, throughput, saturation, tail latency, USE/RED'],
     ['tuning-the-stack', 'Tuning the Stack', 'DB plans, pool sizes, HTTP client pools, caching, batching, compression'],
-    ['load-testing-capacity', 'Load Testing Capacity', 'Load tests, capacity planning, bottleneck analysis'],
-    ['production-readiness', 'Production Readiness', 'Health checks, graceful shutdown, timeouts, retries, idempotency, runbooks, incident response → sys (reliability patterns)'] ] },
+    ['load-testing-capacity', 'Load Tests & Capacity', 'Load tests, capacity planning, bottleneck analysis'],
+    ['production-readiness', 'Production Readiness', 'Health checks, graceful shutdown, timeouts, retries, idempotency, runbooks, incident response'] ] },
   { g: 'Production, Cloud & Security', id: 'm58', t: 'Security Engineering in Java', c: '#f472b6', lv: 'Production', d: 'Secure Coding, JCA Crypto, Secrets Supply Chain and more.', ls: [
     ['secure-coding', 'Secure Coding', 'Input validation, output encoding, injection, deserialization, SSRF, path traversal'],
     ['jca-crypto', 'JCA Crypto', 'JCA/JCE: hashing, HMAC, AES-GCM, RSA/EC, KeyStore, SecureRandom, PQC (27)'],
@@ -526,7 +526,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47', 'm48', 'm49', 'm50']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47', 'm48', 'm49', 'm50', 'm51', 'm52', 'm53', 'm57']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
