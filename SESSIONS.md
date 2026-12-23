@@ -47,7 +47,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S26** · S · M34a + M61 DSA foundations, LLD foundations (13) · done 2026-12-22
 - [x] **S27** · S · M34b + M63 DSA advanced, HLD for Java engineers (14) · done 2026-12-22
 - [x] **S28** · S · M62 LLD case studies 1–10 (10) · done 2026-12-22
-- [ ] **S29** · S · M62 case studies 11–19 + M47 reactive Spring (15) · ⏸ partial: M47 reactive Spring (6 lessons)
+- [x] **S29** · S · M62 case studies 11–19 + M47 reactive Spring (15) · done 2026-12-23
 - [ ] **S30** · O · M48–M50 Microservices & DDD, Spring Cloud, messaging (17)
 - [ ] **S31** · S · M51–M53 + M57 API styles, batch & EIP, observability, performance & reliability (16)
 - [ ] **S32** · S · M54–M55 + M58 Containers & Kubernetes, CI/CD & IaC, security engineering (15)

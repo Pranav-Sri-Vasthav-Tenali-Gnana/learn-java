@@ -392,12 +392,12 @@ export const MODULES = [
     ['testcontainers', 'Testcontainers', 'Postgres, Kafka, Redis, service connections'],
     ['wiremock-contracts', 'WireMock & Contract Tests', 'WireMock, Spring Cloud Contract, Pact'],
     ['performance-tests', 'Performance Tests', 'JMeter, Gatling, k6'] ] },
-  { g: 'Spring', id: 'm47', t: 'Reactive Spring', c: '#60a5fa', lv: 'Spring', d: 'Reactive Streams, Reactor Operators, Schedulers Context and more.', ls: [
-    ['reactive-streams', 'Reactive Streams', 'Publisher/Subscriber/Subscription, backpressure, Flow API (9)'],
-    ['reactor-operators', 'Reactor Operators', 'Mono, Flux, map/flatMap/concatMap, zip, merge, error operators'],
-    ['schedulers-context', 'Schedulers Context', 'Schedulers, context propagation, debugging, StepVerifier'],
-    ['webflux', 'Webflux', 'WebFlux, Reactor Netty, functional endpoints, WebClient'],
-    ['r2dbc', 'R2dbc', 'Reactive data access'],
+  { g: 'Spring', id: 'm47', t: 'Reactive Spring', c: '#60a5fa', lv: 'Spring', d: 'Reactor, WebFlux and R2DBC from the protocol up, and when virtual threads are the better choice.', ls: [
+    ['reactive-streams', 'Reactive Streams', 'Publisher, Subscriber, demand and backpressure with the Flow API of the JDK'],
+    ['reactor-operators', 'Reactor Operators', 'Mono and Flux, flatMap and its relatives, zip, empty, errors and retries'],
+    ['schedulers-context', 'Schedulers, Context & Tests', 'subscribeOn and publishOn, the Reactor Context, StepVerifier with virtual time'],
+    ['webflux', 'WebFlux & WebClient', 'Event loop, controllers and router functions, streaming, WebClient limits'],
+    ['r2dbc', 'R2DBC', 'DatabaseClient, repositories, reactive transactions and the connection pool'],
     ['reactive-vs-virtual-threads', 'Reactive vs Virtual Threads', 'MVC vs WebFlux vs virtual threads: when to use which'] ] },
   { g: 'Distributed Systems & Integration', id: 'm48', t: 'Microservices & DDD in Java', c: '#a78bfa', lv: 'Distributed', d: 'Distributed Fundamentals, Monolith to Microservices, DDD Tactical Java and more.', ls: [
     ['distributed-fundamentals', 'Distributed Fundamentals', 'Fallacies, CAP/PACELC, consistency, clocks, consensus → sys (m06–m09 lessons)'],
@@ -526,7 +526,7 @@ export const MODULES = [
     ['career-portfolio', 'Career & Portfolio', 'Portfolio, resume evidence, staying current'] ] },
 ];
 // Modules whose lessons and banks are written and verified (shown without the "coming soon" tag).
-export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62']);
+export const READY = new Set(['m01', 'm02', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm32', 'm30', 'm31', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm59', 'm60', 'm65', 'm34a', 'm61', 'm34b', 'm63', 'm62', 'm47']);
 export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
