@@ -73,7 +73,7 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S46** · O · Scenes for M17 Java Version by Version + M18 I/O & NIO (12 lessons; M19 done early, 2026-12-24) · done 2026-12-24
 - [x] **S47** · O · Scenes for M20 Networking in Java + M21 Threads & Synchronization + M22 The Java Memory Model (16 lessons) · done 2026-12-24
 - [x] **S48** · O · Scenes for M23 java.util.concurrent + M24 Executors & Asynchronous Java + M25 Virtual Threads & Structured Concurrency (17 lessons) · done 2026-12-24
-- [ ] **S49** · O · Scenes for M26 Class Loading & Bytecode + M27 Memory & Garbage Collection (12 lessons)
+- [x] **S49** · O · Scenes for M26 Class Loading & Bytecode + M27 Memory & Garbage Collection (12 lessons) · done 2026-12-24
 - [ ] **S50** · O · Scenes for M28 JIT, Profiling & Troubleshooting + M29 Reflection, Annotations, Proxies & Modules (13 lessons)
 - [ ] **S51** · O · Scenes for M30 Build Tools & Dependencies + M31 Testing + M32 Clean Code & SOLID (16 lessons)
 - [ ] **S52** · O · Scenes for M33a Design Patterns in Java: Creational + M33b Design Patterns in Java: Structural (12 lessons)
