@@ -25,6 +25,7 @@ function checkScene(at, { nodes, frames }) {
     const w = `${at} beat ${k + 1}`, P = (...a) => out.add([w, ...a].join(' ')), st = fold({ show: Object.keys(nodes) }, frames, k);
     if (!fr.cap) P('no caption'); else if (fr.cap.length > 125) P(`caption too long (${fr.cap.length})`);
     for (const id of [...Object.keys(fr.o || {}), ...(fr.show || []), ...(fr.add || []), ...(fr.hide || [])]) if (!nodes[id]) P('unknown node', id);
+    for (const id in fr.o || {}) if (fr.o[id]?.k && nodes[id] && fr.o[id].k !== nodes[id].k) P(`id ${id} used for a ${nodes[id].k} and a ${fr.o[id].k}`);
     for (const [a, b] of st.f || []) if (!nodes[a] || !nodes[b]) P('flow to unknown node', a, b);
     for (const [a, b] of fr.go || []) for (const id of [a, b]) if (!nodes[id] || !(st.show.includes(id) || prev.includes(id))) P('token at a hidden or unknown box', id);
     prev = st.show;
