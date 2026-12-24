@@ -751,7 +751,7 @@ const idem = [
     ['Restart: forgotten. Second server: never known.', 'r>m!, m=(empty):b'],
     ['So a table. With a unique index.', '-m,r, +x,t, L0'],
     ['And in ONE transaction with the booking.', '+p, p~t'],
-    ['Both or neither. No gap between them.', '^x'],
+    ['Both or neither. No gap between them.', 'x:g'],
     ['Two at the same time? The index lets only one in.', '^t'],
   ], 'INSERT INTO idempotency_key (account, key) …   -- UNIQUE'),
   sc(`s you /v || t %payment;state=– /g || p payment provider /h
