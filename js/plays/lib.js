@@ -49,3 +49,16 @@ export const flow = (r, vals, ops, { y = 60, dy = 54, w = 90, intro, first = [],
   if (outro) r.beat(outro, at);
   return { X, Y, out };
 };
+// Sequence diagram: messages run between life lines and stay as arrows. msgs [[from, to, label, caption, state]]; from === to: a note
+export const seq = (r, names, msgs, intro, outro, { x0 = 130, y0 = 40, dy } = {}) => {
+  const n = names.length, X = i => x0 + i * ((1000 - 2 * x0) / (n - 1)), d = dy || Math.min(62, 370 / msgs.length), H = msgs.length * d + 20, Y = k => y0 + 60 + k * d;
+  names.forEach((m, i) => { r.put('L' + i, { k: 'bar', over: 1, x: X(i), y: y0 + 22 + H / 2, w: 2, h: H, c: 'var(--line2)', v: '' }); cell(r, 'A' + i, m, X(i), y0, Math.max(110, m.length * 8 + 24), 'acc2', 44); });
+  if (intro) r.beat(intro, null, S);
+  msgs.forEach(([a, b, l, c, s = 'good'], k) => {
+    if (a === b) r.put('n' + k, { k: 'cell', over: 1, x: Math.min(Math.max(X(a), l.length * 4 + 20), 980 - l.length * 4), y: Y(k), w: l.length * 7.4 + 24, h: 32, v: l, s });
+    else { r.put(`m${k}a`, { k: 'dot', over: 1, v: '', x: X(a), y: Y(k), r: 4, s }); r.put(`m${k}b`, { k: 'dot', over: 1, v: '', x: X(b), y: Y(k), r: 4, s }); r.edge(`m${k}a`, `m${k}b`, (s === 'hot' ? 'warn' : s) + '>', l); }
+    if (c) r.beat(c, null, s === 'bad' ? BAD : S);
+  });
+  if (outro) r.beat(outro);
+  return { X, Y };
+};

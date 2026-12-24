@@ -212,7 +212,7 @@ export class Scene {
       const dur = Math.max(1.1, len / 170);
       for (let i = 0; i < 3; i++) {
         const c = el('circle', { r: 4, class: 'dotp ' + kind }, g);
-        const am = el('animateMotion', { dur: dur + 's', repeatCount: 'indefinite', begin: (i * dur / 3) + 's' }, c);
+        const am = el('animateMotion', { dur: dur + 's', repeatCount: 'indefinite', begin: -(i * dur / 3) + 's' }, c);
         el('mpath', { href: '#' + id }, am);
       }
     }
