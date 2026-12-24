@@ -511,9 +511,9 @@ const s = [
       q does a customer feel it? /g`, [
     ['The telephone may ring for three reasons.', '-q, ^y'],
     ['Five suggestions.', '^a,b,c,d,e'],
-    ['Imagine each one at night.', 'b>y, e>y, a>y'],
+    ['Imagine each one at night.', 'a>y, b>y, c>y, d>y, e>y'],
     ['Do you have to get up for it?', '+q, ^q'],
-    ['Or is it only a number that looks unusual?', 'c>q, d>q'],
+    ['Or is it only a number that looks unusual?', 'a>q, b>q, c>q, d>q, e>q'],
     ['Which three? Your turn.', '^a,b,c,d,e'],
   ]),
   // Deploy at noon (task)

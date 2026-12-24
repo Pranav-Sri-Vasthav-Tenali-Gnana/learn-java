@@ -97,4 +97,4 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S70** · O · Projects: scenes for P1 Employee management + P2 Employee REST API (102 steps; in `js/plays/<project id>.js`) · done 2026-12-24
 - [x] **S71** · O · Projects: scenes for P3 Auth service + P4 E-commerce monolith (103 steps) · done 2026-12-24
 - [x] **S72** · O · Projects: scenes for P5 Microservices commerce + P6 AI assistant (96 steps) · done 2026-12-24
-- [ ] **S73** · O · Projects: scenes for P7 Timesheet platform (56 steps)
+- [x] **S73** · O · Projects: scenes for P7 Timesheet platform (56 steps) · done 2026-12-24

@@ -525,7 +525,7 @@ const s = [
   // What is missing (task)
   sc(`i the internet /b || s our service: tested /g
       g1 GET /employees/7 /v || g2 salary=90000 /v || g3 PATCH … /v
-      q1 who was that? /h || q2 and who reads along on the way? /h || q3 more services? XML? /d`, [
+      q1 who was that? /h || q2 and who reads along on the way? /h || q3 more services? XML? /h`, [
     ['Everything works, everything is tested.', '-i,g1,g2,g3,q1,q2,q3, ^s'],
     ['Now imagine it outside.', '+i, i>s'],
     ['Somebody asks for number 7. And gets it.', '+g1, i>g1, g1>s, +g2, s>g2'],

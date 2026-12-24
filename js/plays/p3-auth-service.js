@@ -566,8 +566,8 @@ const s = [
     ['After a break-in the log is all you have.', '-r,a,b,c,d,e, ^l'],
     ['But others read it too, and backups lie around.', '+r, r>l'],
     ['Five things one could write into it.', '+a, +b, +c, +d, +e'],
-    ['Ask for each one: does it help me afterwards?', '^a,b,e'],
-    ['And: what could a thief do with it?', '^c,d'],
+    ['Ask for each one: does it help me afterwards?', '^a,b,c,d,e'],
+    ['And: what could a thief do with it?', '^a,b,c,d,e'],
     ['Which ones do you write? Your turn.', '^a,b,c,d,e'],
   ]),
   // The emergency (task)

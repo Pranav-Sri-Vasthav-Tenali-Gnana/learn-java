@@ -56,8 +56,8 @@ const s = [
       e database /v || f tax; payslips /v || g mobile app /v`, [
     ['Everybody has wishes.', '-b,y,n, ^a,c,d,e,f,g'],
     ['Only one thing counts: does the brief ask for it?', '+b, ^b'],
-    ['Go through it sentence by sentence and look for the verbs.', 'b>a, b>c, b>d'],
-    ['Has every wish a sentence behind it?', 'b>e, b>f, b>g'],
+    ['Go through it sentence by sentence and look for the verbs.', 'b>a, b>e, b>f'],
+    ['Has every wish a sentence behind it?', 'b>c, b>d, b>g'],
     ['Which ones go in, and which ones wait? Your turn.', '+y, +n, a,c,d,e,f,g:h'],
   ]),
   // Assumptions
