@@ -63,8 +63,8 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 Every step already moves (automatic beats from its own data, S38). These sessions replace that with scenes that show the idea itself,
 in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scenes”. Done when `checkplays.mjs` and `walkplays.js` report 0 problems.
 - [x] **S38** · O · Player engine, automatic beats for every step, Visualizer playback, M05 by hand (72 steps, 58 scenes) · done 2026-12-24
-- [ ] **S39** · O · Scenes for M01 How Computers Run Programs + M02 The Java Platform & Toolchain (16 lessons)
-- [ ] **S40** · O · Scenes for M03 Git & the Command Line for Java Developers + M04 Types, Variables & Operators (13 lessons)
+- [x] **S39** · O · Scenes for M01 How Computers Run Programs + M02 The Java Platform & Toolchain (16 lessons) · done 2026-12-24
+- [x] **S40** · O · Scenes for M03 Git & the Command Line for Java Developers + M04 Types, Variables & Operators (13 lessons) · done 2026-12-24
 - [ ] **S41** · O · Scenes for M06 Arrays & Strings + M07 Classes & Objects (17 lessons)
 - [ ] **S42** · O · Scenes for M08 OOP in Depth + M09 Enums, Records, Sealed Types & Wrappers (14 lessons)
 - [ ] **S43** · O · Scenes for M10 Exceptions + M11 Generics + M12 Collections I: Lists, Iteration & Ordering (17 lessons)
