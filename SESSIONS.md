@@ -56,5 +56,5 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 ## Guided projects & finish
 - [x] **S34** · O · Projects engine + P1 Employee management + P2 Employee REST API (102 steps, 58 tasks) · done 2026-12-24
 - [x] **S35** · O · P3 Auth service + P4 E-commerce monolith (103 steps, 66 tasks) · done 2026-12-24
-- [ ] **S36** · O · P5 Microservices commerce + P6 AI knowledge assistant
+- [x] **S36** · O · P5 Microservices commerce + P6 AI knowledge assistant (96 steps, 65 tasks) · done 2026-12-24
 - [ ] **S37** · O · P7 Capstone timesheet platform + final examiner pass in Chrome (every Part), hub counts, Fanout hub-index refresh
