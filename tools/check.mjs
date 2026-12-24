@@ -1,9 +1,10 @@
 // Validates lesson data. Prints only problems, then a summary.
 //   node tools/check.mjs [lesson-or-module ids...]     (no ids = everything)
 // Rules (STYLE.md): 13–15 steps; every step has tag/n/h and at least one paragraph; diagram node ids exist;
-// quiz answers in range; every Java code block has a verified `out`; hub links point at real hub lessons.
+// box icons exist; quiz answers in range; every Java code block has a verified `out`; hub links point at real hub lessons.
 import { MODULES, files } from '../js/course.js';
 import { HUB } from '../js/hub.js';
+import { ICONS } from '../js/scene.js';
 const want = process.argv.slice(2);
 const TAGS = new Set(['SETUP', 'THEORY', 'CONCEPT', 'PROBLEM', 'SOLUTION', 'TRADE-OFF', 'CASE', 'BRIDGE', 'RECAP', 'CODE', 'VERSION', 'INTERVIEW']);
 let bad = 0, total = 0, done = 0; const missing = [];
@@ -17,6 +18,7 @@ for (const m of MODULES) {
     if (sel && !sel.includes(id)) continue;
     total++; const L = mod[id]; if (!L) { missing.push(id); continue; } done++;
     const ids = new Set(Object.keys(L.nodes || {}));
+    for (const [k, d] of Object.entries(L.nodes || {})) if (d.i && !ICONS[d.i]) P(id, `box ${k}: no icon ${d.i}`);
     if (L.steps.length < 13 || L.steps.length > 15) P(id, `${L.steps.length} steps (need 13–15)`);
     L.steps.forEach((s, i) => {
       const at = `${id} step ${i + 1}`;
@@ -26,6 +28,8 @@ for (const m of MODULES) {
       if (s.tag && !TAGS.has(s.tag)) P(at, 'unknown tag', s.tag);
       if (!(s.p || []).filter(Boolean).length) P(at, 'no paragraphs');
       for (const [c, l] of s.hub || []) if (!HUB[c]?.ls[l]) P(at, 'hub link not found:', `${c}:${l}`);
+      for (const [k, v] of Object.entries(s.o || {})) for (const x of ['c', 'hl', 'bad', 'dim']) if (v && x in v && !Array.isArray(v[x])) P(at, `node ${k}: ${x} must be a list`);
+      if (s.table && !(Array.isArray(s.table) && s.table.length > 1 && s.table.every(r => Array.isArray(r) && r.length === s.table[0].length))) P(at, 'table must be [[head…], [row…], …] with even rows');
       if (s.c && !['key', 'warn', 'tip'].includes(s.c[0])) P(at, 'bad callout kind', s.c[0]);
     });
     for (const q of L.quiz || []) if (!(q[2] >= 0 && q[2] < q[1].length)) P(id, 'bad quiz answer');

@@ -39,6 +39,9 @@ export const ICONS = {
   scale: 'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z',
   sparkle: 'M12 2v6M12 16v6M2 12h6M16 12h6M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3',
 };
+// Names used by lessons that share a drawing with another icon.
+const ALIAS = { alert: 'flag', arrow: 'route', bell: 'chat', book: 'doc', box: 'grid', branch: 'route', cloud: 'globe', cpu: 'chip', disk: 'db', file: 'doc', gauge: 'chart', hash: 'grid', inbox: 'folder', link: 'route', list: 'doc', loop: 'gear', memory: 'chip', net: 'globe', plug: 'bolt', power: 'bolt', queue: 'layers', refresh: 'gear', spark: 'sparkle', tag: 'flag', text: 'doc', users: 'user', warn: 'flag' };
+for (const a in ALIAS) ICONS[a] ??= ICONS[ALIAS[a]];
 const CHIPC = ['#2dd4bf', '#a78bfa', '#fbbf24', '#60a5fa', '#f472b6', '#4ade80', '#fb923c'];
 
 const el = (tag, attrs = {}, parent) => {
@@ -175,8 +178,12 @@ export class Scene {
       }
     }
     if (label) {
-      const mx = (x1 + x2) / 2 + midShift[0], my = (y1 + y2) / 2 + midShift[1];
-      const w = label.length * 6.4 + 12;
+      const w = label.length * 6.4 + 12, mx = (x1 + x2) / 2 + midShift[0];
+      // A label in a row of boxes is often covered by one of them (small gap, or a box between the two ends): put it just above
+      // the boxes, or below them for the second of two parallel flows.
+      const covered = n => { const [nw, nh] = size(n), y = (y1 + y2) / 2 + midShift[1]; return Math.abs(n.x - mx) < (nw + w) / 2 - 6 && Math.abs(n.y - y) < nh / 2 + 7; };
+      const tight = horiz && Math.abs(A.y - B.y) < 20 && Object.values(this.nodes).some(g => g._d && !g.classList.contains('hid') && covered(g._d));
+      const my = !tight ? (y1 + y2) / 2 + midShift[1] : midShift[1] > 0 ? Math.max(A.y + ah / 2, B.y + bh / 2) + 13 : Math.min(A.y - ah / 2, B.y - bh / 2) - 13;
       el('rect', { x: mx - w / 2, y: my - 9, width: w, height: 18, rx: 5, class: 'e-label-bg' }, g);
       txt(g, mx, my + 4, label, 'e-label');
     }
@@ -218,10 +225,19 @@ export class Scene {
       const ig = el('g', { transform: `translate(${x0 + 12},${-12})` }, g);
       el('path', { d: ICONS[d.i], class: 'n-ico' }, ig);
     }
+    // IBM Plex Mono is 0.6 em wide: a label or subtitle that is too long for its box wraps (subtitle, two lines) and then shrinks
+    const room = hasIco ? w - 52 : w - 16, fit = (t, s, px) => { const need = s.length * px * .6; if (need > room) t.style.fontSize = (px * room / need).toFixed(2) + 'px'; };
     const lines = String(d.l || '').split('\n');
     const baseY = d.sub ? -3 - (lines.length - 1) * 7 : 5 - (lines.length - 1) * 7;
-    lines.forEach((ln, i) => txt(g, tx, baseY + i * 15, ln, 'n-label', anchor));
-    if (d.sub) txt(g, tx, baseY + lines.length * 15 - 1, d.sub, 'n-sub', anchor);
+    let sub = d.sub ? [String(d.sub)] : [];
+    if (sub.length && sub[0].length * 6.3 > room && lines.length === 1 && h >= 60) {
+      const words = sub[0].split(' '); let best = null;
+      for (let k = 1; k < words.length; k++) { const two = [words.slice(0, k).join(' '), words.slice(k).join(' ')], len = Math.max(two[0].length, two[1].length); if (!best || len < best.len) best = { two, len }; }
+      if (best) sub = best.two;
+    }
+    const up = sub.length > 1 ? 6 : 0;
+    lines.forEach((ln, i) => fit(txt(g, tx, baseY - up + i * 15, ln, 'n-label', anchor), ln, 13));
+    sub.forEach((ln, i) => fit(txt(g, tx, baseY - up + lines.length * 15 - 1 + i * 12, ln, 'n-sub', anchor), ln, 10.5));
     // pill above (spec) and meter
     let py = y0 - 14;
     if (d.v !== undefined) {

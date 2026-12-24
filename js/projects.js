@@ -170,7 +170,7 @@ function renderStep(instantPrev = false) {
     <div class="step-top"><span>STEP ${idx + 1} / ${P.steps.length} · ${esc(s.ph)}</span><span class="tag ${s.task ? 'TASK' : s.tag || 'CONCEPT'}">${s.task ? 'YOUR TURN' : s.tag || 'CONCEPT'}</span></div>
     <h2>${md(s.h)}</h2>
     ${(s.p || []).filter(Boolean).map(x => `<p>${md(x)}</p>`).join('')}
-    ${s.table ? `<table class="rtable"><tr>${s.table[0].map(h => `<th>${md(h)}</th>`).join('')}</tr>${s.table.slice(1).map(r => `<tr>${r.map(c => `<td>${md(c)}</td>`).join('')}</tr>`).join('')}</table>` : ''}
+    ${s.table ? `<div class="rwrap"><table class="rtable"><tr>${s.table[0].map(h => `<th>${md(h)}</th>`).join('')}</tr>${s.table.slice(1).map(r => `<tr>${r.map(c => `<td>${md(c)}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}
     ${s.code ? showCode(s.code) : ''}
     ${s.c ? `<div class="callout ${s.c[0]}"><span class="ci">${callIco[s.c[0]]}</span><div><small>${callName[s.c[0]]}</small>${md(s.c[1])}</div></div>` : ''}
     ${!s.task && s.learn ? learnHTML(s.learn) : ''}

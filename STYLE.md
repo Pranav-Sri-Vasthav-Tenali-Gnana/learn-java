@@ -99,5 +99,6 @@ node tools/trace.mjs <ids>       # record visualizer traces (JDI on JDK 25); tra
 node tools/checkprojects.mjs <project ids>            # steps, links, nodes, flows, overlap, unfilled outputs
 node tools/verify-projects.mjs <project id> [--fill] [--step N] [--jobs N]   # all project Java on a real JDK
 #   browser: (await import('/tools/walkprojects.js')).walk('<project id>') in the console visits every step, unsolved and solved
+#   browser: (await import('/tools/walklessons.js')).walk(['m01']) does the same for lessons; no ids = all of them
 node tools/serve.mjs              # http://localhost:5181 (Range support, needed by CheerpJ)
 ```

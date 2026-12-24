@@ -182,7 +182,7 @@ function renderStep(instantPrev = false) {
   const L = curL, i = curIdx, s = L.steps[i];
   const st = stateAt(L, i);
   if (instantPrev && i > 0) scene.render(L.nodes, stateAt(L, i - 1), true);
-  requestAnimationFrame(() => scene.render(L.nodes, st));
+  const sc = scene; requestAnimationFrame(() => { if (sc === scene) sc.render(L.nodes, st); }); // not into the next lesson’s scene
   // metrics
   const mEl = $('#metrics'), old = mEl.dataset.vals ? JSON.parse(mEl.dataset.vals) : [];
   mEl.innerHTML = (L.met || []).map((lab, k) => {
@@ -206,7 +206,7 @@ function renderStep(instantPrev = false) {
     <div class="step-top"><span>STEP ${i + 1} / ${L.steps.length}</span><span>${s.v ? `<span class="tag ver">${esc(s.v)}</span> ` : ''}<span class="tag ${s.tag}">${s.tag}</span></span></div>
     <h2>${md(s.h)}</h2>
     ${(s.p || []).filter(Boolean).map(p => `<p>${md(p)}</p>`).join('')}
-    ${s.table ? `<table class="rtable"><tr>${s.table[0].map(h => `<th>${md(h)}</th>`).join('')}</tr>${s.table.slice(1).map(r => `<tr>${r.map(c => `<td>${md(c)}</td>`).join('')}</tr>`).join('')}</table>` : ''}
+    ${s.table ? `<div class="rwrap"><table class="rtable"><tr>${s.table[0].map(h => `<th>${md(h)}</th>`).join('')}</tr>${s.table.slice(1).map(r => `<tr>${r.map(c => `<td>${md(c)}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}
     ${s.notes ? `<div class="foot">${s.notes.map(md).join('<br>')}</div>` : ''}
     ${s.c ? `<div class="callout ${s.c[0]}"><span class="ci">${callIco[s.c[0]]}</span><div><small>${callName[s.c[0]]}</small>${md(s.c[1])}</div></div>` : ''}
     ${ch ? `<div class="changed"><small>WHAT CHANGED</small><ul>${ch}</ul></div>` : ''}

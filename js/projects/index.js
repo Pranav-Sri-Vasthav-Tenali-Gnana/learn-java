@@ -19,7 +19,7 @@ export const PROJECTS = [
   { id: 'p6-ai-assistant', kind: 'P6', t: 'AI Knowledge Assistant', lv: 'Advanced', c: '#4ade80', ready: true,
     d: 'Answer questions from company documents, with citations.',
     covers: 'Spring AI · embeddings · pgvector · RAG · citations · evaluation' },
-  { id: 'p7-timesheets', kind: 'P7', t: 'Capstone: Timesheet Platform', lv: 'Expert', c: '#fb923c',
-    d: 'An enterprise timesheet platform that uses everything so far, deployed with runbooks.',
-    covers: 'Everything from P1 to P6 · deployment · runbooks' },
+  { id: 'p7-timesheets', kind: 'P7', t: 'Capstone: Timesheet Platform', lv: 'Expert', c: '#fb923c', ready: true,
+    d: 'Build an enterprise timesheet platform from weeks across time zones to invoices, then operate it: pipeline, migrations, alarms, runbooks and a bad night.',
+    covers: 'Time zones · approvals · append-only ledger · month end · audit chain · AI helper · CI/CD · migrations · SLOs · runbooks' },
 ];

@@ -2,7 +2,7 @@
 
 Static site, no build step, same family/engine as Dunder (learn-python) and Fanout (learn-system-design).
 Syllabus: `SYLLABUS.md` (Parts A–O, 65 modules, ~450 lessons, 7 guided projects).
-Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 453 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08–M09 complete (14 lessons, READY) 2026-12-18 (S06). M10–M12 complete (17 lessons, READY) 2026-12-18 (S07). M13–M14 complete (12 lessons, READY) 2026-12-18 (S08). M15–M16 complete (14 lessons, READY) 2026-12-18 (S09). M17–M18 complete (12 lessons, READY) 2026-12-19 (S10). M19–M21 complete (16 lessons, READY) 2026-12-19 (S11). M22–M24 complete (17 lessons, READY) 2026-12-19 (S12). M25–M27 complete (17 lessons, READY) 2026-12-19 (S13). M28–M29 complete (13 lessons, READY) 2026-12-19 (S14). M39–M40 complete (15 lessons, READY) 2026-12-19 (S15). M41 complete (7 lessons, READY) and M42 lessons 1–7 written 2026-12-19 (S16). M42 complete (14 lessons, READY) 2026-12-20 and M43 complete (9 lessons, READY) 2026-12-22 (S17). M44 complete (11 lessons, READY) 2026-12-22 (S18). M45–M46 complete (13 lessons, READY) 2026-12-22 (S19); M59–M60 complete (13 lessons, READY) 2026-12-22 (S20). M33a–M33c complete (18 lessons, READY) 2026-12-22 (S21). M33d–M33e, M32 and M30 complete (16 lessons, READY) 2026-12-22 (S22). Work queue: `SESSIONS.md` (S01–S37, run in order). M35 + M65 complete (14 lessons, READY) 2026-12-22 (S23). M31 + M36 complete (13 lessons, READY) 2026-12-22 (S24). M37–M38 complete (14 lessons, READY) 2026-12-22 (S25). M34a + M61 complete (13 lessons, READY) 2026-12-22 (S26). M34b + M63 complete (14 lessons, READY) 2026-12-22 (S27). M62 + M47 complete (25 lessons, READY) 2026-12-23 (S28–S29). M48–M50 complete (17 lessons, READY) 2026-12-23 (S30). M51–M53 + M57 complete (16 lessons, READY) 2026-12-23 (S31). M54, M55, M58 complete (15 lessons, READY) 2026-12-23 (S32). M56, M64, M03 complete (18 lessons, READY) 2026-12-24 (S33): **all 70 modules / 453 lessons are written**; guided-projects engine, P1 and P2 complete (102 steps, 58 tasks) 2026-12-24 (S34); P3 and P4 complete (103 steps, 66 tasks) 2026-12-24 (S35); P5 and P6 complete (96 steps, 65 tasks) 2026-12-24 (S36); what remains is S37.
+Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)**: live at https://pranav-sri-vasthav-tenali-gnana.github.io/learn-java/ (sign-in gate), hub card “Bytecode”. Engine: 70 modules / 453 lessons indexed. Content: M01–M02 complete (16 lessons, READY) 2026-12-18 (S03); M04–M05 complete (13 lessons, READY) 2026-12-18 (S04); M06–M07 complete (17 lessons, READY) 2026-12-18 (S05); M08–M09 complete (14 lessons, READY) 2026-12-18 (S06). M10–M12 complete (17 lessons, READY) 2026-12-18 (S07). M13–M14 complete (12 lessons, READY) 2026-12-18 (S08). M15–M16 complete (14 lessons, READY) 2026-12-18 (S09). M17–M18 complete (12 lessons, READY) 2026-12-19 (S10). M19–M21 complete (16 lessons, READY) 2026-12-19 (S11). M22–M24 complete (17 lessons, READY) 2026-12-19 (S12). M25–M27 complete (17 lessons, READY) 2026-12-19 (S13). M28–M29 complete (13 lessons, READY) 2026-12-19 (S14). M39–M40 complete (15 lessons, READY) 2026-12-19 (S15). M41 complete (7 lessons, READY) and M42 lessons 1–7 written 2026-12-19 (S16). M42 complete (14 lessons, READY) 2026-12-20 and M43 complete (9 lessons, READY) 2026-12-22 (S17). M44 complete (11 lessons, READY) 2026-12-22 (S18). M45–M46 complete (13 lessons, READY) 2026-12-22 (S19); M59–M60 complete (13 lessons, READY) 2026-12-22 (S20). M33a–M33c complete (18 lessons, READY) 2026-12-22 (S21). M33d–M33e, M32 and M30 complete (16 lessons, READY) 2026-12-22 (S22). Work queue: `SESSIONS.md` (S01–S37, run in order). M35 + M65 complete (14 lessons, READY) 2026-12-22 (S23). M31 + M36 complete (13 lessons, READY) 2026-12-22 (S24). M37–M38 complete (14 lessons, READY) 2026-12-22 (S25). M34a + M61 complete (13 lessons, READY) 2026-12-22 (S26). M34b + M63 complete (14 lessons, READY) 2026-12-22 (S27). M62 + M47 complete (25 lessons, READY) 2026-12-23 (S28–S29). M48–M50 complete (17 lessons, READY) 2026-12-23 (S30). M51–M53 + M57 complete (16 lessons, READY) 2026-12-23 (S31). M54, M55, M58 complete (15 lessons, READY) 2026-12-23 (S32). M56, M64, M03 complete (18 lessons, READY) 2026-12-24 (S33): **all 70 modules / 453 lessons are written**; guided-projects engine, P1 and P2 complete (102 steps, 58 tasks) 2026-12-24 (S34); P3 and P4 complete (103 steps, 66 tasks) 2026-12-24 (S35); P5 and P6 complete (96 steps, 65 tasks) 2026-12-24 (S36); P7 complete (56 steps, 40 tasks) and examiner pass over every lesson and project 2026-12-24 (S37). **The plan S01–S37 is complete.**
 
 ## Session routine (every session follows this; it is how tokens stay low)
 1. **Read only**: this file, `SESSIONS.md`, `STYLE.md` (once S01 has written it) and the `SYLLABUS.md` lines for your modules.
@@ -58,18 +58,18 @@ Status: **engine built 2026-12-17 (S01); visualizer + published 2026-12-17 (S02)
       Prototype first: one lesson end to end, checked in Chrome.
 - ✅ **T2 Visualizer** (S02): `tools/trace/Tracer.java` (JDI) + `tools/trace.mjs` → `traces/<id>.<k>.json` + `js/traces.js`; replay in `js/viz.js`
       (Visualizer tab, 12 presets in tools/trace/presets/, “👁 Visualize” on lesson code with a trace). Repo + Pages + gate + hub card done.
-- [ ] **T3 Part A + B** (M01–M10) Foundations & core language.
-- [ ] **T4 Part C + D** (M11–M17) Generics, collections, functional, version-by-version.
-- [ ] **T5 Part E + F** (M18–M25) I/O, networking, concurrency.
-- [ ] **T6 Part G** (M26–M29) JVM internals.
-- [ ] **T7 Part H** (M30–M35) Build, testing, SOLID, 23 patterns, DSA, classic coding questions.
-- [ ] **T8 Part I** (M36–M38) Data access.
-- [ ] **T9 Part J** (M39–M47) Spring (the biggest task; may split per module).
-- [ ] **T10 Part K** (M48–M52) Distributed & integration.
-- [ ] **T11 Part L** (M53–M58) Production, cloud, security.
-- [ ] **T12 Part M + N + O** (M59–M65) AI, design, ecosystem, interview mastery.
-- [ ] **T13 Guided projects** P1–P7 (40–60 steps each, Fanout projects engine). Engine, P1, P2 done (S34); P3, P4 done (S35); P5, P6 done (S36); format in STYLE.md.
-- [ ] **T14 Ship**: Chrome examiner pass (own tab, Claude in Chrome), lock with the shared hub sign-in
+- [x] **T3 Part A + B** (M01–M10) Foundations & core language.
+- [x] **T4 Part C + D** (M11–M17) Generics, collections, functional, version-by-version.
+- [x] **T5 Part E + F** (M18–M25) I/O, networking, concurrency.
+- [x] **T6 Part G** (M26–M29) JVM internals.
+- [x] **T7 Part H** (M30–M35) Build, testing, SOLID, 23 patterns, DSA, classic coding questions.
+- [x] **T8 Part I** (M36–M38) Data access.
+- [x] **T9 Part J** (M39–M47) Spring (the biggest task; may split per module).
+- [x] **T10 Part K** (M48–M52) Distributed & integration.
+- [x] **T11 Part L** (M53–M58) Production, cloud, security.
+- [x] **T12 Part M + N + O** (M59–M65) AI, design, ecosystem, interview mastery.
+- [x] **T13 Guided projects** P1–P7 (40–60 steps each, Fanout projects engine). Engine, P1, P2 done (S34); P3, P4 done (S35); P5, P6 done (S36); P7 done (S37); format in STYLE.md.
+- [x] **T14 Ship**: Chrome examiner pass (own tab, Claude in Chrome), lock with the shared hub sign-in
       (interview-prep/tools/lock-sites.mjs), GitHub repo learn-java + Pages, hub card, Fanout hub-index refresh.
 
 Every content task: write lessons (13–15 steps) → banks (45/lesson) → verify all code on the right JDK → both checkers 0 problems →
@@ -237,7 +237,7 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 - S34 notes: `dev.html` (git-ignored) is index.html without the sign-in gate, for local browser checks. If port 5181 is taken, another session is using it: `node tools/serve.mjs 5191`.
 - S34 facts, JPA: a `BigDecimal` keeps the client’s scale until it is reloaded, so POST said `50000` and GET `50000.00`; set the column’s scale in the entity. The status text of 422 is “Unprocessable Content”.
 - S34 notes: browser-JVM timings only mean something on an idle machine. With another session’s checks running, a 12 s task took over 60 s and looked like a hang. Look at the CPU load before searching for a bug.
-- S34 notes: flow labels are drawn in the middle of the flow, behind the boxes, so a long one between neighbouring boxes is cut off. checkprojects.mjs reports this for projects; ordinary lessons are not checked (seen in `stack-heap-references` step 5).
+- S34 notes: flow labels used to be cut off behind neighbouring boxes; since S37 scene.js puts a label that is wider than the gap above the boxes (below them for the second of two parallel flows).
 - S35 notes: verify-projects runs 4 library programs at once by default (`--jobs N`); P3 and P4 take about 1 minute each. Use `--jobs 1` if a failure looks like a timeout.
 - S35 notes: a program with real packages (P4: `shop.catalog`, `shop.orders` …) gives each task its own `pkg`. The Windows shell refuses very long commands, so write long sources with the Write tool. The Chrome JavaScript tool cuts results at about 1,000 characters: store them on `window` and read them in pieces.
 - S35 facts, libs: Spring Data Redis works against jedis-mock with `JedisConnectionFactory`. H2 with `MODE=PostgreSQL` supports `on conflict do nothing` and waits for the other transaction.
@@ -248,3 +248,8 @@ separate sessions; only `js/course.js` (READY list) is shared, so merge it last.
 - S36 facts, libs: `day` is a reserved word in H2. `spring-boot-kafka` is not in tools/libs.mjs, so P5 wires its Kafka beans by hand. Spring AI prompt templates treat `{` as a variable: pass foreign text with `u.text("{text}").param("text", …)`.
 - S36 facts, design: while a circuit breaker is open, quick consumer retries are used up and a refund lands in the dead letters, so the retries together must last longer than its open time.
 - S36, not run here: P5’s Kubernetes files, P6’s pgvector tables, hybrid PostgreSQL query and application.yaml (tests use H2, SimpleVectorStore and a fake model; the text says so).
+- S37 notes: `tools/walklessons.js` walks every lesson in Chrome (about 7 minutes, tab in front, reload the page after changing js/css). Chrome drops address changes when there are too many, so the walker retries; “did not open” alone is not a bug.
+- S37 notes: data shapes that broke pages and are now checked by check.mjs: `table` is `[[head], [row]…]` (not an object), `hl`/`bad`/`dim` are lists (`[3]`, not `3`), box icons must exist (scene.js has aliases for common names).
+- S37 notes: long box subtitles wrap to two lines and shrink; wide tables scroll inside the panel; long inline code and long “Next” buttons wrap. Port 5181 may belong to another session: `node tools/serve.mjs 5191`.
+- S37 facts, libs: H2 has no `for share`; P7 uses `for update` (the text names `for share` for PostgreSQL).
+- S37, not run here: P7’s pipeline, Kubernetes and runbook commands (no Docker or cluster on this machine).
