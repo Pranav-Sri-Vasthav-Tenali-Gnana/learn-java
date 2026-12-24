@@ -364,8 +364,8 @@ const scheduling = [
     ['Its transaction? Only if it goes through the proxy. It does.', 't>s'],
   ], '@Configuration @EnableScheduling'),
   sc(`r fixedRate 10: /d || r1 0~60 /g || r2 10~60 /g || r3 20~60 /g || r4 30~60 /g
-      d fixedDelay 10: /d || d1 0~60 /h || dg _~20 || d2 12~60 /h || dh _~20 || d3 24~60 /h`, [
-    ['Each run takes 2.', '-r1,r2,r3,r4,d1,d2,d3,dg,dh'],
+      d fixedDelay 10: /d || d1 0~60 /h || _ || d2 12~60 /h || _ || d3 24~60 /h`, [
+    ['Each run takes 2.', '-r1,r2,r3,r4,d1,d2,d3'],
     ['fixedRate counts from start to start.', '+r1, +r2'],
     ['0, 10, 20, 30.', '+r3, +r4'],
     ['fixedDelay counts from the END.', '+d1'],

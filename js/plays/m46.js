@@ -615,11 +615,11 @@ const perf = [
     ['99: a whole second!', '+d,d1'],
     ['Nothing is broken. They only stand in front of one another. So leave air.', '^d1'],
   ]),
-  sc(`a 1 user~38 /v || a2 100 /s || g1 _
-      b 8~245 /v || b2 646 /s || g2 _
-      c 32~500 /g || c2 1319 /s || g3 _
-      d 64~495 /h || d2 1305 /s || g4 _
-      e 128~375 /b || e2 989 /s || g5 _`, [
+  sc(`a 1 user~38 /v || a2 100 /s || _
+      b 8~245 /v || b2 646 /s || _
+      c 32~500 /g || c2 1319 /s || _
+      d 64~495 /h || d2 1305 /s || _
+      e 128~375 /b || e2 989 /s || _`, [
     ['More and more users.', '-b,b2,c,c2,d,d2,e,e2'],
     ['8: more gets done.', '+b,b2'],
     ['32: the peak.', '+c,c2'],

@@ -87,7 +87,7 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S60** · O · Scenes for M43 Spring Data, Transactions, Caching & Migrations (9 lessons) · done 2026-12-24
 - [x] **S61** · O · Scenes for M44 Spring Security & Identity (11 lessons) · done 2026-12-24
 - [x] **S62** · O · Scenes for M45 Spring AOP, Events, Scheduling & Async + M46 Testing Spring Applications (13 lessons) · done 2026-12-24
-- [ ] **S63** · O · Scenes for M47 Reactive Spring + M48 Microservices & DDD in Java + M49 Spring Cloud (17 lessons)
+- [x] **S63** · O · Scenes for M47 Reactive Spring + M48 Microservices & DDD in Java + M49 Spring Cloud (17 lessons) · done 2026-12-24
 - [ ] **S64** · O · Scenes for M50 Messaging: JMS, RabbitMQ & Kafka + M51 API Styles beyond REST + M52 Batch & Enterprise Integration (14 lessons)
 - [ ] **S65** · O · Scenes for M53 Observability + M54 Containers & Kubernetes for Java + M55 CI/CD, IaC & Release Engineering (15 lessons)
 - [ ] **S66** · O · Scenes for M56 AWS for Java Developers + M57 Performance & Reliability Engineering + M58 Security Engineering in Java (15 lessons)
