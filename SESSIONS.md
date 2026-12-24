@@ -77,7 +77,7 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S50** · O · Scenes for M28 JIT, Profiling & Troubleshooting + M29 Reflection, Annotations, Proxies & Modules (13 lessons) · done 2026-12-24
 - [x] **S51** · O · Scenes for M30 Build Tools & Dependencies + M31 Testing + M32 Clean Code & SOLID (16 lessons) · done 2026-12-24
 - [x] **S52** · O · Scenes for M33a Design Patterns in Java: Creational + M33b Design Patterns in Java: Structural (12 lessons) · done 2026-12-24
-- [ ] **S53** · O · Scenes for M33c Design Patterns in Java: Behavioural I + M33d Design Patterns in Java: Behavioural II + M33e Design Patterns in Java: Enterprise & JDK (13 lessons)
+- [x] **S53** · O · Scenes for M33c Design Patterns in Java: Behavioural I + M33d Design Patterns in Java: Behavioural II + M33e Design Patterns in Java: Enterprise & JDK (13 lessons) · done 2026-12-24
 - [x] **S54** · O · Scenes for M34a Data Structures & Algorithms in Java: Foundations (10 lessons) · done early, 2026-12-24
 - [ ] **S55** · O · Scenes for M35 Classic Java Coding Questions (6 lessons; M34b done early, 2026-12-24)
 - [ ] **S56** · O · Scenes for M36 Databases from Java + M37 JPA & Hibernate (15 lessons)
