@@ -97,7 +97,7 @@ node tools/checktests.mjs <ids>   # 45 = 20/12/10/3, options, explanations, answ
 node tools/verify-java.mjs <ids>  # javac --release N + java on Temurin; lesson out, o answers, c solution/starter
 node tools/trace.mjs <ids>       # record visualizer traces (JDI on JDK 25); trace output must equal `out`
 node tools/checkprojects.mjs <project ids>            # steps, links, nodes, flows, overlap, unfilled outputs
-node tools/verify-projects.mjs <project id> [--fill] [--step N]   # all project Java on a real JDK
+node tools/verify-projects.mjs <project id> [--fill] [--step N] [--jobs N]   # all project Java on a real JDK
 #   browser: (await import('/tools/walkprojects.js')).walk('<project id>') in the console visits every step, unsolved and solved
 node tools/serve.mjs              # http://localhost:5181 (Range support, needed by CheerpJ)
 ```

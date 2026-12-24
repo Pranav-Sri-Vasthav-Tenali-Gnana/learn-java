@@ -1,5 +1,5 @@
 // Compiles and runs the Java of the guided projects on a real JDK. Prints only failures, then one line.
-//   node tools/verify-projects.mjs [id …] [--print] [--fill] [--step N]
+//   node tools/verify-projects.mjs [id …] [--print] [--fill] [--step N] [--jobs N]
 // For every project: all `files` compile together; every shown JAVA block compiles with its `given` files, and runs and
 // matches when it has `out`; every code task's solution passes its hidden tests and its starter compiles but fails them.
 //   --fill  replaces each  out: '@OUT'  in js/projects/<id>.js by the real output (check the text around it afterwards)
@@ -10,7 +10,8 @@ import { exec, pool, diff, cleanup } from './jexec.mjs';
 
 const args = process.argv.slice(2), PRINT = args.includes('--print'), FILL = args.includes('--fill');
 const sa = args.indexOf('--step'), only = sa >= 0 ? +args[sa + 1] : 0;
-const ids = args.filter((a, i) => !a.startsWith('--') && !(sa >= 0 && i === sa + 1));
+const ja = args.indexOf('--jobs'), JOBS = ja >= 0 ? +args[ja + 1] : 4;
+const ids = args.filter((a, i) => !a.startsWith('--') && !(sa >= 0 && i === sa + 1) && !(ja >= 0 && i === ja + 1));
 let bad = 0, checked = 0; const fail = (...a) => { bad++; console.log(...a); };
 const LIMIT = 45000, timedOut = r => r.code === null && `stopped after ${LIMIT / 1000} s`;   // a real server starts in 10–20 s here
 const head = (s, n) => s.trim().split('\n').slice(0, n).join('\n');
@@ -57,7 +58,7 @@ for (const id of ids.length ? ids : PROJECTS.filter(p => p.ready).map(p => p.id)
     });
   });
   await pool(plain, 6);
-  await pool(heavy, 2);          // library programs are start-up heavy: more at once run into LIMIT
+  await pool(heavy, JOBS);       // independent programs, but start-up heavy: too many at once run into LIMIT
   if (fills.length) {
     const f = new URL(`../js/projects/${id}.js`, import.meta.url), src = readFileSync(f, 'utf8');
     const open = P.steps.map((s, i) => s.code?.out === '@OUT' ? i : -1).filter(i => i >= 0), by = new Map(fills);
