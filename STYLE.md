@@ -77,11 +77,27 @@ checkEq(want, got, "what");`,     // checkEq(Object, Object, String)
   The starter must compile and **fail** the tests; the solution must pass. Both are checked by verify-java.
 - After writing a bank run `node tools/balance.mjs js/tests/<module>.js` (spreads answer positions).
 
+## Guided projects (`js/projects/<id>.js`, engine `js/projects.js`; model: `p1-employees`)
+- Catalogue: `js/projects/index.js`; `ready: true` only after both project checks below pass.
+- Project: `{ min, ref, brief, met: [4 labels], files: {'Name.java': src}, lib?, pkg?, nodes, steps }`, 40–60 steps, more than half of them tasks.
+  `files` is the finished program; tasks reuse it (`given: [names]`, `solution: files['X.java']`), so one source is shown, tested and shipped.
+- Step: `{ ph, n, h, p, tag?, table?, code?, c?, learn?, show/add/hide, o, f/fa, m, task? }`. `show` replaces the visible nodes, `add`/`hide` change them;
+  `f` replaces the flows, `fa` adds to them. After a `hide`, reset `f` too (a flow to a hidden node is an error).
+- Task `{ k, q, learn, hint, answer, sol? }`: `mcq` {opts, ans, why} · `multi` · `num` {ans or calc, tol, unit} · `order` {items} · `text` ·
+  `code` {code: {starter, tests, solution, given, imports?, lib?, local?, jdk?, pkg?}}. The starter compiles and fails, the solution passes.
+  Without `lib`/`local` and up to JDK 21 it runs in the browser; otherwise the reader runs it at home and pastes “ALL n TESTS PASSED”.
+- Shown code: `{ title?, name, src | file, out?, stdin?, lib?, given?, norun? }`. Write `out: '@OUT'` and let `--fill` insert the real output,
+  then read the text around it again. Links: `['b', lessonId]` here, `['h', course, id]` in the hub, `['x', title, url, source]`.
+- Java sources are `String.raw` templates: no backtick and no `${` inside.
+
 ## Verify (print only failures)
 ```
 node tools/check.mjs <ids>        # steps 13–15, nodes, tags, hub links, every Java block has out
 node tools/checktests.mjs <ids>   # 45 = 20/12/10/3, options, explanations, answer spread
 node tools/verify-java.mjs <ids>  # javac --release N + java on Temurin; lesson out, o answers, c solution/starter
 node tools/trace.mjs <ids>       # record visualizer traces (JDI on JDK 25); trace output must equal `out`
+node tools/checkprojects.mjs <project ids>            # steps, links, nodes, flows, overlap, unfilled outputs
+node tools/verify-projects.mjs <project id> [--fill] [--step N]   # all project Java on a real JDK
+#   browser: (await import('/tools/walkprojects.js')).walk('<project id>') in the console visits every step, unsolved and solved
 node tools/serve.mjs              # http://localhost:5181 (Range support, needed by CheerpJ)
 ```

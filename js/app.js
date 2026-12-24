@@ -4,6 +4,7 @@ import { renderPlayground } from './playground.js';
 import { renderViz, hasTrace } from './viz.js';
 import { hl as hlLang } from './javahl.js';
 import { renderTest } from './test.js';
+import { renderProjects, leaveProjects } from './projects.js';
 import { HUB } from './hub.js';
 import { norm } from './jwrap.js';
 import { run as runJava, RUNTIME } from './jrun.js';
@@ -272,7 +273,7 @@ function showHome() {
     <div class="hero"><div><div class="crumb">INTERACTIVE COURSE · ${MODULES.length} MODULES · ${LESSONS.length} LESSONS</div>
       <h1>Java in depth<br><em>down to the bytecode.</em></h1>
       <p>Java from the first program to the JVM’s internals, Java 8 through 27: the language and every modern feature, collections and streams, concurrency and the memory model, class loading, GC and the JIT, then Spring, Spring Boot, Spring Security and Spring AI, data access, microservices, production, design and interview mastery. Every lesson is an animated step-by-step story with real Java you can compile and run right here, in a JVM inside your browser.</p>
-      <div class="cta"><a class="btn primary" href="#/${nextL.id}/1">${done ? 'Continue' : 'Start learning'}: ${esc(nextL.t)} →</a><a class="btn" href="#/cheatsheets">Cheatsheets</a></div></div>
+      <div class="cta"><a class="btn primary" href="#/${nextL.id}/1">${done ? 'Continue' : 'Start learning'}: ${esc(nextL.t)} →</a><a class="btn" href="#/projects">Guided projects</a><a class="btn" href="#/cheatsheets">Cheatsheets</a></div></div>
       <div class="stats"><div><b>${LESSONS.length}</b><small>lessons</small></div><div><b>${done}</b><small>completed</small></div><div><b>${MODULES.length}</b><small>modules</small></div></div></div>
     ${[...new Set(MODULES.map(m => m.g))].map(g => `<div class="section-title">${esc(g.toUpperCase())}</div>
     <div class="grid">${MODULES.map((m, i) => m.g !== g ? '' : `<div class="card mcard"><div class="hd"><span class="num">MODULE ${String(i + 1).padStart(2, '0')}</span><span class="badge" style="border-color:${m.c};color:${m.c}">${m.lv}</span></div>
@@ -354,13 +355,15 @@ document.addEventListener('keydown', e => {
 /* ---------- router ---------- */
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
-  const tab = ['playground', 'visualize', 'cheatsheets', 'test'].includes(parts[0]) ? parts[0] : 'learn';
+  const tab = ['playground', 'visualize', 'cheatsheets', 'test', 'projects'].includes(parts[0]) ? parts[0] : 'learn';
+  if (tab !== 'projects') leaveProjects();
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   side.classList.remove('open');
   if (!(curL && curL.id === parts[0])) view.scrollTop = 0; // new page: start at the top (lesson step changes keep their place)
   if (parts[0] === 'playground') { curL = null; renderSide(null); renderPlayground(view, parts[1]); }
   else if (parts[0] === 'visualize') { curL = null; renderSide(null); renderViz(view, parts[1]); }
   else if (parts[0] === 'cheatsheets') showCheats(parts[1]);
+  else if (parts[0] === 'projects') { curL = null; renderProjects(view, parts, { md }); }
   else if (parts[0] === 'test') { curL = null; renderTest(view, parts[1], { md, renderSide }).then(() => { view.scrollTop = 0; }); }
   else if (parts[0] && byId[parts[0]]) {
     if (curL && curL.id === parts[0]) { const i = (+parts[1] || 1) - 1; if (i !== curIdx) { curIdx = Math.min(i, curL.steps.length - 1); renderStep(); } }

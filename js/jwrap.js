@@ -43,8 +43,9 @@ export function prepare(src, extra = []) {
 }
 
 // Hidden tests for 'c' questions: statements that call the reader's code, using check(cond, what).
-export function testsFile(tests) {
-  return { name: 'BcTests.java', src: `${IMPORTS}public class BcTests {
+// pkg / imports: for projects whose classes live in a package or need library imports.
+export function testsFile(tests, { pkg = '', imports = '' } = {}) {
+  return { name: 'BcTests.java', src: `${pkg ? `package ${pkg};\n` : ''}${IMPORTS}${imports ? imports + '\n' : ''}public class BcTests {
   static int passed = 0;
   static void check(boolean ok, String what) { if (!ok) throw new AssertionError("Test failed: " + what); passed++; }
   static void checkEq(Object want, Object got, String what) { if (!java.util.Objects.equals(want, got)) throw new AssertionError("Test failed: " + what + "\\n  expected: " + want + "\\n  got:      " + got); passed++; }

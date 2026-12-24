@@ -54,7 +54,7 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S33** · S · M56 + M64 + M03 AWS, wider ecosystem, Git & Linux (18) · done 2026-12-24
 
 ## Guided projects & finish
-- [ ] **S34** · O · Projects engine + P1 Employee management + P2 Employee REST API
+- [x] **S34** · O · Projects engine + P1 Employee management + P2 Employee REST API (102 steps, 58 tasks) · done 2026-12-24
 - [ ] **S35** · O · P3 Auth service + P4 E-commerce monolith
 - [ ] **S36** · O · P5 Microservices commerce + P6 AI knowledge assistant
 - [ ] **S37** · O · P7 Capstone timesheet platform + final examiner pass in Chrome (every Part), hub counts, Fanout hub-index refresh

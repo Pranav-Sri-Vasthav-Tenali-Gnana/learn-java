@@ -2,7 +2,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 export const W = 1000, H = 520;
 
-const ICONS = {
+export const ICONS = {
   server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   doc: 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6',
@@ -62,12 +62,16 @@ function wrap(s, max) {
   return out;
 }
 
+// UML class boxes: l = name, sub = stereotype («interface», «abstract», «enum») or plain subtitle, fs = fields, ms = methods
+function classStereo(n) { return /^«/.test(n.sub || '') ? n.sub : ''; }
+
 function size(n) {
   switch (n.k) {
     case 'user': return [n.w || 130, n.h || 70];
     case 'chips': return [n.w || 420, n.h || chipsLayout(n).h];
     case 'text': { const w = n.w || 260; return [w, n.h || wrap(n.t || '', Math.floor((w - 22) / 6.9)).length * 16 + 22]; }
     case 'plot': return [n.w || 260, n.h || 200];
+    case 'class': { const st = classStereo(n); return [n.w || 200, n.h || 30 + (st ? 13 : 0) + Math.max(1, (n.fs || []).length) * 14 + Math.max(1, (n.ms || []).length) * 14 + 18]; }
     default: return [n.w || 150, n.h || 62];
   }
 }
@@ -84,11 +88,17 @@ function chipsLayout(n) {
 }
 
 export class Scene {
-  constructor(svg) {
+  // opts.arrows: draw an arrowhead at the target end of every flow (used by guided projects).
+  constructor(svg, opts = {}) {
     this.svg = svg;
+    this.arrows = !!opts.arrows;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.classList.add('scene');
     const defs = el('defs', {}, svg);
+    if (this.arrows) for (const k of ['good', 'bad', 'acc2', 'dim', 'warn', 'plain']) {
+      const m = el('marker', { id: 'arr-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
+      el('path', { d: 'M0,0 L10,5 L0,10 z', class: 'arrow ' + k }, m);
+    }
     const pat = el('pattern', { id: 'dots', width: 22, height: 22, patternUnits: 'userSpaceOnUse' }, defs);
     el('circle', { cx: 1, cy: 1, r: 1.1, fill: 'var(--grid)' }, pat);
     el('rect', { width: W, height: H, fill: 'url(#dots)' }, svg);
@@ -121,15 +131,20 @@ export class Scene {
     if (instant) void this.svg.getBoundingClientRect();
     // flows
     this.edgeLayer.innerHTML = '';
-    for (const f of state.f || []) {
-      const [a, b, kind = 'good', label] = f;
-      const A = this.nodes[a]?._d, B = this.nodes[b]?._d;
-      if (!A || !B || !shown.has(a) || !shown.has(b)) continue;
-      this.drawEdge(A, B, kind, label);
+    // Several flows between the same two nodes (either direction) bow apart instead of overlapping.
+    const live = (state.f || []).filter(([a, b]) => this.nodes[a]?._d && this.nodes[b]?._d && shown.has(a) && shown.has(b));
+    const pairKey = ([a, b]) => a < b ? a + '|' + b : b + '|' + a, groups = {};
+    for (const f of live) (groups[pairKey(f)] = groups[pairKey(f)] || []).push(f);
+    for (const f of live) {
+      const [a, b, kind = 'good', label, both] = f;
+      const g = groups[pairKey(f)], k = g.indexOf(f), n = g.length;
+      let bend = n > 1 ? (k - (n - 1) / 2) : 0;
+      if (bend && a > b) bend = -bend;          // same side regardless of direction
+      this.drawEdge(this.nodes[a]._d, this.nodes[b]._d, kind, label, both === 'both', bend);
     }
   }
 
-  drawEdge(A, B, kind, label) {
+  drawEdge(A, B, kind, label, both = false, bend = 0) {
     const [aw, ah] = size(A), [bw, bh] = size(B);
     const clip = (n, w, h, tx, ty) => {
       const dx = tx - n.x, dy = ty - n.y;
@@ -139,12 +154,17 @@ export class Scene {
     const [x1, y1] = clip(A, aw, ah, B.x, B.y), [x2, y2] = clip(B, bw, bh, A.x, A.y);
     const horiz = Math.abs(x2 - x1) > Math.abs(y2 - y1);
     const k = 0.45;
+    // bend: perpendicular offset (in units of 34px) of both control points, for parallel flows
+    const len0 = Math.hypot(x2 - x1, y2 - y1) || 1, px = -(y2 - y1) / len0 * bend * 34, py = (x2 - x1) / len0 * bend * 34;
     const d = horiz
-      ? `M${x1},${y1} C${x1 + (x2 - x1) * k},${y1} ${x2 - (x2 - x1) * k},${y2} ${x2},${y2}`
-      : `M${x1},${y1} C${x1},${y1 + (y2 - y1) * k} ${x2},${y2 - (y2 - y1) * k} ${x2},${y2}`;
+      ? `M${x1},${y1 + py * 0.5} C${x1 + (x2 - x1) * k + px},${y1 + py} ${x2 - (x2 - x1) * k + px},${y2 + py} ${x2},${y2 + py * 0.5}`
+      : `M${x1 + px * 0.5},${y1} C${x1 + px},${y1 + (y2 - y1) * k + py} ${x2 + px},${y2 - (y2 - y1) * k + py} ${x2 + px * 0.5},${y2}`;
+    const midShift = [px * 0.75, py * 0.75];
     const id = 'p' + (++this.uid);
     const g = el('g', { class: 'fadein' }, this.edgeLayer);
-    el('path', { d, id, class: 'edge ' + kind }, g);
+    const pa = { d, id, class: 'edge ' + kind };
+    if (this.arrows) { pa['marker-end'] = `url(#arr-${['good', 'bad', 'acc2', 'dim', 'warn'].includes(kind) ? kind : 'plain'})`; if (both) pa['marker-start'] = pa['marker-end']; }
+    el('path', pa, g);
     if (kind !== 'dim') {
       const len = Math.hypot(x2 - x1, y2 - y1);
       const dur = Math.max(1.1, len / 170);
@@ -155,7 +175,7 @@ export class Scene {
       }
     }
     if (label) {
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const mx = (x1 + x2) / 2 + midShift[0], my = (y1 + y2) / 2 + midShift[1];
       const w = label.length * 6.4 + 12;
       el('rect', { x: mx - w / 2, y: my - 9, width: w, height: 18, rx: 5, class: 'e-label-bg' }, g);
       txt(g, mx, my + 4, label, 'e-label');
@@ -169,6 +189,7 @@ export class Scene {
     if (d.k === 'chips') return this.drawChips(g, d, w, h);
     if (d.k === 'text') return this.drawText(g, d, w, h);
     if (d.k === 'plot') return this.drawPlot(g, d, w, h);
+    if (d.k === 'class') return this.drawClass(g, d, w, h);
     if (d.k === 'user') {
       const n = d.n || 3;
       for (let i = 0; i < n; i++) {
@@ -218,6 +239,27 @@ export class Scene {
       el('rect', { x: -pw / 2, y: py - 11, width: pw, height: 22, rx: 11, class: 'pill' }, g);
       txt(g, 0, py + 4, d.p, 'pill-t');
     }
+    if (d.badge) {
+      const bw = d.badge.length * 6.6 + 14;
+      el('rect', { x: w / 2 - bw + 6, y: y0 - 9, width: bw, height: 18, rx: 9, fill: d.s === 'bad' ? 'var(--bad)' : 'var(--acc)' }, g);
+      const t = txt(g, w / 2 - bw / 2 + 6, y0 + 4, d.badge, 'pill-t'); t.style.fill = '#06131a'; t.style.fontWeight = 700;
+    }
+  }
+
+  drawClass(g, d, w, h) {
+    const x0 = -w / 2, y0 = -h / 2, st = classStereo(d), fs = d.fs || [], ms = d.ms || [];
+    el('rect', { x: x0 + 4, y: y0 + 6, width: w, height: h, rx: 6, fill: 'rgba(0,0,0,.18)' }, g);
+    el('rect', { x: x0, y: y0, width: w, height: h, rx: 6, class: 'n-box' }, g);
+    el('rect', { x: x0 + 1, y: y0 + 1, width: w - 2, height: 4, rx: 2, class: 'n-top' }, g);
+    let y = y0 + 18;
+    if (st) { const t = txt(g, 0, y, st, 'n-sub'); t.style.fontStyle = 'italic'; y += 13; }
+    const nm = txt(g, 0, y, d.l || 'Class', 'n-label'); if (/interface|abstract/.test(st)) nm.style.fontStyle = 'italic';
+    y += 9;
+    const line = yy => el('line', { x1: x0, y1: yy, x2: x0 + w, y2: yy, stroke: 'var(--line2)', 'stroke-width': 1 }, g);
+    line(y); y += 14;
+    (fs.length ? fs : ['']).forEach(f => { txt(g, x0 + 9, y, f, 'n-sub', 'start'); y += 14; });
+    line(y - 9); y += 4;
+    (ms.length ? ms : ['']).forEach(m => { txt(g, x0 + 9, y, m, 'n-sub', 'start'); y += 14; });
     if (d.badge) {
       const bw = d.badge.length * 6.6 + 14;
       el('rect', { x: w / 2 - bw + 6, y: y0 - 9, width: bw, height: 18, rx: 9, fill: d.s === 'bad' ? 'var(--bad)' : 'var(--acc)' }, g);

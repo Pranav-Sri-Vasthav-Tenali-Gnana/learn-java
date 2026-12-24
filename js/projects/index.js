@@ -1,0 +1,25 @@
+// Guided projects catalogue, in build order. Content lives in js/projects/<id>.js (format: STYLE.md → Guided projects).
+// ready: true once the project is written and checked (tools/checkprojects.mjs + tools/verify-projects.mjs).
+export const PROJECTS = [
+  { id: 'p1-employees', kind: 'P1', t: 'Employee Management', lv: 'Beginner → Intermediate', c: '#f59e0b', ready: true,
+    d: 'Turn a company’s staff spreadsheet into a real program in core Java: a safe domain model, collections, reports, CSV import, a database through JDBC and a console.',
+    covers: 'Records · enums · validation · repository · service rules · streams · CSV · JDBC · transactions · contract tests' },
+  { id: 'p2-employee-api', kind: 'P2', t: 'Employee REST API', lv: 'Intermediate', c: '#2dd4bf', ready: true,
+    d: 'Put the same domain behind HTTP with Spring Boot: resources, JPA, validation, precise errors, paging, ETags, OpenAPI and a test suite.',
+    covers: 'REST design · Spring Boot · JPA · Flyway · DTOs · validation · problem details · paging · optimistic locking · OpenAPI · tests' },
+  { id: 'p3-auth-service', kind: 'P3', t: 'Auth Service', lv: 'Intermediate → Advanced', c: '#60a5fa',
+    d: 'Registration, login, JWT access tokens, rotating refresh tokens and social login with Spring Security.',
+    covers: 'Spring Security · password hashing · JWT · refresh token rotation · OAuth 2' },
+  { id: 'p4-shop-monolith', kind: 'P4', t: 'E-commerce Monolith', lv: 'Advanced', c: '#a78bfa',
+    d: 'Catalogue, cart, orders and payments in one well-structured application.',
+    covers: 'Modular monolith · Redis · idempotent payments · Docker' },
+  { id: 'p5-shop-microservices', kind: 'P5', t: 'Microservices Commerce', lv: 'Advanced', c: '#f472b6',
+    d: 'Split the shop into services that survive each other’s failures.',
+    covers: 'Gateway · Kafka · outbox · saga · Resilience4j · tracing · Kubernetes' },
+  { id: 'p6-ai-assistant', kind: 'P6', t: 'AI Knowledge Assistant', lv: 'Advanced', c: '#4ade80',
+    d: 'Answer questions from company documents, with citations.',
+    covers: 'Spring AI · embeddings · pgvector · RAG · citations · evaluation' },
+  { id: 'p7-timesheets', kind: 'P7', t: 'Capstone: Timesheet Platform', lv: 'Expert', c: '#fb923c',
+    d: 'An enterprise timesheet platform that uses everything so far, deployed with runbooks.',
+    covers: 'Everything from P1 to P6 · deployment · runbooks' },
+];
