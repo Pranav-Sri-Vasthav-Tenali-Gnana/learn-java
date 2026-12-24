@@ -31,7 +31,7 @@ export class Rec {
   cut(a, b) { this.edges.delete(a + '|' + b); return this; }
   beat(cap, at, more = {}) {
     const p = this.p, fr = { cap, o: p.o, ...more };
-    if (at !== undefined && at !== null && this.nodes.code) fr.o.code = { at, s: more.s || '' };
+    if (at !== undefined && at !== null && this.nodes.code) fr.o.code = { ...(fr.o.code || {}), at, s: more.s || '' };
     delete fr.s;
     if (!this.frames.length) fr.show = [...p.add]; else { if (p.add.size) fr.add = [...p.add]; if (p.hide.size) fr.hide = [...p.hide]; }
     if (p.go.length) fr.go = p.go;

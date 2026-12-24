@@ -67,7 +67,7 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S40** · O · Scenes for M03 Git & the Command Line for Java Developers + M04 Types, Variables & Operators (13 lessons) · done 2026-12-24
 - [x] **S41** · O · Scenes for M06 Arrays & Strings + M07 Classes & Objects (17 lessons) · done 2026-12-24
 - [x] **S42** · O · Scenes for M08 OOP in Depth + M09 Enums, Records, Sealed Types & Wrappers (14 lessons) · done 2026-12-24
-- [ ] **S43** · O · Scenes for M10 Exceptions + M11 Generics + M12 Collections I: Lists, Iteration & Ordering (17 lessons)
+- [x] **S43** · O · Scenes for M10 Exceptions + M11 Generics + M12 Collections I: Lists, Iteration & Ordering (17 lessons) · done 2026-12-24
 - [ ] **S44** · O · Scenes for M14 Lambdas & Functional Interfaces (5 lessons; M13 done early, 2026-12-24)
 - [ ] **S45** · O · Scenes for M15 Streams & Optional + M16 Date, Time, Text & Internationalisation (14 lessons)
 - [ ] **S46** · O · Scenes for M17 Java Version by Version + M18 I/O & NIO (12 lessons; M19 done early, 2026-12-24)
