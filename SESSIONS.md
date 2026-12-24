@@ -95,6 +95,6 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S68** · O · Scenes for M62 LLD Case Studies in Java (19 lessons) · done 2026-12-24
 - [x] **S69** · O · Scenes for M63 High-Level Design for Java Engineers + M64 Beyond Spring: the Wider Java Ecosystem + M65 Java Interview Mastery (17 lessons) · done 2026-12-24
 - [x] **S70** · O · Projects: scenes for P1 Employee management + P2 Employee REST API (102 steps; in `js/plays/<project id>.js`) · done 2026-12-24
-- [ ] **S71** · O · Projects: scenes for P3 Auth service + P4 E-commerce monolith (103 steps)
+- [x] **S71** · O · Projects: scenes for P3 Auth service + P4 E-commerce monolith (103 steps) · done 2026-12-24
 - [ ] **S72** · O · Projects: scenes for P5 Microservices commerce + P6 AI assistant (96 steps)
 - [ ] **S73** · O · Projects: scenes for P7 Timesheet platform (56 steps)
