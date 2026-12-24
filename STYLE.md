@@ -90,15 +90,28 @@ checkEq(want, got, "what");`,     // checkEq(Object, Object, String)
   then read the text around it again. Links: `['b', lessonId]` here, `['h', course, id]` in the hub, `['x', title, url, source]`.
 - Java sources are `String.raw` templates: no backtick and no `${` inside.
 
+## Animated scenes (`js/plays/<module>.js`; model: m05, building blocks in `js/plays/kit.js`)
+- Goal: somebody who reads only the picture and its caption understands the step. Show the thing itself (a loop going round, a pointer moving
+  along an array, frames piling up, two threads meeting), never four named boxes with dots between them.
+- `export default { '<lesson-id>': { '<step n>': scene(nodes, [b(line, caption, changes, more), …]) } }`; add the module id to `PLAYS` in js/course.js.
+  A step without a scene gets `autoPlay()` (js/play.js). Interview and recap steps may reuse a scene of the same lesson.
+- Usual layout: the code panel top-left (its marker shows the running line), the picture on the right, a console for output. Canvas 1000 × 520.
+- 4–10 beats. One change per beat, one short sentence per caption (≤ 125 characters, plain words). Values travel with `go: [[from, to, label, kind]]`.
+  A state (`s: 'hot'`) stays until a later beat resets it (`s: ''`). End on the point of the step.
+- Colours: green = works / result, amber = look here, red = the bug, violet = the second party, grey = not involved.
+- The scene must be true: line order, values and error messages as the real program would give them.
+
 ## Verify (print only failures)
 ```
 node tools/check.mjs <ids>        # steps 13–15, nodes, tags, hub links, every Java block has out
 node tools/checktests.mjs <ids>   # 45 = 20/12/10/3, options, explanations, answer spread
 node tools/verify-java.mjs <ids>  # javac --release N + java on Temurin; lesson out, o answers, c solution/starter
 node tools/trace.mjs <ids>       # record visualizer traces (JDI on JDK 25); trace output must equal `out`
+node tools/checkplays.mjs <module ids>             # animations: names, captions, overlaps, text width, tokens
 node tools/checkprojects.mjs <project ids>            # steps, links, nodes, flows, overlap, unfilled outputs
 node tools/verify-projects.mjs <project id> [--fill] [--step N] [--jobs N]   # all project Java on a real JDK
 #   browser: (await import('/tools/walkprojects.js')).walk('<project id>') in the console visits every step, unsolved and solved
 #   browser: (await import('/tools/walklessons.js')).walk(['m01']) does the same for lessons; no ids = all of them
+#   browser: (await import('/tools/walkplays.js')).walk(['m05']) draws every beat with the real fonts; no ids = all (about 40 s)
 node tools/serve.mjs              # http://localhost:5181 (Range support, needed by CheerpJ)
 ```

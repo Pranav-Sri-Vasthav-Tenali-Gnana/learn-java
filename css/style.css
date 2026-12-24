@@ -520,3 +520,27 @@ body.vz-open{overflow:hidden}
 .pj-paste textarea{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:8px;color:var(--text);font:12px 'IBM Plex Mono';resize:vertical}
 .pj-code .vout pre,.pj-code .runout pre{max-height:260px;overflow:auto}
 .pj-kind{white-space:nowrap}
+
+/* animated lesson steps (js/play.js, js/plays) */
+.playbar{display:grid;grid-template-columns:auto auto 1fr auto;gap:6px 8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);background:var(--panel)}
+.stage.code .playbar{display:none}
+.pcap{min-height:42px;display:flex;align-items:center;font-size:14.5px;line-height:1.4;font-weight:500}
+.psegs{grid-column:1/-1;display:flex;gap:3px}
+.psegs i{flex:1;height:12px;cursor:pointer;display:block;position:relative}
+.psegs i::before{content:'';position:absolute;left:0;right:0;top:4px;height:4px;border-radius:9px;background:var(--chip)}
+.psegs i.on::before{background:color-mix(in srgb,var(--acc) 55%,transparent)} .psegs i.cur::before{background:var(--acc)}
+.tk rect{fill:var(--acc);stroke:var(--panel);stroke-width:2} .tk.bad rect{fill:var(--bad)} .tk.acc2 rect{fill:var(--acc2)} .tk.warn rect{fill:var(--warn)}
+.scene .tk-t{fill:#06131a;font-size:12px;font-weight:600}
+.tk-path{fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:2 5;opacity:.6} .tk-path.bad{stroke:var(--bad)} .tk-path.acc2{stroke:var(--acc2)} .tk-path.warn{stroke:var(--warn)}
+.cbar{fill:color-mix(in srgb,var(--acc) 24%,transparent);transition:transform .35s ease,opacity .3s,fill .3s} .cbar.bad{fill:color-mix(in srgb,var(--bad) 30%,transparent)} .cbar.hot{fill:color-mix(in srgb,var(--warn) 28%,transparent)}
+.c-ln{font-size:12px;white-space:pre} .scene .c-no{font-size:10px;fill:var(--faint)}
+.pv{font-size:15px;font-weight:600} .p-l{font-size:12.5px;font-weight:600} .p-tag{font-size:12px;font-weight:500}
+.p-row{fill:transparent} .p-row.bad{fill:color-mix(in srgb,var(--bad) 22%,transparent)} .p-row.good{fill:color-mix(in srgb,var(--good) 18%,transparent)}
+.p-out{fill:var(--bg);stroke:var(--line2)}
+/* step-end: Chrome blends color-mix() fills through wrong colours */
+.scene .fresh{animation:svgfresh .9s step-end} @keyframes svgfresh{0%{fill:color-mix(in srgb,var(--warn) 55%,var(--node))}}
+.n-g.hit{filter:drop-shadow(0 0 7px var(--acc))}
+.chip-cur rect{stroke-width:3;filter:drop-shadow(0 0 5px var(--warn))}
+tr.fresh td,.vobj.fresh{animation:htmlfresh .7s step-end} @keyframes htmlfresh{0%{background:var(--warn-bg);box-shadow:inset 0 0 0 1px var(--warn)}}
+.jsrc .vhits{display:inline-block;width:32px;font-size:11px;font-weight:600;color:var(--warn)}
+@media (prefers-reduced-motion:reduce){.n-g,.cbar{transition:none}.scene .fresh,tr.fresh td,.vobj.fresh{animation:none}}

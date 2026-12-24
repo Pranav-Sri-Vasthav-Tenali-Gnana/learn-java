@@ -1,5 +1,6 @@
-import { MODULES, LESSONS, byId, files, READY } from './course.js';
+import { MODULES, LESSONS, byId, files, READY, PLAYS } from './course.js';
 import { Scene } from './scene.js';
+import { Player, autoPlay } from './play.js';
 import { renderPlayground } from './playground.js';
 import { renderViz, hasTrace } from './viz.js';
 import { hl as hlLang } from './javahl.js';
@@ -36,8 +37,8 @@ async function loadModule(m) {
 }
 async function loadLesson(id) {
   const meta = byId[id]; if (!meta) return null;
-  const mod = await loadModule(meta.m);
-  return mod[id] ? { ...meta, ...mod[id] } : { ...meta, stub: true };
+  const [mod, plays] = await Promise.all([loadModule(meta.m), PLAYS.has(meta.m.id) ? import(`./plays/${meta.m.id}.js`).then(x => x.default, () => ({})) : {}]);
+  return mod[id] ? { ...meta, ...mod[id], plays: plays[id] || {} } : { ...meta, stub: true };
 }
 
 /* ---------- theme ---------- */
@@ -94,18 +95,19 @@ function stateAt(L, idx) {
 }
 
 /* ---------- lesson view ---------- */
-let scene = null, curL = null, curIdx = 0, paused = false;
+let scene = null, player = null, curL = null, curIdx = 0, paused = false;
 
 function lessonShell(L) {
   const crumb = `${String(L.mi + 1).padStart(2, '0')}. ${esc(L.m.t)} / Lesson ${L.li + 1} of ${L.m.ls.length}`;
   return `<div class="lesson">
     <div class="lesson-main">
-      <div class="lhead"><div><div class="crumb">${crumb}</div><h1>${esc(L.t)}</h1><p>${esc(L.sub)}</p></div>
+      <div class="lhead"><div><div class="crumb">${crumb}</div><h1>${esc(L.t)}</h1><p>${md(L.sub)}</p></div>
         <div class="badges">${L.v ? `<span class="badge ver" title="Java version that introduced this">${esc(L.v)}</span>` : ''}<span class="badge">⏱ ${L.min || 10} min</span><span class="badge lv">${esc(L.lv || L.m.lv)}</span><span class="badge st">${L.steps.length} steps</span></div></div>
       <div class="card stage" id="stage">
         <div class="stage-top"><div class="metrics" id="metrics"></div>
-          <div class="stage-ctl">${L.code ? '<button class="btn" id="codeBtn">&lt;/&gt; Build it</button>' : ''}<button class="btn" id="replayBtn">↻ Replay</button><button class="btn" id="pauseBtn">❚❚ Pause</button></div></div>
+          <div class="stage-ctl">${L.code ? '<button class="btn" id="codeBtn">&lt;/&gt; Build it</button>' : ''}${watchable(L) >= 0 ? '<button class="btn" id="watchBtn" title="Replay a recorded run of this lesson’s program, line by line">▶ Watch the code run</button>' : ''}<button class="btn" id="replayBtn">↻ Replay</button><button class="btn" id="pauseBtn">❚❚ Pause</button></div></div>
         <div class="svgwrap"><svg id="svg"></svg></div>
+        <div class="playbar"><button class="btn" id="pfPrev" title="Previous beat" aria-label="Previous beat">‹</button><button class="btn" id="pfNext" title="Next beat" aria-label="Next beat">›</button><div class="pcap" id="pcap"></div><button class="btn" id="pfSpeed" title="Animation speed"></button><div class="psegs" id="psegs"></div></div>
         <div class="legend"><span><i style="background:var(--acc)"></i>data flow</span><span><i style="background:var(--warn)"></i>busy</span><span><i style="background:var(--bad)"></i>failure</span><span><i style="background:var(--acc2)"></i>request</span></div>
         ${L.code ? codeView(L) : ''}
       </div>
@@ -119,6 +121,7 @@ function lessonShell(L) {
     </div></div>`;
 }
 
+const watchable = L => codesOf(L).findIndex((c, k) => isJava(c) && hasTrace(L.id, k));
 function hl(src, title = '') { return hlLang(src, title || 'JAVA'); }
 
 /* ---------- code blocks: run here (Java ≤ 21) or paste your output (Java 22+) ---------- */
@@ -178,11 +181,14 @@ function wireCode(L) {
   };
 }
 
-function renderStep(instantPrev = false) {
+function renderStep() {
   const L = curL, i = curIdx, s = L.steps[i];
   const st = stateAt(L, i);
-  if (instantPrev && i > 0) scene.render(L.nodes, stateAt(L, i - 1), true);
-  const sc = scene; requestAnimationFrame(() => { if (sc === scene) sc.render(L.nodes, st); }); // not into the next lesson’s scene
+  const sc = scene, own = L.plays?.[s.n];
+  player?.stop();
+  const pl = player = new Player(sc, own ? own.nodes : L.nodes, own ? { n: {}, f: [], show: Object.keys(own.nodes) } : st, own ? own.frames : autoPlay(L, s, st), { cap: $('#pcap'), segs: $('#psegs') });
+  showPaused();
+  requestAnimationFrame(() => { if (sc === scene && pl === player) pl.start(paused); }); // not into the next lesson’s scene
   // metrics
   const mEl = $('#metrics'), old = mEl.dataset.vals ? JSON.parse(mEl.dataset.vals) : [];
   mEl.innerHTML = (L.met || []).map((lab, k) => {
@@ -237,7 +243,7 @@ async function showLesson(id, step) {
   if (!L) return showHome();
   renderSide(id);
   if (L.stub || !L.steps) return renderStub(L);
-  curL = L; curIdx = Math.min(Math.max(0, step - 1), L.steps.length - 1); paused = false;
+  curL = L; curIdx = Math.min(Math.max(0, step - 1), L.steps.length - 1); paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   view.innerHTML = lessonShell(L);
   view.scrollTop = 0;
   scene = new Scene($('#svg'));
@@ -246,6 +252,11 @@ async function showLesson(id, step) {
   $('#tl').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
   $('#replayBtn').onclick = replay;
   $('#pauseBtn').onclick = togglePause;
+  $('#pfPrev').onclick = () => beat(-1); $('#pfNext').onclick = () => beat(1);
+  $('#psegs').onclick = e => { const k = [...$('#psegs').children].indexOf(e.target.closest('i')); if (k >= 0) { setPaused(true); player.seek(k); } };
+  const sp = $('#pfSpeed'), showSpeed = () => sp.textContent = Player.speed + '×';
+  showSpeed(); sp.onclick = () => { Player.speed = { 1: 1.5, 1.5: 2, 2: .5, .5: 1 }[Player.speed] || 1; localStorage.setItem('bytecode:speed', Player.speed); showSpeed(); };
+  const wb = $('#watchBtn'); if (wb) wb.onclick = () => { sessionStorage.setItem('bytecode:vizplay', '1'); location.hash = `#/visualize/${L.id}.${watchable(L)}`; };
   wireCode(L);
   const cb = $('#codeBtn'); if (cb) cb.onclick = () => { $('#stage').classList.toggle('code'); cb.classList.toggle('on'); };
   const quiz = $('#quiz');
@@ -257,12 +268,15 @@ async function showLesson(id, step) {
     q.querySelector('.why').hidden = false;
   };
 }
-function replay() { if (curL) renderStep(true); }
-function togglePause() {
-  if (!scene) return; paused = !paused;
-  paused ? scene.svg.pauseAnimations() : scene.svg.unpauseAnimations();
-  $('#pauseBtn').innerHTML = paused ? '▶ Play' : '❚❚ Pause';
+function replay() { if (curL) { setPaused(false); player.seek(0); } }
+function showPaused() { $('#pauseBtn').innerHTML = paused ? '▶ Play' : '❚❚ Pause'; }
+function setPaused(p) {
+  if (!scene) return; paused = p; player?.pause(p);
+  p ? scene.svg.pauseAnimations() : scene.svg.unpauseAnimations();
+  showPaused();
 }
+function togglePause() { setPaused(!paused); }
+function beat(d) { setPaused(true); player.seek(player.k + d); } // step through the animation by hand
 
 /* ---------- home ---------- */
 function showHome() {
@@ -357,6 +371,7 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const tab = ['playground', 'visualize', 'cheatsheets', 'test', 'projects'].includes(parts[0]) ? parts[0] : 'learn';
   if (tab !== 'projects') leaveProjects();
+  if (!(curL && curL.id === parts[0])) player?.stop();
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   side.classList.remove('open');
   if (!(curL && curL.id === parts[0])) view.scrollTop = 0; // new page: start at the top (lesson step changes keep their place)

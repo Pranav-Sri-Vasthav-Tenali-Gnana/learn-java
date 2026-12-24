@@ -68,8 +68,16 @@ function wrap(s, max) {
 // UML class boxes: l = name, sub = stereotype («interface», «abstract», «enum») or plain subtitle, fs = fields, ms = methods
 function classStereo(n) { return /^«/.test(n.sub || '') ? n.sub : ''; }
 
-function size(n) {
+export function size(n) {
   switch (n.k) {
+    // shapes of the animated scenes (js/plays, helpers in js/plays/kit.js)
+    case 'code': return [n.w || 430, n.lines.length * 20 + 34];
+    case 'var': return [n.w || 92, 50];
+    case 'cell': return [n.w || 52, n.h || 44];
+    case 'ptr': return [Math.max(30, String(n.l).length * 7.4 + 10), 32];
+    case 'frame': return [n.w || 190, 30 + Math.max(1, n.rows.length) * 21];
+    case 'out': return [n.w || 200, (n.n || 3) * 17 + 30];
+    case 'tag': return [String(n.t).length * 7.3 + 4, 18];
     case 'user': return [n.w || 130, n.h || 70];
     case 'chips': return [n.w || 420, n.h || chipsLayout(n).h];
     case 'text': { const w = n.w || 260; return [w, n.h || wrap(n.t || '', Math.floor((w - 22) / 6.9)).length * 16 + 22]; }
@@ -107,6 +115,7 @@ export class Scene {
     el('rect', { width: W, height: H, fill: 'url(#dots)' }, svg);
     this.edgeLayer = el('g', {}, svg);
     this.nodeLayer = el('g', {}, svg);
+    this.tokenLayer = el('g', {}, svg);
     this.nodes = {};
     this.uid = 0;
   }
@@ -114,6 +123,8 @@ export class Scene {
   render(defs, state, instant = false) {
     this.svg.classList.toggle('notrans', instant);
     const shown = new Set(state.show || Object.keys(defs));
+    // nodes of another scene (an animated step has its own set) fade out and go
+    for (const id of Object.keys(this.nodes)) if (!(id in defs)) { const g = this.nodes[id]; delete this.nodes[id]; g.setAttribute('class', 'n-g hid'); setTimeout(() => g.remove(), instant ? 0 : 500); }
     // nodes
     for (const id of Object.keys(defs)) {
       const d = { ...defs[id], ...(state.n?.[id] || {}) };
@@ -133,11 +144,14 @@ export class Scene {
     }
     if (instant) void this.svg.getBoundingClientRect();
     // flows
-    this.edgeLayer.innerHTML = '';
     // Several flows between the same two nodes (either direction) bow apart instead of overlapping.
     const live = (state.f || []).filter(([a, b]) => this.nodes[a]?._d && this.nodes[b]?._d && shown.has(a) && shown.has(b));
     const pairKey = ([a, b]) => a < b ? a + '|' + b : b + '|' + a, groups = {};
     for (const f of live) (groups[pairKey(f)] = groups[pairKey(f)] || []).push(f);
+    // unchanged flows keep running instead of restarting on every frame
+    const ek = JSON.stringify(live.map(f => [f, ...[f[0], f[1]].flatMap(k => { const d = this.nodes[k]._d; return [d.x, d.y, ...size(d)]; })]));
+    if (ek === this.edgeKey) return;
+    this.edgeKey = ek; this.edgeLayer.innerHTML = '';
     for (const f of live) {
       const [a, b, kind = 'good', label, both] = f;
       const g = groups[pairKey(f)], k = g.indexOf(f), n = g.length;
@@ -147,7 +161,8 @@ export class Scene {
     }
   }
 
-  drawEdge(A, B, kind, label, both = false, bend = 0) {
+  // Curve from the border of box A to the border of box B.
+  route(A, B, bend = 0) {
     const [aw, ah] = size(A), [bw, bh] = size(B);
     const clip = (n, w, h, tx, ty) => {
       const dx = tx - n.x, dy = ty - n.y;
@@ -162,7 +177,21 @@ export class Scene {
     const d = horiz
       ? `M${x1},${y1 + py * 0.5} C${x1 + (x2 - x1) * k + px},${y1 + py} ${x2 - (x2 - x1) * k + px},${y2 + py} ${x2},${y2 + py * 0.5}`
       : `M${x1 + px * 0.5},${y1} C${x1 + px},${y1 + (y2 - y1) * k + py} ${x2 + px},${y2 - (y2 - y1) * k + py} ${x2 + px * 0.5},${y2}`;
-    const midShift = [px * 0.75, py * 0.75];
+    return { d, x1, y1, x2, y2, horiz, ah, bh, midShift: [px * 0.75, py * 0.75] };
+  }
+
+  // A value travelling from one box to another; returns a function that places it (0 = start, 1 = arrived).
+  token(from, to, label, kind = 'good') {
+    const a = this.nodes[from], b = this.nodes[to]; if (!a?._d || !b?._d) return () => {};
+    const p = el('path', { d: this.route(a._d, b._d).d, class: 'tk-path ' + kind }, this.tokenLayer), len = p.getTotalLength();
+    const g = el('g', { class: 'tk ' + kind }, this.tokenLayer), w = Math.max(20, String(label ?? '').length * 7.2 + 16);
+    el('rect', { x: -w / 2, y: -11, width: w, height: 22, rx: 11 }, g); if (label !== undefined) txt(g, 0, 4, label, 'tk-t');
+    return q => { const e = q < .5 ? 2 * q * q : 1 - (2 - 2 * q) ** 2 / 2, pt = p.getPointAtLength(len * e); g.setAttribute('transform', `translate(${pt.x},${pt.y})`); g.style.opacity = q >= 1 ? 0 : 1; };
+  }
+  clearTokens() { this.tokenLayer.innerHTML = ''; }
+
+  drawEdge(A, B, kind, label, both = false, bend = 0) {
+    const { d, x1, y1, x2, y2, horiz, ah, bh, midShift } = this.route(A, B, bend);
     const id = 'p' + (++this.uid);
     const g = el('g', { class: 'fadein' }, this.edgeLayer);
     const pa = { d, id, class: 'edge ' + kind };
@@ -189,7 +218,50 @@ export class Scene {
     }
   }
 
+  // Shapes of the animated scenes. A changed value flashes; the marker of a code panel slides to the new line.
+  drawPlay(g, d, w, h) {
+    const x0 = -w / 2, y0 = -h / 2, flash = (e, was, now) => { if (was !== undefined && String(was) !== String(now)) e.classList.add('fresh'); };
+    const col = d.s === 'bad' ? 'var(--bad)' : d.s === 'good' ? 'var(--good)' : d.s === 'hot' ? 'var(--warn)' : d.s === 'acc2' ? 'var(--acc2)' : 'var(--line2)';
+    if (d.k === 'code') {
+      const key = JSON.stringify([d.lines, w]);
+      if (g._code !== key) {
+        g.innerHTML = ''; g._code = key;
+        el('rect', { x: x0, y: y0, width: w, height: h, rx: 10, class: 'bubble' }, g);
+        g._bar = el('rect', { x: x0 + 5, y: y0 + 15, width: w - 10, height: 20, rx: 5, class: 'cbar' }, g);
+        d.lines.forEach((ln, i) => { txt(g, x0 + 24, y0 + 29 + i * 20, i + 1, 'c-no', 'end'); txt(g, x0 + 34, y0 + 29 + i * 20, ln, 'c-ln', 'start'); });
+      }
+      g._bar.setAttribute('class', 'cbar ' + (d.s || '')); g._bar.style.opacity = d.at >= 0 ? 1 : 0;
+      if (d.at >= 0) g._bar.style.transform = `translateY(${d.at * 20}px)`;
+      return;
+    }
+    g._code = null; const was = g._was || {}; g._was = d; g.innerHTML = '';
+    if (d.k === 'var' || d.k === 'cell') {
+      const isVar = d.k === 'var', r = el('rect', { x: x0, y: y0, width: w, height: h, rx: 8, class: 'n-box', style: `stroke:${col}${d.s && d.s !== 'dim' ? `;fill:color-mix(in srgb,${col} 16%,var(--node))` : ''}` }, g);
+      if (isVar) txt(g, x0 + 8, y0 + 14, d.l, 'n-sub', 'start');
+      else if (d.i !== undefined) txt(g, 0, -h / 2 - 6, d.i, 'n-sub');
+      const t = txt(g, 0, isVar ? 14 : 5, d.v ?? '', 'pv'), need = String(d.v ?? '').length * 9; if (need > w - 10) t.style.fontSize = (15 * (w - 10) / need).toFixed(1) + 'px';
+      if (was.k === d.k) flash(r, was.v, d.v);
+    } else if (d.k === 'ptr') {
+      el('path', { d: 'M0,-16 L7,-5 L-7,-5 z', style: `fill:${d.s ? col : 'var(--warn)'}` }, g); txt(g, 0, 10, d.l, 'p-l').style.fill = d.s ? col : 'var(--warn)';
+    } else if (d.k === 'frame') {
+      el('rect', { x: x0, y: y0, width: w, height: h, rx: 8, class: 'n-box', style: `stroke:${col}` }, g);
+      txt(g, x0 + 10, y0 + 17, d.l, 'n-label', 'start');
+      el('line', { x1: x0, x2: x0 + w, y1: y0 + 25, y2: y0 + 25, stroke: 'var(--line2)' }, g);
+      const old = Object.fromEntries((was.k === 'frame' && was.l === d.l ? was.rows : []).map(r => [r[0], r[1]]));
+      d.rows.forEach(([n, v, s], i) => {
+        const y = y0 + 40 + i * 21, bg = el('rect', { x: x0 + 3, y: y - 11, width: w - 6, height: 19, rx: 4, class: 'p-row ' + (s || '') }, g);
+        flash(bg, old[n], v); txt(g, x0 + 10, y + 3, n, 'c-ln', 'start'); txt(g, x0 + w - 10, y + 3, v ?? '', 'c-ln', 'end');
+      });
+    } else if (d.k === 'out') {
+      el('rect', { x: x0, y: y0, width: w, height: h, rx: 8, class: 'p-out' }, g); txt(g, x0 + 10, y0 + 14, d.l || 'OUTPUT', 'n-sub', 'start');
+      const from = Math.max(0, d.lines.length - (d.n || 3)), n0 = was.k === 'out' ? was.lines.length : d.lines.length;
+      d.lines.slice(from).forEach((ln, i) => { const t = txt(g, x0 + 10, y0 + 32 + i * 17, ln, 'c-ln', 'start'); if (from + i >= n0) t.classList.add('fadein'); if (/^✗/.test(ln)) t.style.fill = 'var(--bad)'; });
+    } else { const t = txt(g, 0, 5, d.t, 'p-tag'); if (d.s && d.s !== 'dim') t.style.fill = col; }
+  }
+
   drawNode(g, d) {
+    if (['code', 'var', 'cell', 'ptr', 'frame', 'out', 'tag'].includes(d.k)) return this.drawPlay(g, d, ...size(d));
+    g._code = g._was = null;
     g.innerHTML = '';
     const [w, h] = size(d);
     const x0 = -w / 2, y0 = -h / 2;
@@ -291,7 +363,7 @@ export class Scene {
       const [x, y, cw] = pos[i];
       let col = d.mono ? 'var(--line2)' : CHIPC[i % CHIPC.length];
       if (hl.has(i)) col = 'var(--good)'; if (bad.has(i)) col = 'var(--bad)';
-      const cg = el('g', { opacity: dim.has(i) ? .3 : 1 }, g);
+      const cur = d.cur === i, cg = el('g', { opacity: d.upto !== undefined && i > d.upto ? .13 : dim.has(i) ? .3 : 1, class: cur ? 'chip-cur' : null }, g);
       el('rect', { x: -w / 2 + x, y: -h / 2 + y, width: cw, height: 24, rx: 6, class: 'chip', fill: `color-mix(in srgb, ${col} 18%, var(--node))`, stroke: col }, cg);
       txt(cg, -w / 2 + x + cw / 2, -h / 2 + y + 16, c, 'chip-t');
     });

@@ -31,8 +31,8 @@ export function renderViz(view, name) {
       <div class="vpre"><label>EXAMPLES</label><div id="pre" style="display:flex;flex-wrap:wrap;gap:6px">${PRESETS.map(([slug, t, about]) => `<button class="btn${name === 'preset-' + slug ? ' on' : ''}" data-n="preset-${slug}" title="${esc(about)}">${esc(t)}</button>`).join('')}</div></div>
       <div id="vabout" class="note"></div>
       <div class="jsrc" id="vsrc"></div>
-      <div class="vctl"><button class="btn" id="first" title="First step">⏮</button><button class="btn" id="prev">← Back</button><input type="range" id="slider" min="0" value="0" aria-label="step"><button class="btn primary" id="next">Next →</button><button class="btn" id="last" title="Last step">⏭</button></div>
-      <div class="note" id="stepinfo"></div>
+      <div class="vctl"><button class="btn primary" id="vplay" title="Play the run (P)">▶ Play</button><button class="btn" id="first" title="First step">⏮</button><button class="btn" id="prev">← Back</button><input type="range" id="slider" min="0" value="0" aria-label="step"><button class="btn primary" id="next">Next →</button><button class="btn" id="last" title="Last step">⏭</button></div>
+      <div class="note"><label>SPEED <select id="vspeed"><option value="1400">slow</option><option value="750">normal</option><option value="300">fast</option></select></label></div><div class="note" id="stepinfo"></div>
       <label>PRINTED OUTPUT</label><pre class="pyout" id="vout" style="min-height:40px"></pre></div><div class="vsplit" id="vsplit" title="Drag to resize"></div>
     <div class="card vstage" id="stage"><div class="vcols"><div><h4 class="note">STACK · newest frame last</h4><div id="frames"></div></div><div><h4 class="note">HEAP</h4><div id="heap"></div></div></div><svg id="arrows"></svg></div></div></div>`;
   const $ = s => view.querySelector(s);
@@ -50,10 +50,12 @@ export function renderViz(view, name) {
     else if (o.k === 'obj') body = `<table class="vmap">${o.items.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${val(b)}</td></tr>`).join('') || '<tr><td class="note">no fields</td></tr>'}</table>`;
     else if (o.k === 'fn') body = `<div class="vfn">${esc(o.name)}</div>${o.cells.length ? `<table class="vmap">${o.cells.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${val(b)}</td></tr>`).join('')}</table>` : ''}`;
     else body = `<div class="vfn">${esc(o.repr)}</div>`;
-    return `<div class="vobj vk-${o.k}" data-obj="${esc(key)}"><div class="vt">${esc(key)}${o.record ? ' <small>record</small>' : ''}${meta ? ` <small>${meta}</small>` : ''}</div>${body}</div>`;
+    return `<div class="vobj vk-${o.k}${i && JSON.stringify(T.steps[i - 1].heap[key]) !== JSON.stringify(o) ? ' fresh' : ''}" data-obj="${esc(key)}"><div class="vt">${esc(key)}${o.record ? ' <small>record</small>' : ''}${meta ? ` <small>${meta}</small>` : ''}</div>${body}</div>`;
   };
   const paint = (cur, prev, cls) => {
-    $('#vsrc').innerHTML = L.map((h, k) => `<div class="${k + 1 === cur ? cls : k + 1 === prev ? 'prev' : ''}"><i>${k + 1}</i>${h || ' '}</div>`).join('');
+    const hits = {}; // how often each line has run: loops show up as ×2, ×3 …
+    for (let k = 0; k <= i; k++) if (T.steps[k].ev === 'line') hits[T.steps[k].line] = (hits[T.steps[k].line] || 0) + 1;
+    $('#vsrc').innerHTML = L.map((h, k) => `<div class="${k + 1 === cur ? cls : k + 1 === prev ? 'prev' : ''}"><i>${k + 1}</i><span class="vhits" title="times this line has run so far">${hits[k + 1] > 1 ? '×' + hits[k + 1] : ''}</span>${h || ' '}</div>`).join('');
     const el = $('#vsrc').children[(cur || 1) - 1], box = $('#vsrc');
     if (el && (el.offsetTop < box.scrollTop || el.offsetTop > box.scrollTop + box.clientHeight - 40)) box.scrollTop = el.offsetTop - box.clientHeight / 3;
   };
@@ -68,8 +70,13 @@ export function renderViz(view, name) {
       : `<b style="color:var(--bad)">uncaught</b> ${esc(s.exc)}`;
     $('#stepinfo').innerHTML = `Step ${i + 1} of ${T.steps.length} · ${what}`;
     $('#vout').textContent = T.out.slice(0, s.o) + (i === T.steps.length - 1 ? T.out.slice(s.o) : '');
+    // values that differ from the previous step flash
+    const before = i ? T.steps[i - 1] : null, count = {}, nth = {}, seen = {}, num = new Map();
+    for (const f of before?.frames || []) { const n = count[f.name] = (count[f.name] || 0) + 1; seen[f.name + n] = Object.fromEntries(f.vars); }
+    for (const f of s.frames) num.set(f, nth[f.name] = (nth[f.name] || 0) + 1);
+    const mark = (f, n, v) => before && JSON.stringify(seen[f.name + num.get(f)]?.[n]) !== JSON.stringify(v) ? ' class="fresh"' : '';
     const user = s.frames.filter(f => !f.statics), top = user[user.length - 1];
-    $('#frames').innerHTML = s.frames.map(f => `<div class="vframe ${f === top ? 'vtop' : ''} ${f.statics ? 'vstatic' : ''}"><div class="vt">${esc(f.name)}${f.line && f !== top ? ` <small>line ${f.line}</small>` : ''}</div><table class="vmap">${f.vars.map(([n, v]) => `<tr><td>${esc(n)}</td><td>${val(v)}</td></tr>`).join('') || '<tr><td class="note">(no locals yet)</td></tr>'}${s.ev === 'return' && f === top && s.ret ? `<tr><td style="color:var(--acc2)">return</td><td>${val(s.ret)}</td></tr>` : ''}</table></div>`).join('');
+    $('#frames').innerHTML = s.frames.map(f => `<div class="vframe ${f === top ? 'vtop' : ''} ${f.statics ? 'vstatic' : ''}"><div class="vt">${esc(f.name)}${f.line && f !== top ? ` <small>line ${f.line}</small>` : ''}</div><table class="vmap">${f.vars.map(([n, v]) => `<tr${mark(f, n, v)}><td>${esc(n)}</td><td>${val(v)}</td></tr>`).join('') || '<tr><td class="note">(no locals yet)</td></tr>'}${s.ev === 'return' && f === top && s.ret ? `<tr><td style="color:var(--acc2)">return</td><td>${val(s.ret)}</td></tr>` : ''}</table></div>`).join('');
     $('#heap').innerHTML = Object.entries(s.heap).map(([k, o]) => objBox(k, o)).join('') || '<p class="note">No objects reachable yet.</p>';
     arrows();
   };
@@ -88,7 +95,14 @@ export function renderViz(view, name) {
     });
     svg.innerHTML = paths;
   };
+  let timer = null;
+  const play = on => {
+    clearInterval(timer); timer = null;
+    if (on && T) { if (i >= T.steps.length - 1) { i = 0; draw(); } timer = setInterval(() => { if (!vz.isConnected || i >= T.steps.length - 1) return play(false); i++; draw(); }, +$('#vspeed').value); }
+    const b = $('#vplay'); if (b) b.textContent = timer ? '❚❚ Pause' : '▶ Play';
+  };
   const load = async n => {
+    play(false);
     name = n; sessionStorage.setItem('bytecode:viz', n);
     view.querySelectorAll('#pre button').forEach(b => b.classList.toggle('on', b.dataset.n === n));
     $('#stepinfo').textContent = 'Loading the trace…';
@@ -100,15 +114,19 @@ export function renderViz(view, name) {
     $('#slider').max = Math.max(0, T.steps.length - 1);
     if (T.truncated) $('#vabout').innerHTML += ` <span style="color:var(--warn)">(recording stopped after ${T.steps.length} steps)</span>`;
     draw();
+    if (sessionStorage.getItem('bytecode:vizplay')) { sessionStorage.removeItem('bytecode:vizplay'); play(true); }
   };
   $('#pre').onclick = e => { const b = e.target.closest('button'); if (b) load(b.dataset.n); };
   $('#vpg').onclick = () => { if (T) { sessionStorage.setItem('bytecode:java', T.src); location.hash = '#/playground'; } };
-  const step = d => { if (T) { i = Math.max(0, Math.min(T.steps.length - 1, i + d)); draw(); } };
+  $('#vplay').onclick = () => play(!timer);
+  $('#vspeed').value = localStorage.getItem('bytecode:vizspeed') || '750';
+  $('#vspeed').onchange = e => { localStorage.setItem('bytecode:vizspeed', e.target.value); if (timer) play(true); };
+  const step = d => { play(false); if (T) { i = Math.max(0, Math.min(T.steps.length - 1, i + d)); draw(); } };
   $('#next').onclick = () => step(1);
   $('#prev').onclick = () => step(-1);
   $('#first').onclick = () => step(-1e9);
   $('#last').onclick = () => step(1e9);
-  $('#slider').oninput = e => { if (T) { i = +e.target.value; draw(); } };
+  $('#slider').oninput = e => { play(false); if (T) { i = +e.target.value; draw(); } };
   // Full-screen mode: code column on the left, diagram on the right, draggable divider.
   const vz = $('#vz');
   const setMax = on => {
@@ -130,11 +148,12 @@ export function renderViz(view, name) {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
     if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    else if (e.key.toLowerCase() === 'p') play(!timer);
   };
   const onResize = () => T && arrows();
   document.addEventListener('keydown', onKey);
   window.addEventListener('resize', onResize);
-  window.addEventListener('hashchange', function off() { document.body.classList.remove('vz-open'); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', off); });
+  window.addEventListener('hashchange', function off() { play(false); document.body.classList.remove('vz-open'); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); window.removeEventListener('hashchange', off); });
   if (localStorage.getItem('bytecode:vizmax')) setMax(true);
   load(name);
   return lessonId;

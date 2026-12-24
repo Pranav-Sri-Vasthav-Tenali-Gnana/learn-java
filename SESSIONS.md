@@ -58,3 +58,39 @@ Model hint: **O** = use Opus (engine, hard internals, Spring), **S** = Sonnet is
 - [x] **S35** · O · P3 Auth service + P4 E-commerce monolith (103 steps, 66 tasks) · done 2026-12-24
 - [x] **S36** · O · P5 Microservices commerce + P6 AI knowledge assistant (96 steps, 65 tasks) · done 2026-12-24
 - [x] **S37** · O · P7 Capstone timesheet platform (56 steps, 40 tasks) + final examiner pass in Chrome (every Part), hub counts, Fanout hub-index refresh · done 2026-12-24
+
+## Animated scenes (hand-made, one per lesson step)
+Every step already moves (automatic beats from its own data, S38). These sessions replace that with scenes that show the idea itself,
+in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scenes”. Done when `checkplays.mjs` and `walkplays.js` report 0 problems.
+- [x] **S38** · O · Player engine, automatic beats for every step, Visualizer playback, M05 by hand (72 steps, 58 scenes) · done 2026-12-24
+- [ ] **S39** · O · Scenes for M01 How Computers Run Programs + M02 The Java Platform & Toolchain (16 lessons)
+- [ ] **S40** · O · Scenes for M03 Git & the Command Line for Java Developers + M04 Types, Variables & Operators (13 lessons)
+- [ ] **S41** · O · Scenes for M06 Arrays & Strings + M07 Classes & Objects (17 lessons)
+- [ ] **S42** · O · Scenes for M08 OOP in Depth + M09 Enums, Records, Sealed Types & Wrappers (14 lessons)
+- [ ] **S43** · O · Scenes for M10 Exceptions + M11 Generics + M12 Collections I: Lists, Iteration & Ordering (17 lessons)
+- [ ] **S44** · O · Scenes for M13 Collections II: Sets, Maps & Queues + M14 Lambdas & Functional Interfaces (12 lessons)
+- [ ] **S45** · O · Scenes for M15 Streams & Optional + M16 Date, Time, Text & Internationalisation (14 lessons)
+- [ ] **S46** · O · Scenes for M17 Java Version by Version + M18 I/O & NIO + M19 Serialization & Data Formats (17 lessons)
+- [ ] **S47** · O · Scenes for M20 Networking in Java + M21 Threads & Synchronization + M22 The Java Memory Model (16 lessons)
+- [ ] **S48** · O · Scenes for M23 java.util.concurrent + M24 Executors & Asynchronous Java + M25 Virtual Threads & Structured Concurrency (17 lessons)
+- [ ] **S49** · O · Scenes for M26 Class Loading & Bytecode + M27 Memory & Garbage Collection (12 lessons)
+- [ ] **S50** · O · Scenes for M28 JIT, Profiling & Troubleshooting + M29 Reflection, Annotations, Proxies & Modules (13 lessons)
+- [ ] **S51** · O · Scenes for M30 Build Tools & Dependencies + M31 Testing + M32 Clean Code & SOLID (16 lessons)
+- [ ] **S52** · O · Scenes for M33a Design Patterns in Java: Creational + M33b Design Patterns in Java: Structural (12 lessons)
+- [ ] **S53** · O · Scenes for M33c Design Patterns in Java: Behavioural I + M33d Design Patterns in Java: Behavioural II + M33e Design Patterns in Java: Enterprise & JDK (13 lessons)
+- [ ] **S54** · O · Scenes for M34a Data Structures & Algorithms in Java: Foundations (10 lessons)
+- [ ] **S55** · O · Scenes for M34b Data Structures & Algorithms in Java: Advanced + M35 Classic Java Coding Questions (16 lessons)
+- [ ] **S56** · O · Scenes for M36 Databases from Java + M37 JPA & Hibernate (15 lessons)
+- [ ] **S57** · O · Scenes for M38 NoSQL, Cache & Search from Java + M39 Servlets & Jakarta EE (10 lessons)
+- [ ] **S58** · O · Scenes for M40 Spring Core & IoC + M41 Spring Boot (17 lessons)
+- [ ] **S59** · O · Scenes for M42 Spring MVC & REST Engineering (14 lessons)
+- [ ] **S60** · O · Scenes for M43 Spring Data, Transactions, Caching & Migrations (9 lessons)
+- [ ] **S61** · O · Scenes for M44 Spring Security & Identity (11 lessons)
+- [ ] **S62** · O · Scenes for M45 Spring AOP, Events, Scheduling & Async + M46 Testing Spring Applications (13 lessons)
+- [ ] **S63** · O · Scenes for M47 Reactive Spring + M48 Microservices & DDD in Java + M49 Spring Cloud (17 lessons)
+- [ ] **S64** · O · Scenes for M50 Messaging: JMS, RabbitMQ & Kafka + M51 API Styles beyond REST + M52 Batch & Enterprise Integration (14 lessons)
+- [ ] **S65** · O · Scenes for M53 Observability + M54 Containers & Kubernetes for Java + M55 CI/CD, IaC & Release Engineering (15 lessons)
+- [ ] **S66** · O · Scenes for M56 AWS for Java Developers + M57 Performance & Reliability Engineering + M58 Security Engineering in Java (15 lessons)
+- [ ] **S67** · O · Scenes for M59 Spring AI + M60 LangChain4j & Agents in Java + M61 Low-Level Design in Java: Foundations (16 lessons)
+- [ ] **S68** · O · Scenes for M62 LLD Case Studies in Java (19 lessons)
+- [ ] **S69** · O · Scenes for M63 High-Level Design for Java Engineers + M64 Beyond Spring: the Wider Java Ecosystem + M65 Java Interview Mastery (17 lessons)
