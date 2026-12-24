@@ -50,7 +50,7 @@ const s = [
   ]),
   // Six parts
   sc(`w orders /v
-      i1 table order /d || i2 table order_line /d || i3 OrderRepository /d
+      i1 table order /v || i2 table order_line /v || i3 OrderRepository /v
       d Orders: public /g || c another module /h
       l by layers: controllers; services; … /b
       box m module orders /v : i1 i2 i3`, [
