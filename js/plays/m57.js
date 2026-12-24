@@ -32,7 +32,8 @@ const method = [
     ['Now you can stop.', '+f'],
   ]),
   sc(`u $utilisation=50 % /g || w $latency=2 × /g
-      l work~40 /g || q waiting~40 /h
+      l work~40 /g
+      q waiting~40 /h
       c work ÷ (1 − utilisation) /v`, [
     ['Half full: on average as long waiting as working.', '^l,q, L0'],
     ['70 percent.', 'u=70 %, w=3.3 ×:h, q*92'],
@@ -85,7 +86,7 @@ const method = [
       c the rest: 40 %~224 /v || d SQL 60 %~336 /h
       g1 $total=1.05 × || g2 $total=2.17 ×`, [
     ['5 percent of the time is JSON.', '-c,d,g1,g2, ^b'],
-    ['Ten times as fast! What is it worth?', 'b*4, b:g, +g1, g1=1.05 ×:b'],
+    ['Ten times as fast! What is it worth?', 'b*24, b=½:g, +g1, g1=1.05 ×:b'],
     ['Nothing anybody would notice.', '^a'],
     ['60 percent is SQL.', '+c,d'],
     ['The same effort.', 'd*34, d:g, +g2, g2=2.17 ×:g, L0'],
@@ -255,10 +256,10 @@ const load = [
     ['And each one looks at 25 pages before.', 'r=25:h'],
     ['That is the number.', 'z=1 667 per s:g, L2'],
   ], '1 000 000 × 0.12 ÷ 3600 = 33\n33 × 2 = 67\n67 × 25 ≈ 1 667'),
-  sc(`a load: expected peak /g || a1 ▁▅▅▅▁ /g
-      b stress: ever more /h || b1 ▁▂▄▆█ /h
-      c spike: suddenly /b || c1 ▁▁█▁▁ /b
-      d soak: for hours /v || d1 ▃▃▃▃▃ /v`, [
+  sc(`a load: expected peak /g || a1 ▁▅▅▅▁~130 /g
+      b stress: ever more /h || b1 ▁▂▄▆█~130 /h
+      c spike: suddenly /b || c1 ▁▁█▁▁~130 /b
+      d soak: for hours /v || d1 ▃▃▃▃▃~130 /v`, [
     ['Four tests, four questions.', '-a1,b1,c1,d1, ^a,b,c,d'],
     ['Does it reach the goal?', '+a1'],
     ['Where is the limit, and HOW does it break?', '+b1'],

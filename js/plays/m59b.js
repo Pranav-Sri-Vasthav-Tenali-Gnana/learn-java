@@ -87,7 +87,8 @@ const tools = [
     ['Spring AI stops it at some point.', '+g, L0'],
     ['Late. Set a limit of your own.', '+o, n=5:g, c=0.05:g'],
   ], 'After that the loop ends with an explanatory text.'),
-  sc(`a 40 tools~560 /b || q question~40 /v || c $tokens before the question=6 000 || w wrong one chosen: 1 in 5 /b
+  sc(`a 40 tools~560 /b || q question~90 /v
+      c $tokens before the question=6 000 || w wrong one chosen: 1 in 5 /b
       b 6 tools~90 /g || s search for the right tools first /g`, [
     ['Each description goes along with each call.', '-w,b,s, ^a'],
     ['6,000 before anybody has asked anything.', 'c=6 000:b'],
@@ -115,7 +116,8 @@ const embed = [
     ['Search by what is MEANT.', '-w, +m, q>m'],
     ['There.', 'm>a, a>>h'],
   ]),
-  sc(`a return →~200 /g || b send back →~190 /g || c send back; three times as long →~560 /g || x bicycle ↑ /v
+  sc(`a return →~200 /g || b send back →~190 /g || c send back; three times as long →~560 /g
+      x bicycle ↑ /v
       s $return · send back=0.94 || d $return · bicycle=0.05`, [
     ['Think of each text as an arrow.', '-b,c,x,s,d, ^a'],
     ['The same direction: the same meaning.', '+b, +s, s=0.94:g'],

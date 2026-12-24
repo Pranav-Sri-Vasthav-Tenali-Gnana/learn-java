@@ -44,10 +44,11 @@ const llm = [
     ['Full? Then it refuses, or the front falls out.', 'h=history … … …:b, a:b'],
     ['And in the middle of a very long text it overlooks things.', '^h'],
   ]),
-  sc(`f fixed: 2 000~120 /g || h history~20 /h
+  sc(`f fixed: 2 000~120 /g
+      h history~60 /h
       t $turn=1 || i $input=2 060 || s $together=2 060`, [
     ['The first question: 2,060 pieces go in.', '^f,i'],
-    ['The second: everything AGAIN, plus the first answer.', 't=2, h*50, i=2 420, s=4 480'],
+    ['The second: everything AGAIN, plus the first answer.', 't=2, h*75, i=2 420, s=4 480'],
     ['The model forgets. So you send it all along each time.', 't=3, h*90, i=2 780, s=7 260:h'],
     ['And so on.', 't=6, h*190, i=3 860, s=17 760:h'],
     ['Ten turns: eighteen times as much as one.', 't=10, h*340, h:b, i=5 300, s=36 800:b'],
@@ -191,10 +192,9 @@ const chat = [
     ['Keys come from the environment.', 'L2'],
   ], 'spring-ai-starter-model-openai\nspring.ai.model.chat=anthropic\nspring.ai.openai.api-key=${OPENAI_API_KEY}'),
   sc(`a all at once~40 /b || w user looks at a spinner: 9 s~480 /d
-      f~0 /g
       b The~40 /g || c parcel~70 /g || d is~40 /g || e on~40 /g || g its~40 /g || h way~50 /g
       n $first word after=9 s`, [
-    ['Wait until it is finished.', '-b,c,d,e,g,h,f, ^w, n=9 s:b'],
+    ['Wait until it is finished.', '-b,c,d,e,g,h, ^w, n=9 s:b'],
     ['Better piece by piece.', '-a,w, +b, n=1 s:g, L0'],
     ['As it comes.', '+c, +d'],
     ['One reads along.', '+e, +g, +h'],
@@ -397,11 +397,13 @@ const memory = [
     ['Asha again: her log goes along.', 'a>m, s1>m, L1'],
     ['Mixed up? Then Ben reads Asha’s order.', 's1>b!'],
   ], '.advisors(SessionAdvisors.session("asha"))\n“When does it arrive?” → “A-17 …”'),
-  sc(`h history~40 /g || c $tokens per question=900 || t $time=1 s || w window~640 /d`, [
+  sc(`w window~560 /d
+      h history~60 /g || _
+      c $tokens per question=900 || t $time=1 s`, [
     ['The second question pays for the first.', '^h'],
     ['The tenth for nine.', 'h*200, h:h, c=5 300:h, t=3 s'],
     ['Tools make it worse: their results are in there too.', 'h*400, c=22 000:h, t=6 s:h'],
-    ['Then the window is full.', 'h*640, h:b, c=128 000:b'],
+    ['Then the window is full.', 'h*560, h:b, c=128 000:b'],
     ['Refused. In the middle of the conversation.', 'w:b'],
     ['So put it together in time.', 'h*120, h:g, c=2 100:g, t=1 s:g, w:d'],
   ]),

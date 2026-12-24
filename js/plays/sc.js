@@ -32,6 +32,12 @@ export const sc = (layout, beats, code) => play(r => {
   }
   // table rows below each other share their column widths
   rows.forEach((row, i) => row && row.forEach((p, k) => { if (p.k !== 'row') return; const q = rows[i - 1]?.[k]; p.g = q?.k === 'row' && q.v.length === p.v.length && rows[i - 1].length === row.length ? q.g : { ws: p.ws.map(() => 0) }; p.ws.forEach((w, c) => { p.g.ws[c] = Math.max(p.g.ws[c], w); }); }));
+  // a row whose parts would touch becomes two rows, cut where both halves are about equally wide (if the height allows it)
+  const low = () => rows.reduce((a, row) => a + (row ? Math.max(...row.map(p => p.pic ? 48 : p.h || 0)) : 26) + 20, 0), lines = codes.length ? 60 + 20 * Math.max(...codes.map(c => c.split('\n').length)) : 0;
+  for (let i = 0; i < rows.length; i++) { const row = rows[i]; if (!row || row.length < 3 || row.some(p => p.gap || p.fix || p.k === 'row' || boxes.some(b => b.of.includes(p.id)))) continue;
+    const sum = row.reduce((a, p) => a + p.w, 0); if (sum + 14 * (row.length + 1) <= 1000 || low() + 68 + lines + boxes.length * 14 > 500) continue;
+    let k = 1, best = 1e9, left = 0; row.forEach((p, j) => { left += p.w; if (j < row.length - 1 && Math.abs(sum - 2 * left) < best) { best = Math.abs(sum - 2 * left); k = j + 1; } });
+    rows.splice(i, 1, row.slice(0, k), row.slice(k)); }
   // drawings only if there is room for them; the rows spread over the height that is left
   const codeH = codes.length ? 60 + 20 * Math.max(...codes.map(c => c.split('\n').length)) : 0, tabs = i => rows[i]?.some(p => p.k === 'row');
   const need = () => rows.reduce((a, row) => a + (row ? Math.max(...row.map(p => p.h || 0)) : 26), 0), gaps = rows.filter((row, i) => i && row && rows[i - 1] && !(tabs(i) && tabs(i - 1))).length, tabGaps = 4 * rows.filter((_, i) => i && tabs(i) && tabs(i - 1)).length;
