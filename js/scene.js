@@ -254,10 +254,15 @@ export class Scene {
       const r = el('rect', { x: x0, y: y0, width: w, height: h, rx: 5, class: 'p-bar', style: d.s && d.s !== 'dim' ? `fill:${col}` : d.c ? `fill:${d.c}` : null }, g);
       txt(g, 0, y0 - 6, d.v ?? '', 'pv'); if (was.k === 'bar') flash(r, was.v, d.v);
     } else if (d.k === 'var' || d.k === 'cell') {
-      const isVar = d.k === 'var', r = el('rect', { x: x0, y: y0, width: w, height: h, rx: 8, class: 'n-box', style: `stroke:${col}${d.s && d.s !== 'dim' ? `;fill:color-mix(in srgb,${col} 16%,var(--node))` : ''}` }, g);
+      const isVar = d.k === 'var', pic = d.pic, sty = `stroke:${col}${d.s && d.s !== 'dim' ? `;fill:color-mix(in srgb,${col} 16%,var(--node))` : ''}`;
+      // pic: a drawing above the text (db = a drum, file = a sheet, otherwise one of ICONS)
+      const r = pic === 'db' ? el('path', { d: `M${x0},${y0 + 9} a${w / 2},9 0 0 1 ${w},0 v${h - 18} a${w / 2},9 0 0 1 ${-w},0 z`, class: 'n-box', style: sty }, g) : pic === 'file' ? el('path', { d: `M${x0 + 6},${y0} h${w - 22} l16,16 v${h - 22} a6,6 0 0 1 -6,6 h${12 - w} a6,6 0 0 1 -6,-6 v${12 - h} a6,6 0 0 1 6,-6 z`, class: 'n-box', style: sty }, g) : el('rect', { x: x0, y: y0, width: w, height: h, rx: pic ? 14 : 8, class: 'n-box', style: sty }, g);
+      if (pic === 'db') el('path', { d: `M${x0},${y0 + 9} a${w / 2},9 0 0 0 ${w},0`, fill: 'none', style: `stroke:${col}` }, g);
+      else if (pic === 'file') el('path', { d: `M${w / 2 - 16},${y0} v16 h16 M${x0 + 14},${y0 + 18} h${w * .4} M${x0 + 14},${y0 + 28} h${w * .55}`, fill: 'none', style: `stroke:${col};opacity:.6` }, g);
+      else if (pic) el('path', { d: ICONS[pic], class: 'n-ico', transform: `translate(-16.8,${y0 + 9}) scale(1.4)`, style: `stroke:${d.s ? col : 'var(--acc)'}` }, g);
       if (isVar) txt(g, x0 + 8, y0 + 14, d.l, 'n-sub', 'start');
       else if (d.i !== undefined) txt(g, 0, -h / 2 - 6, d.i, 'n-sub');
-      const t = txt(g, 0, isVar ? 14 : 5, d.v ?? '', 'pv'), need = String(d.v ?? '').length * 9; if (need > w - 10) t.style.fontSize = (15 * (w - 10) / need).toFixed(1) + 'px';
+      const t = txt(g, 0, isVar ? 14 : pic ? h / 2 - (pic === 'db' ? 22 : 15) : 5, d.v ?? '', 'pv'), need = String(d.v ?? '').length * 9; if (need > w - 10) t.style.fontSize = (15 * (w - 10) / need).toFixed(1) + 'px';
       if (was.k === d.k) flash(r, was.v, d.v);
     } else if (d.k === 'ptr') {
       el('path', { d: 'M0,-16 L7,-5 L-7,-5 z', style: `fill:${d.s ? col : 'var(--warn)'}` }, g); txt(g, 0, 10, d.l, 'p-l').style.fill = d.s ? col : 'var(--warn)';

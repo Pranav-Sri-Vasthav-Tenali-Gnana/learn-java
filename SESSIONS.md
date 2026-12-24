@@ -80,8 +80,8 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S53** · O · Scenes for M33c Design Patterns in Java: Behavioural I + M33d Design Patterns in Java: Behavioural II + M33e Design Patterns in Java: Enterprise & JDK (13 lessons) · done 2026-12-24
 - [x] **S54** · O · Scenes for M34a Data Structures & Algorithms in Java: Foundations (10 lessons) · done early, 2026-12-24
 - [x] **S55** · O · Scenes for M35 Classic Java Coding Questions (6 lessons; M34b done early, 2026-12-24) · done 2026-12-24
-- [ ] **S56** · O · Scenes for M36 Databases from Java + M37 JPA & Hibernate (15 lessons)
-- [ ] **S57** · O · Scenes for M38 NoSQL, Cache & Search from Java + M39 Servlets & Jakarta EE (10 lessons)
+- [x] **S56** · O · Scenes for M36 Databases from Java + M37 JPA & Hibernate (15 lessons) · done 2026-12-24
+- [x] **S57** · O · Scenes for M38 NoSQL, Cache & Search from Java + M39 Servlets & Jakarta EE (10 lessons) · done 2026-12-24
 - [ ] **S58** · O · Scenes for M40 Spring Core & IoC + M41 Spring Boot (17 lessons)
 - [ ] **S59** · O · Scenes for M42 Spring MVC & REST Engineering (14 lessons)
 - [ ] **S60** · O · Scenes for M43 Spring Data, Transactions, Caching & Migrations (9 lessons)
