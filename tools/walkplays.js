@@ -3,16 +3,16 @@
 // Draws every beat of every step in an off-screen scene, tokens included, and reports exceptions, text that is wider than its box and labelled boxes that lie on each other.
 // It measures the real fonts; tools/checkplays.mjs (Node) covers names, overlaps and captions. Progress is in window.__plays.
 export async function walk(ids) {
-  const [{ MODULES, files, PLAYS }, { Scene }, { fold, autoPlay }] = await Promise.all([import('/js/course.js'), import('/js/scene.js'), import('/js/play.js')]);
+  const [{ MODULES, files, PLAYS }, { Scene }, { fold, autoPlay }] = await Promise.all([import('/js/course.js'), import('/js/scene.js'), import('/js/play.js')]), { PROJECTS } = await import('/js/projects/index.js');
   const out = new Set(), W = window.__plays = { steps: 0, beats: 0, done: false, problems: [] };
   await document.fonts.ready;
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:520px;opacity:0;pointer-events:none'; document.body.append(box);
   const stateAt = (L, idx) => { const st = { show: Object.keys(L.nodes), n: {}, f: [] }; for (const s of L.steps.slice(0, idx + 1)) { if (s.show) st.show = s.show; if (s.add) st.show = [...new Set([...st.show, ...s.add])]; if (s.hide) st.show = st.show.filter(x => !s.hide.includes(x)); for (const k in s.o || {}) st.n[k] = s.o[k] === null ? {} : { ...(st.n[k] || {}), ...s.o[k] }; if (s.f) st.f = s.f; } return st; };
   try {
-    for (const m of MODULES) {
+    for (const m of [...MODULES, ...PROJECTS.map(p => ({ id: p.id, ls: [[p.id]], project: 1 }))]) {
       if (ids?.length && !ids.includes(m.id)) continue;
-      const mod = Object.assign({}, ...await Promise.all(files(m).map(f => import(`/js/lessons/${f}.js`).then(x => x.default))));
-      const plays = PLAYS.has(m.id) ? (await import(`/js/plays/${m.id}.js`)).default : {};
+      const mod = m.project ? { [m.id]: (await import(`/js/projects/${m.id}.js`)).default } : Object.assign({}, ...await Promise.all(files(m).map(f => import(`/js/lessons/${f}.js`).then(x => x.default))));
+      const plays = m.project || PLAYS.has(m.id) ? (await import(`/js/plays/${m.id}.js`).catch(e => { if (!m.project) throw e; return { default: {} }; })).default : {};
       for (const [id] of m.ls) {
         const L = mod[id]; if (!L) continue;
         box.innerHTML = '<svg style="width:1000px;height:520px"></svg>';

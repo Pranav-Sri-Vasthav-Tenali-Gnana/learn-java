@@ -103,6 +103,7 @@ checkEq(want, got, "what");`,     // checkEq(Object, Object, String)
   change; `r.tree`, `r.heap`, `r.graph`, `r.arr` (`bar:` for heights), `r.list`, `r.stack`, `r.queue`, `r.map`, `r.grid` keep the picture in step. `hot()` lasts one beat, `mark()` stays.
   Shared scenes: trees.js (red-black, hash ring), recursion.js. A node that lies on another one on purpose gets `over: 1`.
 - js/plays/lib.js has the shared small pictures: cell, dot, obj, belt, pipe, bars, bits, lanes, choose. Edge bends are small units (2 … 5), never pixels. out.add appends a line, out.line replaces the last one.
+- Guided projects: `js/plays/<project id>.js`, default export `{ "<project id>": lesson([step names], [scenes]) }`; js/projects.js picks it up by itself. A task step shows the problem and ends on the question, never on the answer (checkplays wants a question there).
 - Node kinds for pictures: `dot` (circle, `c: 'red'|'black'`), `bar`; edges `line, hot, ok, cut, ref` (a trailing `>` adds an arrowhead).
 - Review sheet (dev): `(await import('/tools/sheet.js')).sheet('m13', { from: 0, n: 12, cols: 4, at: .6 })` draws many scenes at one beat.
 - The scene must be true: line order, values and error messages as the real program would give them.

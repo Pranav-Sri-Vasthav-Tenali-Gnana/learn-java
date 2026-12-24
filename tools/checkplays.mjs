@@ -1,11 +1,13 @@
 // Validates the animations of lesson steps. Prints only problems, then a summary.
-//   node tools/checkplays.mjs [module ids...]     (no ids = everything)
+//   node tools/checkplays.mjs [module or project ids...]     (no ids = everything)
 // Hand-made scenes (js/plays): step names exist, node ids exist, nothing outside the canvas or overlapping, text fits,
 // (a node with over: 1 is meant to lie on others: water in a basin, a disc on its peg; two texts on each other are reported all the same), flows and tokens only between visible boxes (a token may start or end at a box hidden in the same beat), captions present and short.
 // Automatic ones (js/play.js autoPlay): every other step gets at least two beats.
 import { MODULES, files, PLAYS } from '../js/course.js';
 import { fold, autoPlay } from '../js/play.js';
 import { size, ICONS } from '../js/scene.js';
+import { PROJECTS } from '../js/projects/index.js';
+import { existsSync } from 'node:fs';
 const want = process.argv.slice(2), out = new Set(), seen = new Set();
 let made = 0, auto = 0, scenes = 0, beats = 0;
 function stateAt(L, idx) { // same rules as js/app.js
@@ -59,6 +61,13 @@ for (const m of MODULES) {
       if (fr.length < 2) out.add(`${id} step ${i + 1}: nothing moves`);
     });
   }
+}
+// guided projects: js/plays/<project id>.js, one scene for each step
+for (const { id } of PROJECTS) {
+  if (want.length && !want.includes(id)) continue;
+  const P = (await import(`../js/projects/${id}.js`)).default, file = new URL(`../js/plays/${id}.js`, import.meta.url), plays = existsSync(file) ? (await import(file)).default[id] : {};
+  for (const n in plays) if (!P.steps.some(s => s.n === n)) out.add(`${id}: no step called “${n}”`);
+  for (const s of P.steps) { const own = plays[s.n]; if (own) { made++; checkScene(`${id} “${s.n}”`, own); if (s.task && !/\?|write|your turn|your own words/i.test(own.frames.at(-1).cap)) out.add(`${id} “${s.n}”: a task has to end on a question`); } else auto++; }
 }
 for (const p of out) console.log(p);
 console.log(`checkplays: ${made} steps with hand-made scenes (${scenes} scenes, ${beats} beats), ${auto} automatic, ${out.size} problems`);

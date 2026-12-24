@@ -21,7 +21,9 @@ let md = esc;
 const cache = {};
 export async function loadProject(id) {
   const meta = PROJECTS.find(p => p.id === id); if (!meta) return null;
-  if (!(id in cache)) { try { cache[id] = (await import(`./projects/${id}.js`)).default; } catch (e) { console.warn('project missing', id, e); cache[id] = null; } }
+  if (!(id in cache)) { try { // the hand-made scenes are extra: without them the steps play automatically
+    const [P, plays] = await Promise.all([import(`./projects/${id}.js`), import(`./plays/${id}.js`).then(x => x.default[id], () => ({}))]); cache[id] = { ...P.default, plays };
+  } catch (e) { console.warn('project missing', id, e); cache[id] = null; } }
   return cache[id] ? { ...meta, ...cache[id] } : { ...meta, stub: true };
 }
 const pkey = id => 'bytecode:proj:' + id;
