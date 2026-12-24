@@ -10,6 +10,7 @@ const ST = { g: 'good', h: 'hot', b: 'bad', v: 'acc2', d: 'dim', n: '' }, BG = {
 const wide = (t, min = 60) => Math.max(min, Math.round(String(t).length * 8 + 26));
 // words that get a drawing by themselves; <name> in front of the text picks one, <> none
 const PICS = [[/database|postgres|mysql|mongodb$|cassandra|elasticsearch|^redis|storage|\bdb\b|outbox/i, 'db'], [/\.(java|class|jar|war|ya?ml|properties|html|json|csv|xml|txt|jsp)\b|\blog\b|\bfile\b|diary|jar$/i, 'file'], [/^users$|people|everybody|team/i, 'users'], [/^(user|you|client|attacker|ana|ben|admin|customer|developer|caller|sender|reader)\b(?!.*[:=])/i, 'user'], [/browser|internet|network/i, 'globe'], [/server|machine|^node \d|^pod|instance|tomcat|\bjvm\b|cluster|proxy$|nginx|balancer/i, 'server'], [/thread|worker|scheduler|\bcpu\b/i, 'cpu'], [/queue|buffer|topic|partition|mailbox/i, 'queue'], [/\block\b|🔒/i, 'lock'], [/\bkey\b|token|password|secret/i, 'key'], [/e-?mail|inbox/i, 'inbox'], [/cloud|\baws\b/i, 'cloud'], [/clock|timeout|sleep|💤/i, 'clock'], [/security|firewall|shield/i, 'shield'], [/filter/i, 'filter'], [/^cache|cache$|shelf/i, 'bolt'], [/search|query/i, 'search'], [/exception|error|crash|fail/i, 'alert'], [/\bgit\b|branch|commit/i, 'branch'], [/docker|container|image|package|registry/i, 'box'], [/test/i, 'check'], [/report|metric|dashboard/i, 'chart'], [/\bllm\b|\bai\b|^model/i, 'brain'], [/^(app|java|your code|program|compiler|code|javac)\b/i, 'code'], [/service|controller|repository|plugin|generator|hibernate|spring|mapper|converter/i, 'gear']];
+const KNOWN = 'db file server user doc llm tool search gear shield chart bolt graph code chat clock lock globe layers filter check x chip cut grid eye dollar route brain flag key folder play bug scale sparkle alert arrow bell book box branch cloud cpu disk gauge hash inbox link list loop memory net plug power queue refresh spark tag text users warn'.split(' ');
 const parse = seg => {
   const m = seg.trim().match(/^(\w+)\s+(.*?)(?:\s\/([ghbvdn]))?$/s); if (!m) return { gap: 1, w: 0, h: 0 };
   let [, id, t, s] = m; const p = { id, s: s ? ST[s] : '', t }; let c;
@@ -19,7 +20,7 @@ const parse = seg => {
   if (t[0] === '>') { const [l, n, w] = t.slice(1).split(':'); return { ...p, k: 'out', l, n: +n, w: +w || 300, h: 34 + n * 22 }; }
   if (/\S\|\S/.test(t)) { const v = t.split('|').map(z => z.trim()); return { ...p, k: 'row', v, ws: v.map(z => wide(z, 46) - 6), h: 42 }; }
   if ((c = t.match(/^(.*)~(\d+)$/))) return { ...p, k: 'cell', t: c[1].trim(), w: +c[2], h: 46, fix: 1 };
-  let pic; if ((c = t.match(/^<(\w*)>\s*(.*)$/))) { pic = c[1]; p.t = t = c[2]; } else pic = t.length < 30 ? PICS.find(z => z[0].test(t))?.[1] : '';
+  let pic; if ((c = t.match(/^<(|db|file|\w+)>\s*(.*)$/)) && (!c[1] || KNOWN.includes(c[1])) && !/<\//.test(t)) { pic = c[1]; p.t = t = c[2]; } else pic = t.length < 30 ? PICS.find(z => z[0].test(t))?.[1] : '';
   return pic ? { ...p, k: 'cell', pic, w: Math.max(96, wide(t)), h: 84 } : { ...p, k: 'cell', w: wide(t), h: 48 };
 };
 export const sc = (layout, beats, code) => play(r => {
@@ -75,13 +76,13 @@ export const sc = (layout, beats, code) => play(r => {
       else if ((m = o.match(/^\^([\w,]+)$/))) m[1].split(',').forEach(i => { show(own(i)); ids(i).forEach(k => r.hot(k)); });
       else if ((m = o.match(/^L(\d+)(!?)$/))) { if (cur < 0) showCode(0); at = +m[1]; if (m[2]) st = 'bad'; }
       else if ((m = o.match(/^C(\d+)$/))) showCode(+m[1]);
-      else if ((m = o.match(/^(\w+)(>>?)(\w+)(!?)(?: (.*))?$/))) { if (m[2] === '>>') show(own(m[3])); r.go(end(m[1], 1), end(m[3]), m[5], m[4] ? 'bad' : undefined); }
+      else if ((m = o.match(/^(\w+)(>>?)(\w+)(!?)(?: (.*))?$/))) { show(own(m[1])); show(own(m[3])); r.go(end(m[1], 1), end(m[3]), m[5], m[4] ? 'bad' : undefined); }
       else if ((m = o.match(/^(\w+)~(\w+)(!?)(?: (.*))?$/))) r.edge(end(m[1], 1), end(m[2]), m[3] ? 'bad' : 'line', m[4]);
       else if ((m = o.match(/^(\w+)\/(\w+)$/))) r.cut(end(m[1], 1), end(m[2]));
       else if ((m = o.match(/^(\w+)@(\w+)(\^?)$/))) { const b = r.cur[end(m[2])], ha = N[m[1]].h, hb = N[own(m[2])].h; r.set(m[1], { x: b.x, y: b.y + (m[3] ? -1 : 1) * ((ha + hb) / 2 + 8) }); N[m[1]].mx = b.x; }
       else if ((m = o.match(/^(\w+)\*(\d+)$/))) { const q = r.cur[m[1]], x0 = q.x - q.w / 2; r.set(m[1], { w: +m[2], x: x0 + m[2] / 2 }); }
       else if ((m = o.match(/^(\w+)\+=(.*)$/))) outs[m[1]].add(m[2]);
-      else if ((m = o.match(/^(\w+)\.([\w. ]+?)=(.*?)(?::([ghbvdn]))?$/))) { show(m[1]); const q = r.cur[m[1]].rows.map(z => [z[0], z[1], '']), i = q.findIndex(z => z[0] === m[2]); if (i < 0) throw Error('sc: no field ' + o); q[i] = [m[2], m[3], ST[m[4] || 'g']]; r.set(m[1], { rows: q }); }
+      else if ((m = o.match(/^(\w+)\.([\w. ]+?)=(.*?)(?::([ghbvdn]))?$/))) { show(m[1]); const q = r.cur[m[1]].rows.map(z => [z[0], z[1], '']), i = q.findIndex(z => z[0] === m[2]); if (i < 0) throw Error('sc: no field ' + o); q[i] = [m[2], m[3], ST[m[4] || 'g']]; const w = Math.round(Math.max(r.cur[m[1]].w, ...q.map(z => (z[0] + z[1]).length * 7.3 + 44))); r.set(m[1], { rows: q, w }); }
       else if ((m = o.match(/^([\w,]+):([ghbvdn])$/))) m[1].split(',').forEach(i => { show(own(i)); ids(i).forEach(k => r.set(k, { s: ST[m[2]] })); });
       else if ((m = o.match(/^(\w+)=(.*?)(?::([ghbvdn]))?$/))) { text(m[1], m[2]); if (m[3]) r.set(m[1], { s: ST[m[3]] }); }
       else throw Error('sc: cannot read');

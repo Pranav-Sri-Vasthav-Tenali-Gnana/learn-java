@@ -82,8 +82,8 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S55** · O · Scenes for M35 Classic Java Coding Questions (6 lessons; M34b done early, 2026-12-24) · done 2026-12-24
 - [x] **S56** · O · Scenes for M36 Databases from Java + M37 JPA & Hibernate (15 lessons) · done 2026-12-24
 - [x] **S57** · O · Scenes for M38 NoSQL, Cache & Search from Java + M39 Servlets & Jakarta EE (10 lessons) · done 2026-12-24
-- [ ] **S58** · O · Scenes for M40 Spring Core & IoC + M41 Spring Boot (17 lessons)
-- [ ] **S59** · O · Scenes for M42 Spring MVC & REST Engineering (14 lessons)
+- [x] **S58** · O · Scenes for M40 Spring Core & IoC + M41 Spring Boot (17 lessons) · done 2026-12-24
+- [x] **S59** · O · Scenes for M42 Spring MVC & REST Engineering (14 lessons) · done 2026-12-24
 - [ ] **S60** · O · Scenes for M43 Spring Data, Transactions, Caching & Migrations (9 lessons)
 - [ ] **S61** · O · Scenes for M44 Spring Security & Identity (11 lessons)
 - [ ] **S62** · O · Scenes for M45 Spring AOP, Events, Scheduling & Async + M46 Testing Spring Applications (13 lessons)
