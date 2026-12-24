@@ -12,6 +12,7 @@ const wide = (t, min = 60) => Math.max(min, Math.round(String(t).length * 8 + 26
 const PICS = [[/database|postgres|mysql|mongodb$|cassandra|elasticsearch|^redis|storage|\bdb\b|outbox/i, 'db'], [/\.(java|class|jar|war|ya?ml|properties|html|json|csv|xml|txt|jsp)\b|\blog\b|\bfile\b|diary|jar$/i, 'file'], [/^users$|people|everybody|team/i, 'users'], [/^(user|you|client|attacker|ana|ben|admin|customer|developer|caller|sender|reader)\b(?!.*[:=])/i, 'user'], [/browser|internet|network/i, 'globe'], [/server|machine|^node \d|^pod|instance|tomcat|\bjvm\b|cluster|proxy$|nginx|balancer/i, 'server'], [/thread|worker|scheduler|\bcpu\b/i, 'cpu'], [/queue|buffer|topic|partition|mailbox/i, 'queue'], [/\block\b|🔒/i, 'lock'], [/\bkey\b|token|password|secret/i, 'key'], [/e-?mail|inbox/i, 'inbox'], [/cloud|\baws\b/i, 'cloud'], [/clock|timeout|sleep|💤/i, 'clock'], [/security|firewall|shield/i, 'shield'], [/filter/i, 'filter'], [/^cache|cache$|shelf/i, 'bolt'], [/search|query/i, 'search'], [/exception|error|crash|fail/i, 'alert'], [/\bgit\b|branch|commit/i, 'branch'], [/docker|container|image|package|registry/i, 'box'], [/test/i, 'check'], [/report|metric|dashboard/i, 'chart'], [/\bllm\b|\bai\b|^model/i, 'brain'], [/^(app|java|your code|program|compiler|code|javac)\b/i, 'code'], [/service|controller|repository|plugin|generator|hibernate|spring|mapper|converter/i, 'gear']];
 const KNOWN = 'db file server user doc llm tool search gear shield chart bolt graph code chat clock lock globe layers filter check x chip cut grid eye dollar route brain flag key folder play bug scale sparkle alert arrow bell book box branch cloud cpu disk gauge hash inbox link list loop memory net plug power queue refresh spark tag text users warn'.split(' ');
 const parse = seg => {
+  const space = seg.trim().match(/^_~(\d+)$/); if (space) return { gap: 1, w: +space[1], h: 0 };
   const m = seg.trim().match(/^(\w+)\s+(.*?)(?:\s\/([ghbvdn]))?$/s); if (!m) return { gap: 1, w: 0, h: 0 };
   let [, id, t, s] = m; const p = { id, s: s ? ST[s] : '', t }; let c;
   if (t[0] === '#') return { ...p, k: 'tag', t: t.slice(1).trim(), w: t.length * 7.4, h: 24 };
@@ -50,8 +51,12 @@ export const sc = (layout, beats, code) => play(r => {
     const tab = row.some(p => p.k === 'row'), h = Math.max(...row.map(p => p.h || 0)), n = row.length;
     y += (prev ? (prev.tab && tab ? 4 : gap) : 0) + h / 2;
     let xs = row.map((_, i) => 1000 * (i + .5) / n);
-    const ok = xs.every((x, i) => x - row[i].w / 2 >= 8 && x + row[i].w / 2 <= 992 && (!i || x - row[i].w / 2 - (xs[i - 1] + row[i - 1].w / 2) >= 14));
+    const scale = row.some(p => p.gap && p.w); // gaps with a width: everything sits exactly where the widths put it (time lines)
+    if (scale) { let q = 0; xs = row.map(p => (q += p.w) - p.w / 2); }
+    const ok = scale || xs.every((x, i) => x - row[i].w / 2 >= 8 && x + row[i].w / 2 <= 992 && (!i || x - row[i].w / 2 - (xs[i - 1] + row[i - 1].w / 2) >= 14));
     if (!ok) { const sum = row.reduce((a, p) => a + p.w, 0), g = Math.max(4, (1000 - sum) / (n + 1)); let q = g; xs = row.map(p => { const x = q + p.w / 2; q += p.w + g; return x; }); }
+    // rows of one table stay exactly below each other, whatever stands beside them
+    row.forEach((p, i) => { if (p.k === 'row' && n > 1) xs[i] = p.g.x ??= xs[i]; });
     row.forEach((p, i) => { if (!p.gap) { p.x = Math.round(xs[i]); p.y = Math.round(y); if (N[p.id]) throw Error('sc: twice ' + p.id); N[p.id] = p; } });
     y += h / 2; prev = { tab };
   }

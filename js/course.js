@@ -531,5 +531,5 @@ export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
 // Modules with hand-made animations (js/plays/<module>.js); every other step gets an automatic one (js/play.js).
-export const PLAYS = new Set(['m01', 'm02', 'm05', 'm13', 'm19', 'm34a', 'm34b', 'm03', 'm04', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm14', 'm15', 'm16', 'm17', 'm18', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm30', 'm31', 'm32', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm47', 'm48', 'm49', 'm50', 'm51', 'm52', 'm53', 'm54', 'm55', 'm56', 'm57', 'm58', 'm59']);
+export const PLAYS = new Set(['m01', 'm02', 'm05', 'm13', 'm19', 'm34a', 'm34b', 'm03', 'm04', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm14', 'm15', 'm16', 'm17', 'm18', 'm20', 'm21', 'm22', 'm23', 'm24', 'm25', 'm26', 'm27', 'm28', 'm29', 'm30', 'm31', 'm32', 'm33a', 'm33b', 'm33c', 'm33d', 'm33e', 'm35', 'm36', 'm37', 'm38', 'm39', 'm40', 'm41', 'm42', 'm43', 'm44', 'm45', 'm46', 'm47', 'm48', 'm49', 'm50', 'm51', 'm52', 'm53', 'm54', 'm55', 'm56', 'm57', 'm58', 'm59', 'm60', 'm61', 'm62', 'm63', 'm64', 'm65']);
 export const files = m => m.f || [m.id];

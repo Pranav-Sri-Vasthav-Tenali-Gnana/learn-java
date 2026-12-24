@@ -91,9 +91,9 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S64** · O · Scenes for M50 Messaging: JMS, RabbitMQ & Kafka + M51 API Styles beyond REST + M52 Batch & Enterprise Integration (14 lessons) · done 2026-12-24
 - [x] **S65** · O · Scenes for M53 Observability + M54 Containers & Kubernetes for Java + M55 CI/CD, IaC & Release Engineering (15 lessons) · done 2026-12-24
 - [x] **S66** · O · Scenes for M56 AWS for Java Developers + M57 Performance & Reliability Engineering + M58 Security Engineering in Java (15 lessons) · done 2026-12-24
-- [ ] **S67** · O · Scenes for M59 Spring AI + M60 LangChain4j & Agents in Java + M61 Low-Level Design in Java: Foundations (16 lessons)
-- [ ] **S68** · O · Scenes for M62 LLD Case Studies in Java (19 lessons)
-- [ ] **S69** · O · Scenes for M63 High-Level Design for Java Engineers + M64 Beyond Spring: the Wider Java Ecosystem + M65 Java Interview Mastery (17 lessons)
+- [x] **S67** · O · Scenes for M59 Spring AI + M60 LangChain4j & Agents in Java + M61 Low-Level Design in Java: Foundations (16 lessons) · done 2026-12-24
+- [x] **S68** · O · Scenes for M62 LLD Case Studies in Java (19 lessons) · done 2026-12-24
+- [x] **S69** · O · Scenes for M63 High-Level Design for Java Engineers + M64 Beyond Spring: the Wider Java Ecosystem + M65 Java Interview Mastery (17 lessons) · done 2026-12-24
 - [ ] **S70** · O · Projects: scenes for P1 Employee management + P2 Employee REST API (102 steps; `plays` in the project file)
 - [ ] **S71** · O · Projects: scenes for P3 Auth service + P4 E-commerce monolith (103 steps)
 - [ ] **S72** · O · Projects: scenes for P5 Microservices commerce + P6 AI assistant (96 steps)
