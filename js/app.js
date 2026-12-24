@@ -246,7 +246,7 @@ async function showLesson(id, step) {
   curL = L; curIdx = Math.min(Math.max(0, step - 1), L.steps.length - 1); paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   view.innerHTML = lessonShell(L);
   view.scrollTop = 0;
-  scene = new Scene($('#svg'));
+  scene = new Scene($('#svg'), { arrows: true });
   scene.render(L.nodes, stateAt(L, Math.max(0, curIdx - 1)), true);
   renderStep();
   $('#tl').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };

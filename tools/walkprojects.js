@@ -25,7 +25,7 @@ export async function walk(id) {
       location.hash = `#/projects/${id}/${i + 1}`; await wait(110); look(i);
       if (P.steps[i].task) {
         const p = JSON.parse(localStorage.getItem(key)); p.t[i] = { tries: 2, ok: true, hint: true }; localStorage.setItem(key, JSON.stringify(p));
-        document.querySelector('#replayBtn').click(); await wait(110); look(i);
+        location.hash = `#/projects/${id}/${i ? i : 2}`; await wait(90); location.hash = `#/projects/${id}/${i + 1}`; await wait(110); look(i); // away and back: draws the step again
         if (!document.querySelector('.pj-answer')) out.add(`step ${i + 1}: solved, but no answer shown`);
       }
     }

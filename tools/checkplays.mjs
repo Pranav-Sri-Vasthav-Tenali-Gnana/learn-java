@@ -1,7 +1,7 @@
 // Validates the animations of lesson steps. Prints only problems, then a summary.
 //   node tools/checkplays.mjs [module ids...]     (no ids = everything)
 // Hand-made scenes (js/plays): step names exist, node ids exist, nothing outside the canvas or overlapping, text fits,
-// flows and tokens only between visible boxes (a token may start or end at a box hidden in the same beat), captions present and short.
+// (a node with over: 1 is meant to lie on others: water in a basin, a disc on its peg), flows and tokens only between visible boxes (a token may start or end at a box hidden in the same beat), captions present and short.
 // Automatic ones (js/play.js autoPlay): every other step gets at least two beats.
 import { MODULES, files, PLAYS } from '../js/course.js';
 import { fold, autoPlay } from '../js/play.js';
@@ -38,7 +38,7 @@ function checkScene(at, { nodes, frames }) {
       if (d.k === 'frame') { fit(d.l, 7.8, A.w - 14); d.rows.forEach(([n, v]) => fit(`${n} ${v ?? ''}`, 7.2, A.w - 16)); }
       if (d.k === 'out') { fit(d.l, 6.3, A.w - 14); d.lines.forEach(l => fit(l, 7.2, A.w - 14)); }
       if (d.k === 'var') fit(d.l, 6.3, A.w - 10);
-      rs.slice(i + 1).forEach(B => { if (B.d.k === 'tag' && !B.d.t) return; if (A.x < B.x + B.w - 3 && B.x < A.x + A.w - 3 && A.y < B.y + B.h - 3 && B.y < A.y + A.h - 3) P(`overlap ${A.id} / ${B.id}`); });
+      rs.slice(i + 1).forEach(B => { if (B.d.k === 'tag' && !B.d.t || A.d.over || B.d.over) return; if (A.x < B.x + B.w - 3 && B.x < A.x + A.w - 3 && A.y < B.y + B.h - 3 && B.y < A.y + A.h - 3) P(`overlap ${A.id} / ${B.id}`); });
     });
   });
 }

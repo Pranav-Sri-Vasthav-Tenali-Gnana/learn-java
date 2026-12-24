@@ -99,6 +99,11 @@ checkEq(want, got, "what");`,     // checkEq(Object, Object, String)
 - 4–10 beats. One change per beat, one short sentence per caption (≤ 125 characters, plain words). Values travel with `go: [[from, to, label, kind]]`.
   A state (`s: 'hot'`) stays until a later beat resets it (`s: ''`). End on the point of the step.
 - Colours: green = works / result, amber = look here, red = the bug, violet = the second party, grey = not involved.
+- Algorithms and data structures: write the scene with `play(r => …)` from js/plays/rec.js. Run the real algorithm and call `r.beat(caption, line)` after each
+  change; `r.tree`, `r.heap`, `r.graph`, `r.arr` (`bar:` for heights), `r.list`, `r.stack`, `r.queue`, `r.map`, `r.grid` keep the picture in step. `hot()` lasts one beat, `mark()` stays.
+  Shared scenes: trees.js (red-black, hash ring), recursion.js. A node that lies on another one on purpose gets `over: 1`.
+- Node kinds for pictures: `dot` (circle, `c: 'red'|'black'`), `bar`; edges `line, hot, ok, cut, ref` (a trailing `>` adds an arrowhead).
+- Review sheet (dev): `(await import('/tools/sheet.js')).sheet('m13', { from: 0, n: 12, cols: 4, at: .6 })` draws many scenes at one beat.
 - The scene must be true: line order, values and error messages as the real program would give them.
 
 ## Verify (print only failures)

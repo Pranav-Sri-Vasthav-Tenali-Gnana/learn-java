@@ -1,4 +1,5 @@
 import { code, v, ptr, frame, out, tag, box, cells, b, scene } from './kit.js';
+import { dolls, tray, parcels, tower, race, ownStack, factorial, memoTree } from './recursion.js';
 // colour some cells of a row, reset the others: st('a', 3, { 1: 'hot' })
 const st = (p, n, m = {}) => Object.fromEntries(Array.from({ length: n }, (_, i) => [p + i, { s: m[i] || '' }]));
 
@@ -352,71 +353,6 @@ const remove = scene({ code: code(20, 60, 440, 'List<Integer> xs = [10, 20, 30]\
   b(2, 'That searches for the value 10 and removes it. Left: 30.', { e2: { x: 620, i: 0, s: 'good' } }, { hide: ['e0'] }),
 ]);
 
-/* ---------- varargs-recursion ---------- */
-const varg = scene({ code: code(20, 60, 440, 'sum(1, 2, 3);\nsum();\nsum(arr);\n\nstatic int sum(int... xs) { … }'), ...cells('a', [1, 2, 3], 600, 110), xs: v('xs', '–', 660, 300), t: tag('', 660, 190), mine: v('arr', 'int[4]', 860, 110, 110) }, [
-  b(0, 'Three separate arguments …', { t: { t: 'new int[] {1, 2, 3}' } }, { add: ['a0', 'a1', 'a2'] }),
-  b(4, '… arrive as one array. The compiler builds it at the call.', { xs: { v: 'length 3', s: 'good' } }, { go: [['a1', 'xs', 'int[3]']] }),
-  b(1, 'No arguments: an empty array, never null.', { xs: { v: 'length 0' }, t: { t: 'new int[0]' } }, { hide: ['a0', 'a1', 'a2'] }),
-  b(2, 'An array as the argument is passed on as it is. Nothing is copied.', { xs: { v: 'arr itself', s: 'hot' }, t: { t: '' } }, { add: ['mine'], go: [['mine', 'xs', '→']] }),
-  b(4, 'Inside the method, xs is simply an int[].', { xs: { s: 'good' } }),
-], ['a0', 'a1', 'a2', 'mine']);
-const nulls = scene({ code: code(20, 60, 440, 'static void f(Object... xs)\n\nf("a", "b");\nf(new String[2]);\nf(new int[2]);\nf(null);'), x: v('xs.length', '–', 720, 110, 130), t: tag('', 720, 200) }, [
-  b(2, 'Two arguments: an array with 2 elements.', { x: { v: 2, s: 'good' }, t: { t: '{"a", "b"}' } }),
-  b(3, 'A String[] already is an Object[]: it is passed on. Length 2.', { x: { v: 2 }, t: { t: 'the String[] itself' } }),
-  b(4, 'An int[] is not an Object[]. It becomes one single element: length 1!', { x: { v: 1, s: 'hot' }, t: { t: '{ int[2] }', s: 'hot' } }),
-  b(5, 'null is taken as the array itself: xs is null, and xs.length throws a NullPointerException.', { x: { v: '✗', s: 'bad' }, t: { t: 'xs == null', s: 'bad' }, code: { s: 'bad' } }),
-]);
-const fy = d => 460 - d * 78, fr = (n) => ({ k: 'frame', l: `fact(${n})`, rows: [['n', String(n)]], x: 640, y: fy(3 - n), w: 200 });
-const fact = scene({ code: code(20, 60, 430, 'static long fact(int n) {\n  if (n == 0) return 1;\n  return n * fact(n - 1);\n}'), f3: fr(3), f2: fr(2), f1: fr(1), f0: fr(0), r: v('result', '–', 880, 460, 110), t: tag('call stack', 640, 170), w: tag('', 880, 225) }, [
-  b(2, 'fact(3) needs fact(2) first. It waits.', { f3: { rows: [['n', '3'], ['3 * ?', 'waits', '']], y: 449 } }, { add: ['f3'] }),
-  b(2, 'fact(2) needs fact(1). It waits too.', { f3: { rows: [['n', '3']], y: 460 } }, { add: ['f2'], go: [['f3', 'f2', 'n = 2', 'acc2']] }),
-  b(2, 'fact(1) needs fact(0). Every call gets its own frame with its own n.', {}, { add: ['f1'], go: [['f2', 'f1', 'n = 1', 'acc2']] }),
-  b(1, 'fact(0) is the base case: it answers without another call.', { f0: { s: 'good' }, w: { t: 'base case: 1', s: 'good' } }, { add: ['f0'], go: [['f1', 'f0', 'n = 0', 'acc2']] }),
-  b(2, 'Now the answers travel back: 1 · 1 = 1.', { f1: { s: 'good' }, w: { t: '' } }, { hide: ['f0'], go: [['f0', 'f1', '1']] }),
-  b(2, '2 · 1 = 2', { f2: { s: 'good' } }, { hide: ['f1'], go: [['f1', 'f2', '1']] }),
-  b(2, '3 · 2 = 6', { f3: { s: 'good' } }, { hide: ['f2'], go: [['f2', 'f3', '2']] }),
-  b(-1, 'The stack is empty again and the result is 6.', { r: { v: 6, s: 'good' } }, { go: [['f3', 'r', '6']] }),
-], ['f3', 'f2', 'f1', 'f0']);
-const pile = Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['s' + i, { k: 'cell', x: 680, y: 470 - i * 42, w: 240, h: 36, v: i < 8 ? `loop(${i + 1})` : 'loop(…)' }]));
-const sof = scene({ code: code(20, 80, 430, 'static void loop(int n) {\n  loop(n + 1);   // no base case\n}'), ...pile, lim: tag('— end of the stack (-Xss, often 1 MB) —', 680, 95, 'hot'), t: tag('', 230, 270) }, [
-  b(1, 'Without a base case, every call makes another call.', {}, { add: ['s0'] }),
-  ...[1, 2, 3, 4, 5, 6, 7].map(i => b(1, i < 4 ? 'Each one leaves a frame on the stack, and none of them ever returns.' : 'The frames pile up towards the limit …', {}, { add: ['s' + i], t: i === 1 ? 2200 : 650 })),
-  b(1, 'No room for one more frame: StackOverflowError, after thousands of calls in reality.', { s8: { s: 'bad' }, code: { s: 'bad' }, lim: { s: 'bad' }, t: { t: '✗ StackOverflowError', s: 'bad' } }, { add: ['s8'] }),
-], Object.keys(pile));
-const tail = (i, n, acc) => ({ k: 'cell', x: 600, y: 440 - i * 54, w: 200, h: 44, v: `loop(${n}, ${acc})` });
-const noTco = scene({ code: code(20, 60, 430, 'long loop(int n, long acc) {\n  if (n == 0) return acc;\n  return loop(n - 1, acc * n);\n}\n\nwhile (n > 0) { acc *= n; n--; }'), t0: tail(0, 4, 1), t1: tail(1, 3, 4), t2: tail(2, 2, 12), t3: tail(3, 1, 24), t4: tail(4, 0, 24), n: v('n', 4, 850, 380), acc: v('acc', 1, 850, 450), a: tag('recursion: 5 frames', 600, 160), c: tag('loop: 1 frame', 850, 160) }, [
-  b(2, 'The recursive call is the last thing the method does: a tail call.', {}, { add: ['t0', 'a'] }),
-  b(2, 'The old frame has nothing left to do, but Java keeps it anyway.', {}, { add: ['t1'] }),
-  b(2, 'Kotlin and Scala can turn this into a loop for you. javac does not.', {}, { add: ['t2'] }),
-  b(1, 'Five calls, five frames.', { a: { s: 'bad' } }, { add: ['t3', 't4'] }),
-  b(5, 'So write the loop yourself: two variables, one frame.', {}, { add: ['n', 'acc', 'c'] }),
-  b(5, 'n = 3, acc = 4', { n: { v: 3 }, acc: { v: 4 } }, { t: 1000 }), b(5, 'n = 2, acc = 12', { n: { v: 2 }, acc: { v: 12 } }, { t: 1000 }), b(5, 'n = 1, acc = 24', { n: { v: 1 }, acc: { v: 24 } }, { t: 1000 }),
-  b(5, 'n = 0: the same answer, 24, whatever the depth.', { n: { v: 0 }, acc: { v: 24, s: 'good' }, c: { s: 'good' } }),
-], ['t0', 't1', 't2', 't3', 't4', 'n', 'acc', 'a', 'c']);
-const nodeAt = (l, x, y) => ({ k: 'cell', x, y, v: l, w: 50 });
-const toIter = scene({ code: code(20, 60, 450, 'Deque<Node> stack = new ArrayDeque<>();\nstack.push(root);\nwhile (!stack.isEmpty()) {\n  Node n = stack.pop();\n  visit(n);\n  for (Node c : n.children()) stack.push(c);\n}'), A: nodeAt('A', 640, 90), B: nodeAt('B', 560, 200), C: nodeAt('C', 720, 200), D: nodeAt('D', 560, 310), s: { ...out(880, 200, 150, 3, 'ArrayDeque (top last)') }, o: out(240, 380, 300, 1, 'VISITED') }, [
-  b(1, 'Walk a tree without recursion: keep the open work in your own stack.', { s: { lines: ['A'] } }, { f: [['A', 'B', 'dim'], ['A', 'C', 'dim'], ['B', 'D', 'dim']], go: [['A', 's', 'A']] }),
-  b(3, 'pop A and visit it.', { s: { lines: [] }, A: { s: 'good' }, o: { lines: ['A'] } }),
-  b(5, 'push its children B and C.', { s: { lines: ['B', 'C'] } }, { go: [['B', 's', 'B'], ['C', 's', 'C']] }),
-  b(3, 'The last one in is the first one out: C.', { s: { lines: ['B'] }, C: { s: 'good' }, o: { lines: ['A C'] } }),
-  b(3, 'Then B …', { s: { lines: [] }, B: { s: 'good' }, o: { lines: ['A C B'] } }),
-  b(5, '… and its child D.', { s: { lines: ['D'] } }, { go: [['D', 's', 'D']] }),
-  b(3, 'pop D, visit it.', { s: { lines: [] }, D: { s: 'good' }, o: { lines: ['A C B D'] } }),
-  b(2, 'The stack is empty: done. It lives on the heap, so depth is no problem.', { code: { s: 'hot' } }),
-]);
-const F = (id, n, x, y) => [id, { k: 'cell', x, y, w: 62, v: `f(${n})` }];
-const tree = Object.fromEntries([F('a', 5, 640, 60), F('b1', 4, 500, 140), F('b2', 3, 800, 140), F('c1', 3, 400, 220), F('c2', 2, 580, 220), F('c3', 2, 740, 220), F('c4', 1, 860, 220), F('d1', 2, 330, 300), F('d2', 1, 450, 300)]);
-const memo = scene({ ...tree, ...cells('m', [0, 1, '', '', '', ''], 410, 440, { w: 56, gap: 10 }), t: tag('memo', 340, 440), w: tag('fib(5) = fib(4) + fib(3)', 160, 60) }, [
-  b(null, 'fib(5) asks for fib(4) and fib(3).', {}, { f: [['a', 'b1', 'dim'], ['a', 'b2', 'dim'], ['b1', 'c1', 'dim'], ['b1', 'c2', 'dim'], ['b2', 'c3', 'dim'], ['b2', 'c4', 'dim'], ['c1', 'd1', 'dim'], ['c1', 'd2', 'dim']] }),
-  b(null, 'fib(3) is needed twice …', { b2: { s: 'bad' }, c1: { s: 'bad' } }),
-  b(null, '… and fib(2) three times. The naive version computes them again every time.', { b2: { s: '' }, c1: { s: '' }, c2: { s: 'bad' }, c3: { s: 'bad' }, d1: { s: 'bad' } }),
-  b(null, 'With a memo: compute fib(2) once and write it down.', { c2: { s: '' }, c3: { s: '' }, d1: { s: 'good' }, m2: { v: 1, s: 'good' } }, { go: [['d1', 'm2', '1']] }),
-  b(null, 'fib(3) = 1 + 1 = 2. Write it down.', { c1: { s: 'good' }, m3: { v: 2, s: 'good' } }, { go: [['c1', 'm3', '2']] }),
-  b(null, 'fib(4) needs fib(2): just look it up.', { c2: { s: 'hot' }, b1: { s: 'good' }, m4: { v: 3, s: 'good' } }, { go: [['m2', 'c2', '1', 'warn'], ['b1', 'm4', '3']] }),
-  b(null, 'fib(3) on the right: looked up as well. Its whole branch is never computed.', { b2: { s: 'hot' }, c3: { s: 'dim' }, c4: { s: 'dim' } }, { go: [['m3', 'b2', '2', 'warn']] }),
-  b(null, 'fib(5) = 5. Each value is computed once.', { a: { s: 'good' }, m5: { v: 5, s: 'good' } }, { go: [['a', 'm5', '5']] }),
-]);
-
 /* ---------- scope-lifetime ---------- */
 const vis = scene({ code: code(20, 60, 440, 'void m() {\n  int a = 1;\n  {\n    int b = 2;\n    print(a + b);\n  }\n  print(b);\n}'), o: frame('m(): visible names', [['a', '–'], ['b', '–']], 720, 160, 240), t: tag('', 720, 270) }, [
   b(0, 'Nothing is declared yet.'),
@@ -498,6 +434,6 @@ export default {
   'switch-evolution': { 'The question': evo, 'Classic switch': fall, 'Selector types': selector, 'Arrow labels': arrow, Expressions: expr, Exhaustiveness: exh, 'Type patterns': patSw, 'Guards & null': guards, 'Sealed + records': sealed, 'Switch vs polymorphism': trade, Refactor: refactor, 'Interview answer': evo, Recap: arrow },
   'methods-params': { 'The question': three, Anatomy: anatomy, 'Pass-by-value': byValue, Primitives: prim, Mutation: mutate, Reassignment: swap, 'final params': finalP, 'Many results': many, Validation: validate, 'Defensive copies': defensive, 'Interview answer': swap, Recap: byValue },
   'overloading-resolution': { 'The question': which, Overloading: overVs, 'Three phases': phases, 'Phase 1': widen, 'Most specific': specific, 'Phase 2': boxing, 'Phase 3': varLast, 'Static type': statics, 'List.remove': remove, 'Interview answer': phases, Recap: phases },
-  'varargs-recursion': { 'The question': fact, Varargs: varg, 'Null & arrays': nulls, Recursion: fact, StackOverflowError: sof, 'No TCO': noTco, 'To iteration': toIter, Memoization: memo, 'Interview answer': noTco, Recap: fact },
+  'varargs-recursion': { 'The question': dolls, Varargs: tray, 'Null & arrays': parcels, Recursion: factorial, StackOverflowError: tower, 'No TCO': race, 'To iteration': ownStack, Memoization: memoTree, 'Interview answer': race, Recap: dolls },
   'scope-lifetime': { 'The question': where, 'Block scope': vis, 'No local shadowing': noShadow, 'Shadowing fields': shadow, 'Effectively final': capture, 'Loop capture': loopCap, 'Mutable capture': mutCap, 'Pattern scope': flowScope, Lifetimes: where, 'Early collection': early, 'Static state': statUser, 'Interview answer': capture, Recap: where },
 };

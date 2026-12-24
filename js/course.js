@@ -531,5 +531,5 @@ export const LESSONS = [];
 MODULES.forEach((m, mi) => m.ls.forEach(([id, t, sub], li) => LESSONS.push({ id, t, sub, m, mi, li })));
 export const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
 // Modules with hand-made animations (js/plays/<module>.js); every other step gets an automatic one (js/play.js).
-export const PLAYS = new Set(['m05']);
+export const PLAYS = new Set(['m05', 'm13', 'm19', 'm34a', 'm34b']);
 export const files = m => m.f || [m.id];

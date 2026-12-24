@@ -5,6 +5,7 @@
 //   Project: { min, ref, brief, met[], nodes{}, files{ 'Name.java': src }, pkg?, steps[] }   (format: STYLE.md → Guided projects)
 import { PROJECTS } from './projects/index.js';
 import { Scene } from './scene.js';
+import { Player, autoPlay } from './play.js';
 import { byId } from './course.js';
 import { HUB } from './hub.js';
 import { hl } from './javahl.js';
@@ -134,7 +135,11 @@ function renderProjSide(side, cur) {
 }
 
 /* ---------- player ---------- */
-let P = null, idx = 0, scene = null, active = false;
+let P = null, idx = 0, scene = null, player = null, paused = false, active = false;
+function setPaused(p) {
+  if (!scene) return; paused = p; player?.pause(p); p ? scene.svg.pauseAnimations() : scene.svg.unpauseAnimations();
+  $('#pauseBtn').innerHTML = p ? '▶ Play' : '❚❚ Pause';
+}
 
 function shell() {
   const phases = []; P.steps.forEach((s, i) => { if (!phases.length || phases[phases.length - 1].ph !== s.ph) phases.push({ ph: s.ph, from: i, to: i }); else phases[phases.length - 1].to = i; });
@@ -142,11 +147,12 @@ function shell() {
     <div class="lesson-main">
       <div class="lhead"><div><div class="crumb">GUIDED PROJECT · ${P.kind} · ${esc(P.lv || '')}</div><h1>${esc(P.t)}</h1><p>${esc(P.d)}</p></div>
         <div class="lhr"><div class="badges"><span class="badge">⏱ ${P.min || 180} min</span><span class="badge lv">${P.kind}</span><span class="badge st">${P.steps.length} steps · ${P.steps.filter(s => s.task).length} tasks</span></div>${P.ref ? `<div class="ref">📖 ${esc(P.ref)}</div>` : ''}</div></div>
-      <details class="card pj-brief" ${idx < 3 ? 'open' : ''}><summary>THE PROBLEM</summary>${md(P.brief)}</details>
+      <details class="card pj-brief" ${idx === 0 ? 'open' : ''}><summary>THE PROBLEM</summary>${md(P.brief)}</details>
       <div class="card stage" id="stage">
         <div class="stage-top"><div class="metrics" id="metrics"></div>
-          <div class="stage-ctl"><button class="btn" id="replayBtn">↻ Replay</button></div></div>
+          <div class="stage-ctl"><button class="btn" id="replayBtn">↻ Replay</button><button class="btn" id="pauseBtn">❚❚ Pause</button></div></div>
         <div class="svgwrap"><svg id="svg"></svg></div>
+        <div class="playbar"><button class="btn" id="pfPrev" title="Previous beat" aria-label="Previous beat">‹</button><button class="btn" id="pfNext" title="Next beat" aria-label="Next beat">›</button><div class="pcap" id="pcap"></div><span></span><div class="psegs" id="psegs"></div></div>
         <div class="legend"><span><i style="background:var(--acc)"></i>call / data</span><span><i style="background:var(--acc2)"></i>async / implements</span><span><i style="background:var(--warn)"></i>hot path / busy</span><span><i style="background:var(--bad)"></i>failure</span><span><i style="background:var(--line2)"></i>dependency / UML</span></div>
       </div>
       <div class="card timeline"><div class="tl-head"><span>PHASES</span><span id="tlCount"></span></div>
@@ -155,12 +161,15 @@ function shell() {
     <div class="rcol"><div class="card step" id="stepPanel"></div><div id="taskPanel"></div></div></div>`;
 }
 
-function renderStep(instantPrev = false) {
+function renderStep() {
   const p = prog(P.id), s = P.steps[idx], st = stateAt(P, idx, p);
+  if (idx === 1) $('.pj-brief').open = false; // from here on the picture and its captions need the room
   p.at = idx; if (idx === P.steps.length - 1) p.done = true; saveProg(P.id, p);
-  const sc = scene;
-  if (instantPrev && idx > 0) sc.render(P.nodes, stateAt(P, idx - 1, p), true);
-  requestAnimationFrame(() => { if (sc === scene) sc.render(P.nodes, st); });
+  const sc = scene; player?.stop();
+  // a task step ends on its heading, not on the key sentence: that could give the answer away
+  const own = P.plays?.[s.n], pl = player = own ? new Player(sc, own.nodes, { n: {}, f: [], show: Object.keys(own.nodes) }, own.frames, { cap: $('#pcap'), segs: $('#psegs') })
+    : new Player(sc, P.nodes, st, autoPlay(P, s.task ? { ...s, c: null } : s, st), { cap: $('#pcap'), segs: $('#psegs') });
+  requestAnimationFrame(() => { if (sc === scene && pl === player) { pl.start(paused); setPaused(paused); } });
   $('#metrics').innerHTML = (P.met || []).map((lab, k) => { let v = st.m[k] ?? '–', cls = ''; if (String(v)[0] === '!') { cls = 'bad'; v = v.slice(1); } else if (String(v)[0] === '+') { cls = 'good'; v = v.slice(1); } return `<div class="metric ${cls}"><small>${esc(lab)}</small><b>${esc(v)}</b></div>`; }).join('');
   document.querySelectorAll('.pj-phases .tl button').forEach(b => { const k = +b.dataset.i; const t = P.steps[k]?.task; b.className = (k < idx ? 'past' : k === idx ? 'cur' : '') + (t ? (p.t[k]?.ok ? ' solved' : p.t[k]?.ans ? ' revealed' : ' task') : ''); });
   $('#tlCount').textContent = `Step ${idx + 1} of ${P.steps.length}`;
@@ -309,12 +318,15 @@ export async function renderProjects(view, parts, ctx) {
   if (!Pj || Pj.stub) { P = null; view.innerHTML = `<div class="page"><h1>${esc(Pj?.t || 'Project')}</h1><div class="card" style="padding:18px"><b>Coming soon.</b> This guided project is being written. <a href="#/projects" style="color:var(--acc)">All projects →</a></div></div>`; return; }
   const want = Math.min(Math.max(0, (+parts[2] || 1) - 1), Pj.steps.length - 1);
   if (P && P.id === Pj.id && document.getElementById('stepPanel')) { if (want !== idx) { idx = want; renderStep(); } else renderTask(); return; }
-  P = Pj; idx = want;
+  P = Pj; idx = want; paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   view.innerHTML = shell(); view.scrollTop = 0;
   scene = new Scene($('#svg'), { arrows: true });
   scene.render(P.nodes, stateAt(P, Math.max(0, idx - 1), prog(P.id)), true);
   renderStep();
   view.querySelector('.pj-phases').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) go(+b.dataset.i); };
-  $('#replayBtn').onclick = () => renderStep(true);
+  $('#replayBtn').onclick = () => { setPaused(false); player.seek(0); };
+  $('#pauseBtn').onclick = () => setPaused(!paused);
+  $('#pfPrev').onclick = () => { setPaused(true); player.seek(player.k - 1); }; $('#pfNext').onclick = () => { setPaused(true); player.seek(player.k + 1); };
+  $('#psegs').onclick = e => { const k = [...$('#psegs').children].indexOf(e.target.closest('i')); if (k >= 0) { setPaused(true); player.seek(k); } };
 }
-export function leaveProjects() { active = false; }
+export function leaveProjects() { active = false; player?.stop(); }

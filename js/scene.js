@@ -42,6 +42,8 @@ export const ICONS = {
 // Names used by lessons that share a drawing with another icon.
 const ALIAS = { alert: 'flag', arrow: 'route', bell: 'chat', book: 'doc', box: 'grid', branch: 'route', cloud: 'globe', cpu: 'chip', disk: 'db', file: 'doc', gauge: 'chart', hash: 'grid', inbox: 'folder', link: 'route', list: 'doc', loop: 'gear', memory: 'chip', net: 'globe', plug: 'bolt', power: 'bolt', queue: 'layers', refresh: 'gear', spark: 'sparkle', tag: 'flag', text: 'doc', users: 'user', warn: 'flag' };
 for (const a in ALIAS) ICONS[a] ??= ICONS[ALIAS[a]];
+// Plain connections of the animated scenes (tree edges, references): no running dots. A trailing '>' adds an arrowhead.
+const PLAIN = new Set(['line', 'hot', 'ok', 'cut', 'ref']);
 const CHIPC = ['#2dd4bf', '#a78bfa', '#fbbf24', '#60a5fa', '#f472b6', '#4ade80', '#fb923c'];
 
 const el = (tag, attrs = {}, parent) => {
@@ -74,6 +76,8 @@ export function size(n) {
     case 'code': return [n.w || 430, n.lines.length * 20 + 34];
     case 'var': return [n.w || 92, 50];
     case 'cell': return [n.w || 52, n.h || 44];
+    case 'dot': return [(n.r || 21) * 2, (n.r || 21) * 2];
+    case 'bar': return [n.w || 40, n.h];
     case 'ptr': return [Math.max(30, String(n.l).length * 7.4 + 10), 32];
     case 'frame': return [n.w || 190, 30 + Math.max(1, n.rows.length) * 21];
     case 'out': return [n.w || 200, (n.n || 3) * 17 + 30];
@@ -106,7 +110,7 @@ export class Scene {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.classList.add('scene');
     const defs = el('defs', {}, svg);
-    if (this.arrows) for (const k of ['good', 'bad', 'acc2', 'dim', 'warn', 'plain']) {
+    if (this.arrows) for (const k of ['good', 'bad', 'acc2', 'dim', 'warn', 'plain', 'line', 'hot', 'ok', 'cut', 'ref']) {
       const m = el('marker', { id: 'arr-' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
       el('path', { d: 'M0,0 L10,5 L0,10 z', class: 'arrow ' + k }, m);
     }
@@ -153,24 +157,29 @@ export class Scene {
     if (ek === this.edgeKey) return;
     this.edgeKey = ek; this.edgeLayer.innerHTML = '';
     for (const f of live) {
-      const [a, b, kind = 'good', label, both] = f;
+      const [a, b, kind = 'good', label, both, ownBend] = f;
       const g = groups[pairKey(f)], k = g.indexOf(f), n = g.length;
       let bend = n > 1 ? (k - (n - 1) / 2) : 0;
       if (bend && a > b) bend = -bend;          // same side regardless of direction
-      this.drawEdge(this.nodes[a]._d, this.nodes[b]._d, kind, label, both === 'both', bend);
+      this.drawEdge(this.nodes[a]._d, this.nodes[b]._d, kind, label, both === 'both', ownBend ?? bend);
     }
   }
 
   // Curve from the border of box A to the border of box B.
-  route(A, B, bend = 0) {
+  route(A, B, bend = 0, plain = false) {
     const [aw, ah] = size(A), [bw, bh] = size(B);
     const clip = (n, w, h, tx, ty) => {
       const dx = tx - n.x, dy = ty - n.y;
+      if (n.k === 'dot') { const q = (w / 2 + 2) / (Math.hypot(dx, dy) || 1); return [n.x + dx * q, n.y + dy * q]; }
       const s = Math.min(Math.abs((w / 2 + 6) / (dx || 1e-6)), Math.abs((h / 2 + 6) / (dy || 1e-6)));
       return [n.x + dx * s, n.y + dy * s];
     };
     const [x1, y1] = clip(A, aw, ah, B.x, B.y), [x2, y2] = clip(B, bw, bh, A.x, A.y);
     const horiz = Math.abs(x2 - x1) > Math.abs(y2 - y1);
+    if (plain || A.k === 'dot' || B.k === 'dot') { // straight, or one even bow
+      const l = Math.hypot(x2 - x1, y2 - y1) || 1, ox = -(y2 - y1) / l * bend * 60, oy = (x2 - x1) / l * bend * 60;
+      return { d: `M${x1},${y1} Q${(x1 + x2) / 2 + ox},${(y1 + y2) / 2 + oy} ${x2},${y2}`, x1, y1, x2, y2, horiz, ah, bh, midShift: [ox / 2, oy / 2] };
+    }
     const k = 0.45;
     // bend: perpendicular offset (in units of 34px) of both control points, for parallel flows
     const len0 = Math.hypot(x2 - x1, y2 - y1) || 1, px = -(y2 - y1) / len0 * bend * 34, py = (x2 - x1) / len0 * bend * 34;
@@ -191,13 +200,14 @@ export class Scene {
   clearTokens() { this.tokenLayer.innerHTML = ''; }
 
   drawEdge(A, B, kind, label, both = false, bend = 0) {
-    const { d, x1, y1, x2, y2, horiz, ah, bh, midShift } = this.route(A, B, bend);
+    const head = kind.endsWith('>'); kind = kind.replace('>', '');
+    const { d, x1, y1, x2, y2, horiz, ah, bh, midShift } = this.route(A, B, bend, PLAIN.has(kind));
     const id = 'p' + (++this.uid);
     const g = el('g', { class: 'fadein' }, this.edgeLayer);
     const pa = { d, id, class: 'edge ' + kind };
-    if (this.arrows) { pa['marker-end'] = `url(#arr-${['good', 'bad', 'acc2', 'dim', 'warn'].includes(kind) ? kind : 'plain'})`; if (both) pa['marker-start'] = pa['marker-end']; }
+    if (this.arrows && (head || !PLAIN.has(kind))) { pa['marker-end'] = `url(#arr-${['good', 'bad', 'acc2', 'dim', 'warn'].includes(kind) || PLAIN.has(kind) ? kind : 'plain'})`; if (both) pa['marker-start'] = pa['marker-end']; }
     el('path', pa, g);
-    if (kind !== 'dim') {
+    if (kind !== 'dim' && !PLAIN.has(kind)) {
       const len = Math.hypot(x2 - x1, y2 - y1);
       const dur = Math.max(1.1, len / 170);
       for (let i = 0; i < 3; i++) {
@@ -235,7 +245,15 @@ export class Scene {
       return;
     }
     g._code = null; const was = g._was || {}; g._was = d; g.innerHTML = '';
-    if (d.k === 'var' || d.k === 'cell') {
+    if (d.k === 'dot') {
+      const c = el('circle', { r: w / 2, class: 'n-box' + (d.c ? ' rb-' + d.c : ''), style: d.s && d.s !== 'dim' ? `stroke:${col};stroke-width:3${d.c ? '' : `;fill:color-mix(in srgb,${col} 26%,var(--node))`}` : null }, g);
+      const t = txt(g, 0, 5, d.v ?? '', 'pv'), need = String(d.v ?? '').length * 9; if (need > w - 8) t.style.fontSize = (15 * (w - 8) / need).toFixed(1) + 'px'; if (d.c) t.style.fill = '#fff';
+      if (d.sub !== undefined && d.sub !== '') txt(g, 0, w / 2 + 14, d.sub, 'p-sub');
+      if (was.k === 'dot') flash(c, was.v, d.v);
+    } else if (d.k === 'bar') {
+      const r = el('rect', { x: x0, y: y0, width: w, height: h, rx: 5, class: 'p-bar', style: d.s && d.s !== 'dim' ? `fill:${col}` : d.c ? `fill:${d.c}` : null }, g);
+      txt(g, 0, y0 - 6, d.v ?? '', 'pv'); if (was.k === 'bar') flash(r, was.v, d.v);
+    } else if (d.k === 'var' || d.k === 'cell') {
       const isVar = d.k === 'var', r = el('rect', { x: x0, y: y0, width: w, height: h, rx: 8, class: 'n-box', style: `stroke:${col}${d.s && d.s !== 'dim' ? `;fill:color-mix(in srgb,${col} 16%,var(--node))` : ''}` }, g);
       if (isVar) txt(g, x0 + 8, y0 + 14, d.l, 'n-sub', 'start');
       else if (d.i !== undefined) txt(g, 0, -h / 2 - 6, d.i, 'n-sub');
@@ -260,7 +278,7 @@ export class Scene {
   }
 
   drawNode(g, d) {
-    if (['code', 'var', 'cell', 'ptr', 'frame', 'out', 'tag'].includes(d.k)) return this.drawPlay(g, d, ...size(d));
+    if (['code', 'var', 'cell', 'dot', 'bar', 'ptr', 'frame', 'out', 'tag'].includes(d.k)) return this.drawPlay(g, d, ...size(d));
     g._code = g._was = null;
     g.innerHTML = '';
     const [w, h] = size(d);
