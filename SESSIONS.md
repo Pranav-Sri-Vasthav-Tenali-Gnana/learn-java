@@ -65,7 +65,7 @@ in the style of M05: `js/plays/<module>.js`, rules in STYLE.md “Animated scene
 - [x] **S38** · O · Player engine, automatic beats for every step, Visualizer playback, M05 by hand (72 steps, 58 scenes) · done 2026-12-24
 - [x] **S39** · O · Scenes for M01 How Computers Run Programs + M02 The Java Platform & Toolchain (16 lessons) · done 2026-12-24
 - [x] **S40** · O · Scenes for M03 Git & the Command Line for Java Developers + M04 Types, Variables & Operators (13 lessons) · done 2026-12-24
-- [ ] **S41** · O · Scenes for M06 Arrays & Strings + M07 Classes & Objects (17 lessons)
+- [x] **S41** · O · Scenes for M06 Arrays & Strings + M07 Classes & Objects (17 lessons) · done 2026-12-24
 - [ ] **S42** · O · Scenes for M08 OOP in Depth + M09 Enums, Records, Sealed Types & Wrappers (14 lessons)
 - [ ] **S43** · O · Scenes for M10 Exceptions + M11 Generics + M12 Collections I: Lists, Iteration & Ordering (17 lessons)
 - [ ] **S44** · O · Scenes for M14 Lambdas & Functional Interfaces (5 lessons; M13 done early, 2026-12-24)
