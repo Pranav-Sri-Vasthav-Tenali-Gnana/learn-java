@@ -62,3 +62,17 @@ export const seq = (r, names, msgs, intro, outro, { x0 = 130, y0 = 40, dy } = {}
   if (outro) r.beat(outro);
   return { X, Y };
 };
+
+/* ---- shapes that many lessons share ---- */
+/* a row of linked stations k0, k1 … : names [[text, state]] */
+export const chain = (r, names, y = 110, w = 150, h = 52) => { const st = 880 / names.length; names.forEach(([n, s], i) => { cell(r, 'k' + i, n, 60 + st * (i + .5), y, w, s, h); if (i) r.edge('k' + (i - 1), 'k' + i, 'line>'); }); };
+/* a pipeline that is walked through, one beat per station */
+export const tour = (r, names, y, caps, ss, o = {}) => { const p = pipe(r, 'p', names, y, { x: 60 + 440 / names.length, step: 880 / names.length, w: o.w || Math.min(190, 880 / names.length - 40) }); caps.forEach((c, i) => { if (i) p.go(i, ''); p.mark(i, (ss && ss[i]) || 'good'); r.beat(c, null, S); }); return p; };
+/* left cells -> right cells, one beat each: [left, right, state, caption, codeLine] */
+export const pairs = (r, list, o = {}) => { const { x1 = 280, x2 = 720, y = 70, dy = 75, w1 = 230, w2 = 230, h = 48 } = o; list.forEach(([a, b, s, c, l], i) => { cell(r, 'a' + i, a, x1, y + i * dy, w1, o.s1 || 'acc2', h); cell(r, 'b' + i, b, x2, y + i * dy, w2, s, h); r.go('a' + i, 'b' + i, '', s === 'bad' ? 'bad' : undefined); r.beat(c, l ?? null, s === 'bad' ? BAD : S); }); };
+/* a staircase of cells n0, n1 … that light up one after the other */
+export const stairs = (r, names, caps, ss, o = {}) => { const n = names.length, { w = 210, y = 45, dy = Math.min(70, 360 / n), dx = Math.min(120, (860 - w) / Math.max(1, n - 1)) } = o, x0 = 500 - dx * (n - 1) / 2; names.forEach((t, i) => { cell(r, 'n' + i, t, x0 + i * dx, y + i * dy, w, 'dim', 46); if (i) r.edge('n' + (i - 1), 'n' + i, 'line>'); }); caps.forEach((c, i) => { r.set('n' + i, { s: (ss && ss[i]) || 'good' }); r.beat(c, null, S); }); };
+/* a small tree / net: nodes { id: [x, y, text, state, width] }, edges [[a, b, kind, label]] */
+export const net = (r, nodes, edges = [], h = 48) => { Object.entries(nodes).forEach(([k, [x, y, v, s, w]]) => cell(r, k, v, x, y, w || 130, s, h)); edges.forEach(([a, b, k, l]) => r.edge(a, b, k || 'line>', l)); };
+/* bars that grow one by one with their captions */
+export const grow = (r, list, caps, o = {}) => { const B = bars(r, 'z', list, o.base || 410, { x: o.x || 200, step: o.step || 180, w: o.w || 110 }); caps.forEach((c, i) => { B.put(i); r.beat(c, null, list[i][3] === 'bad' ? BAD : S); }); return B; };
