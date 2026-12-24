@@ -30,3 +30,22 @@ export const say = (r, id, t, x, y, s) => r.put(id, { k: 'tag', over: 1, t, x, y
 export const results = (r, src, vals, intro, caps, outro, x = 720, w = 220) => { r.code(20, 40, 430, src); r.beat(intro, -1); vals.forEach(([v, s = 'good'], i) => { const id = 'v' + i; cell(r, id, v, x, 70 + i * 72, w, s); r.go('code', id, '', s === 'bad' ? 'bad' : undefined); r.beat(caps[i], i, s === 'bad' ? BAD : S); }); if (outro) r.beat(outro, -1); };
 // rows that appear one by one: rows [[text or [text, state], …]], one caption per row
 export const rows = (r, heads, data, intro, caps, outro, { x = 160, w = 200, gap = 20, y = 60, dy = 72, ws } = {}) => { const W = ws || data[0].map(() => w), X = []; let q = x - W[0] / 2; W.forEach(k => { X.push(q + k / 2); q += k + gap; }); heads.forEach((h, i) => h && r.tag('h' + i, h, X[i], y, 'hot')); r.beat(intro); data.forEach((d, i) => { d.forEach((c, k) => { const [v, s] = Array.isArray(c) ? c : [c, k ? 'good' : '']; if (v !== '') cell(r, `r${i}_${k}`, v, X[k], y + 60 + i * dy, W[k], s); if (k && v !== '' && d[k - 1] !== '') r.go(`r${i}_${k - 1}`, `r${i}_${k}`, '', s === 'bad' ? 'bad' : undefined); }); r.beat(caps[i], null, d.some(c => c[1] === 'bad' && Array.isArray(c)) ? BAD : S); }); if (outro) r.beat(outro); };
+// values travelling through stations: ops [[name, x => new value or undefined (dropped)]]; the first value goes step by step, the others in one go
+export const flow = (r, vals, ops, { y = 60, dy = 54, w = 90, intro, first = [], each = [], keep = '', drop = '', outro, x0 = 110, show = v => String(v), end = 'result', walk = 1, at } = {}) => {
+  const n = ops.length, step = (890 - x0) / (n + 1), X = i => x0 + i * step, Y = i => y + 60 + i * dy, out = [];
+  ['source', ...ops.map(o => o[0]), end].forEach((s, i) => r.tag('st' + i, s, X(i), y, i && i <= n ? 'acc2' : 'dim'));
+  vals.forEach((v, i) => cell(r, 'e' + i, show(v), X(0), Y(i), w, '', 38));
+  if (intro) r.beat(intro, at);
+  vals.forEach((v, i) => {
+    let c = v, dead = 0;
+    for (let k = 0; k < n && !dead; k++) {
+      const o = ops[k][1](c, i); if (o === undefined) dead = 1; else c = o;
+      r.set('e' + i, { x: X(k + 1), v: show(c), s: dead ? 'bad' : 'hot' });
+      if (i < walk && (first[k] || i === 0)) r.beat(first[k] || (dead ? 'Out.' : 'On to the next one.'), at, S);
+    }
+    if (!dead) { r.set('e' + i, { x: X(n + 1), v: show(c), s: 'good' }); out.push(c); }
+    if (!(i < walk && dead)) r.beat(each[i] || (dead ? drop || `${show(v)}: out.` : keep || `${show(v)} arrives.`), at, { t: 1100 });
+  });
+  if (outro) r.beat(outro, at);
+  return { X, Y, out };
+};
